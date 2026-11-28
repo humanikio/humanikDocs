@@ -103,6 +103,26 @@ no machine running, and the next request starts one.
 timeout of `0` is started on a new machine as soon as it is shut down. To keep it
 off, set a non-zero idle timeout first, then shut it down.
 
+## Stopping or deleting a service
+
+Two actions stop a service's machines at once, without waiting for an idle
+timeout:
+
+| Action | What happens |
+| --- | --- |
+| [Stop a service](/docs/api-reference/cloud/services/stopCloudService), or **Stop** on the service's Instances page in the console | Every machine of the service stops now and its billing ends. The service and its settings stay. The next request to its address, or the next deploy, starts it again |
+| [Delete a service](/docs/api-reference/cloud/services/deleteCloudService) | Every machine of the service stops now, its address stops answering, then the service, its settings and its crons are deleted |
+
+A stopped service with an idle timeout of `0` stays stopped until its next
+request or deploy. It is not started again on its own, unlike shutting down a
+keep-awake office above.
+
+If a service's machines cannot be stopped, a delete deletes nothing and answers
+`502`. Try again. A stop that fails also answers `502`.
+
+Both need `cloud:manage`. Each machine gets the same shutdown as any other stop:
+a web service has 25 seconds to finish its work.
+
 ## When a machine crashes
 
 A machine that crashes is not restarted in place. What happens next depends on

@@ -1213,8 +1213,13 @@ paths:
       description: |
         Requires `cloud:manage`.
 
-        **Deleting a service does not stop a machine that is already running.**
-        Shut it down, or wait for its idle timeout, before deleting it.
+        Deleting a service stops it at once. Every machine still running for it
+        is shut down and its billing stops, then its public address is removed
+        and the service, its settings and its crons are deleted.
+
+        If its machines cannot be stopped, nothing is deleted and the call answers
+        `502`. Try again: a retry is safe, and a service with nothing running is
+        deleted straight away.
 
         **Do not delete an office's service this way.**
         [Delete the office](/docs/api-reference/offices/offices/deleteOffice)
@@ -1230,7 +1235,12 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '502':
-          $ref: '#/components/responses/Unreachable'
+          description: |
+            Humanik Cloud could not be reached, or the service's machines could not
+            be stopped. Nothing was deleted. Try again.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /cloud/services/{serviceId}/userConfig:
     parameters:
@@ -1328,6 +1338,67 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '502':
           $ref: '#/components/responses/Unreachable'
+
+  /cloud/services/{serviceId}/stop:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    post:
+      tags: [Services]
+      summary: Stop a service
+      operationId: stopCloudService
+      description: |
+        Stops every machine running for this service now. Requires `cloud:manage`.
+        Send an empty body.
+
+        The service and its settings stay. Billing for the stopped machines ends
+        at the stop. The next request to the service's address, or the next
+        deploy, starts it again. A service with an idle timeout of `0` also stays
+        stopped until then: it is not restarted on its own.
+
+        A service with nothing running answers `200` with an empty `stopped`
+        list. Stopping does not cancel a deployment that is still waiting; use
+        [Cancel a deployment](/docs/api-reference/cloud/deployments/cancelCloudDeployment)
+        for that.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+            example: {}
+      responses:
+        '200':
+          description: Stopped. `stopped` lists the instances that were shut down.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  stopped:
+                    type: array
+                    items:
+                      type: string
+                    description: Instance IDs, as in [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances).
+                  timestamp:
+                    type: string
+              example:
+                success: true
+                stopped: [inst_4k9p2m]
+                timestamp: '2026-11-28T15:04:05.000Z'
+        '400': { $ref: '#/components/responses/ServiceIdInvalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404': { $ref: '#/components/responses/ServiceNotFound' }
+        '502':
+          description: |
+            Humanik Cloud could not be reached, or one or more machines did not
+            stop. Try again.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /cloud/services/{serviceId}/logs:
     parameters:

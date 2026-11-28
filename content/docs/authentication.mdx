@@ -90,7 +90,7 @@ wrong:
 | Status | `message` | Cause |
 | --- | --- | --- |
 | `401` | `API key required` | No `Authorization` header was sent |
-| `401` | Another short reason, such as `Invalid API key` | The key was sent but cannot be used: it is unknown, revoked, expired, or the secret is wrong |
+| `401` | `Invalid API key` | The key was sent but cannot be used: it is unknown, revoked, expired, or the secret is wrong. All four get the same message on purpose, so the answer never confirms which key ids exist |
 
 ```json
 {

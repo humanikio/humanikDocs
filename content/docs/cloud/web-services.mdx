@@ -295,6 +295,19 @@ that same machine, at that size, every time a machine starts.
   [Scaling and sleep](/docs/cloud/scaling#keeping-a-service-awake).
 </Callout>
 
+## Stopping and deleting
+
+**Stop**, on the service's Instances page in the console, stops the running
+machine now and ends its billing. The service keeps its settings, address and
+crons. The next request to its address, or the next deploy, starts it again,
+with the same start time as waking from sleep. A service with an idle timeout of
+`0` stays stopped until then.
+
+Deleting a service stops its machine at once, removes its public address so it
+stops answering, and then deletes the service with its settings and crons. If
+the machine cannot be stopped, nothing is deleted and you can try again. See
+[Stopping or deleting a service](/docs/cloud/lifecycle#stopping-or-deleting-a-service).
+
 ## Managing a web service with the API
 
 Everything in the console except the GitHub connection is also available through
@@ -313,6 +326,8 @@ grant for one project or one service. See
 | Deploy again, or roll back to a commit | [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService) with `gitSha`. There is no rollback control in the console |
 | Follow a deploy | [List deployments](/docs/api-reference/cloud/deployments/listCloudDeployments), [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment) |
 | See what is running | [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances) |
+| Stop it now and keep it | [Stop a service](/docs/api-reference/cloud/services/stopCloudService). The next request or deploy starts it again |
+| Delete it | [Delete a service](/docs/api-reference/cloud/services/deleteCloudService). Its machine stops at once and its address stops answering |
 | Read its logs | [Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs) |
 | Set its variables | [Environment variables and secrets](/docs/cloud/environment-and-secrets#managing-variables-with-the-api) |
 | Schedule work on it | [Create a cron](/docs/api-reference/cloud/crons/createCloudCron) |
