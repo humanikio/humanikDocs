@@ -1,12 +1,12 @@
 /**
- * The documentation sections, shared by DocsHeader (pills and the md to xl dropdown) and
+ * The documentation sections, shared by DocsHeader (pills, and the dropdown from md to 2xl) and
  * MobileSectionMenu (the phone drawer). The row itself moved into docs-header.tsx on 2026-11-27.
  *
  * **These are product areas, not document types.** "Get started" used to sit
  * here, which made it a peer of "API reference" when it is really the first
- * group *inside* the platform section. Renaming it to the product name puts all
- * four on the same footing, and the reading order is: what it is, who may do
- * what, your own hardware.
+ * group *inside* the platform section. Renaming it to the product name puts the
+ * sections on the same footing, and the reading order is: what it is, where it
+ * runs, who may do what, your own hardware.
  *
  * Humanik Cloud became its own section on 2026-11-28. It runs the machines behind offices, cloud
  * browsers and web services, so it is a product area with its own role rather than one topic among
