@@ -8,6 +8,12 @@
  * four on the same footing, and the reading order is: what it is, who may do
  * what, your own hardware.
  *
+ * Humanik Cloud became its own section on 2026-11-28. It runs the machines behind offices, cloud
+ * browsers and web services, so it is a product area with its own role rather than one topic among
+ * the HumanikOS pages. It carries its brand mark (`icon`), shown in the pill, the dropdown, the phone
+ * menu and the banner at the top of its sidebar (SectionBanner). HumanikOS still lists it, as a link,
+ * where it used to sit, so nobody reading HumanikOS loses the way in.
+ *
  * The API reference is deliberately not in this list — it is rendered apart, on
  * the right, because it is a different kind of document rather than another
  * product area.
@@ -17,13 +23,37 @@
  * would leave HumanikOS lit while you read the API reference. Matching
  * therefore runs longest-URL-first, independently of display order.
  */
-export const SECTIONS = [
+export type Section = {
+  text: string;
+  url: string;
+  /** A product's brand mark (a transparent PNG in public/), shown next to its name. */
+  icon?: string;
+  /** One line for the section banner at the top of the sidebar. Only sections with an icon have one. */
+  blurb?: string;
+};
+
+export const SECTIONS: Section[] = [
   { text: 'HumanikOS', url: '/docs' },
+  {
+    text: 'Humanik Cloud',
+    url: '/docs/cloud',
+    icon: '/humanikCloud-mark.png',
+    blurb: 'Runs the machines behind offices, cloud browsers and web services.',
+  },
   { text: 'Access Control (IAM)', url: '/docs/access-control' },
   { text: 'Devices', url: '/docs/devices' },
 ];
 
-export const REFERENCE = { text: 'API reference', url: '/docs/api-reference' };
+/** The brand mark beside a section name. Decorative: the name is always next to it. */
+export function SectionIcon({ section, className }: { section: Section; className?: string }) {
+  if (!section.icon) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={section.icon} alt="" aria-hidden draggable={false} className={className ?? 'size-4 shrink-0 object-contain'} />
+  );
+}
+
+export const REFERENCE: Section = { text: 'API reference', url: '/docs/api-reference' };
 
 const BY_SPECIFICITY = [...SECTIONS, REFERENCE].sort((a, b) => b.url.length - a.url.length);
 

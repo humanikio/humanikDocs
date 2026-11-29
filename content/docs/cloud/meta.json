@@ -1,5 +1,6 @@
 {
   "title": "Humanik Cloud",
+  "root": true,
   "pages": [
     "---Start here---",
     "index",

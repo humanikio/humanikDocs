@@ -25,7 +25,7 @@
     "delegation",
     "plugins",
     "models",
-    "cloud",
+    "[Humanik Cloud](/docs/cloud)",
     "spend",
     "---Platform behaviour---",
     "responses",

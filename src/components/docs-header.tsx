@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, PanelLeft } from 'lucide-react';
 import { useNotebookLayout } from 'fumadocs-ui/layouts/notebook';
 import { cn } from '@/lib/cn';
-import { REFERENCE, SECTIONS, activeSectionUrl } from '@/components/section-nav';
+import { REFERENCE, SECTIONS, SectionIcon, activeSectionUrl } from '@/components/section-nav';
 
 /**
  * The docs header, modelled on platform.claude.com/docs (checked 2026-11-27).
@@ -20,8 +20,9 @@ import { REFERENCE, SECTIONS, activeSectionUrl } from '@/components/section-nav'
  *   "where am I, which section, what can I do" instead of starting halfway across the page.
  * - Sections are pills with a filled active state, never wrapped. "Access Control (IAM)" used
  *   to break onto two lines.
- * - Between `md` and `xl` the pills do not fit next to search and the right-hand links, so they
- *   become one dropdown showing the current section.
+ * - Between `md` and `2xl` the pills do not fit next to search and the right-hand links, so they
+ *   become one dropdown showing the current section. (`xl` until 2026-11-28: the fourth section,
+ *   Humanik Cloud with its mark, puts the row at about 1370px, past xl's 1280.)
  * - On phones the row is title, search and the menu button. Sections, the API reference and
  *   Main site are in the drawer (MobileSectionMenu).
  *
@@ -44,15 +45,16 @@ export function DocsHeader() {
           <slots.navTitle className="inline-flex shrink-0 items-center gap-2.5 font-semibold" />
         )}
 
-        {/* Sections: pills from xl, one dropdown from md to xl, drawer below md */}
-        <nav aria-label="Documentation sections" className="ms-4 hidden items-center gap-1 xl:flex">
+        {/* Sections: pills from 2xl, one dropdown from md to 2xl, drawer below md */}
+        <nav aria-label="Documentation sections" className="ms-4 hidden items-center gap-1 2xl:flex">
           {SECTIONS.map((s) => (
             <SectionPill key={s.url} href={s.url} active={s.url === activeUrl}>
+              <SectionIcon section={s} />
               {s.text}
             </SectionPill>
           ))}
         </nav>
-        <SectionDropdown activeUrl={activeUrl} className="ms-2 hidden md:flex xl:hidden" />
+        <SectionDropdown activeUrl={activeUrl} className="ms-2 hidden md:flex 2xl:hidden" />
 
         <div className="flex-1" />
 
@@ -122,7 +124,7 @@ function SectionPill({ href, active, children }: { href: string; active: boolean
       href={href}
       data-active={active}
       className={cn(
-        'inline-flex h-8 items-center whitespace-nowrap rounded-full px-3 text-sm text-fd-muted-foreground transition-colors',
+        'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm text-fd-muted-foreground transition-colors',
         'hover:text-fd-accent-foreground',
         'data-[active=true]:bg-fd-accent data-[active=true]:font-medium data-[active=true]:text-fd-foreground',
       )}
@@ -163,6 +165,7 @@ function SectionDropdown({ activeUrl, className }: { activeUrl?: string; classNa
         aria-haspopup="menu"
         className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-fd-accent px-3 text-sm font-medium text-fd-foreground"
       >
+        {current && <SectionIcon section={current} />}
         {current?.text ?? 'Sections'}
         <ChevronDown className={cn('size-3.5 opacity-70 transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
@@ -178,10 +181,11 @@ function SectionDropdown({ activeUrl, className }: { activeUrl?: string; classNa
               role="menuitem"
               data-active={s.url === activeUrl}
               className={cn(
-                'rounded-lg px-3 py-2 text-sm text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground',
+                'flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground',
                 'data-[active=true]:font-medium data-[active=true]:text-fd-foreground',
               )}
             >
+              <SectionIcon section={s} />
               {s.text}
             </Link>
           ))}

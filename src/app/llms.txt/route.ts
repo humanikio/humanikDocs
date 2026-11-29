@@ -2,6 +2,7 @@ import { source } from '@/lib/source';
 import { llms } from 'fumadocs-core/source';
 import accessControlMeta from '../../../content/docs/access-control/meta.json';
 import devicesMeta from '../../../content/docs/devices/meta.json';
+import cloudMeta from '../../../content/docs/cloud/meta.json';
 import apiReferenceMeta from '../../../content/docs/api-reference/meta.json';
 
 export const revalidate = false;
@@ -12,6 +13,7 @@ export const revalidate = false;
  * `llms(source).index()` only walks the main sidebar tree. Access control, Devices
  * and the API reference are separate sidebar roots, so they were missing from this
  * file until 2026-10-14. They are appended here in their own meta.json order.
+ * Humanik Cloud became a root on 2026-11-28 and is appended the same way.
  *
  * The API reference lists one page per system, not the ~400 generated endpoint
  * pages: endpoint pages have no markdown body, and each system page links them.
@@ -27,7 +29,10 @@ What is in these docs:
 - First steps: what HumanikOS is, a first API request, and API keys.
 - Building with HumanikOS: Nova, offices, HumaChat, frameworks and models, skills, contacts,
   phone, calendars, the bulletin, data (namespaces, tables, files), workflows, notifications,
-  delegation, integrations, Humanik Cloud, and billing and budgets.
+  delegation, integrations, and billing and budgets.
+- Humanik Cloud: the hosting part of HumanikOS. It runs the machines behind offices, cloud
+  browsers and web services you deploy from GitHub: sizes, pricing, sleep and scaling, deploys,
+  secrets, scheduled requests and reliability.
 - Platform behaviour: the response format, errors, pagination and rate limits.
 - Access control: roles, permissions, workspaces, service accounts and how Nova acts for you.
 - Devices: connecting a computer you own so work can run on it. Installing humanikd (the program that does the work) and the Humanik OS desktop app, and how work reaches them.
@@ -75,6 +80,7 @@ export function GET() {
     '',
     OVERVIEW,
     rest.join('\n'),
+    section('cloud', cloudMeta),
     section('access-control', accessControlMeta),
     section('devices', devicesMeta),
     section('api-reference', apiReferenceMeta),

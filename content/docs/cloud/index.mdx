@@ -9,6 +9,22 @@ own code. You do not manage servers. You describe a service, and Humanik Cloud
 starts machines for it when there is work, stops them when there is not, and
 bills for the time they run.
 
+## Where it fits in HumanikOS
+
+Humanik Cloud is the part of HumanikOS that runs machines. The rest of HumanikOS
+decides what work happens; Humanik Cloud gives that work a machine to run on. It
+has its own section in these docs because it is its own product, but every
+service on it belongs to your HumanikOS account and is reached through the same
+API, keys and permissions.
+
+| Part of HumanikOS | How it uses Humanik Cloud |
+| --- | --- |
+| [Offices and AI employees](/docs/offices-and-employees) | Each office runs on its own machine here. See [Offices](/docs/cloud/offices) |
+| [Cloud browsers](/docs/api-reference/browsers) | Each browser runs on its own machine here |
+| [Billing and spend](/docs/spend) | Machine time is charged every hour from your prepaid credit balance |
+| [Access control](/docs/access-control/actions) | `cloud:read` lets someone see every service, deployment and log. `cloud:manage` lets them create, deploy and configure services |
+| [Devices](/docs/devices) | The other place work can run: a computer you own, enrolled into a workspace |
+
 ## What runs here
 
 | Service | What it is | Sized by |

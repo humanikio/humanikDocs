@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { REFERENCE, SECTIONS, activeSectionUrl } from '@/components/section-nav';
+import { REFERENCE, SECTIONS, SectionIcon, activeSectionUrl } from '@/components/section-nav';
 
 /**
  * Section switching at the top of the phone drawer (rewritten 2026-11-27, modelled on
@@ -41,6 +41,7 @@ export function MobileSectionMenu() {
         aria-controls="mobile-sections"
         className="flex w-full items-center gap-2 rounded-xl border bg-fd-card px-3 py-2.5 text-start text-sm font-medium text-fd-foreground"
       >
+        <SectionIcon section={current} />
         <span className="flex-1 truncate">{current.text}</span>
         <span className="text-xs font-normal text-fd-muted-foreground">Sections</span>
         <ChevronDown
@@ -70,6 +71,7 @@ export function MobileSectionMenu() {
                 )}
               >
                 <span className="inline-flex items-center gap-2">
+                  <SectionIcon section={s} />
                   {s.url === REFERENCE.url && (
                     <span aria-hidden className="font-mono text-xs opacity-70">
                       {'{}'}
