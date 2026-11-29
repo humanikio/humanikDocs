@@ -204,7 +204,11 @@ components:
           type: integer
           description: |
             Minutes without work before a machine stops. `0` means it never stops
-            on its own and is billed every hour. Default 20.
+            on its own and is billed every hour. Default `0` (always on) for a web
+            service created from 29 November 2026, and 20 for every other type.
+            A web service that sleeps makes its next request wait for a full
+            start, about a minute for a small app; see
+            [How long a start takes](/docs/cloud/lifecycle#how-long-a-start-takes).
           enum: [0, 5, 10, 20, 60, 120]
         gitRepoUrl:
           type: string
@@ -2948,8 +2952,9 @@ paths:
         `console`. Send the same `serviceId` and `environment` the secret was
         created with; they choose which group it is deleted from.
 
-        There is no endpoint here to delete a single field. A secret that does
-        not exist in the chosen group fails with `404`.
+        To delete one field and keep the rest, use
+        [Delete a secret field](/docs/api-reference/cloud/secrets/deleteCloudSecretField).
+        A secret that does not exist in the chosen group fails with `404`.
 
         Machines already running keep the values they started with.
       parameters:
@@ -3247,6 +3252,63 @@ paths:
         '502':
           $ref: '#/components/responses/Unreachable'
 
+    delete:
+      tags: [Secrets]
+      summary: Delete a secret field
+      operationId: deleteCloudSecretField
+      description: |
+        Deletes one field from a secret. The other fields and the secret itself
+        stay. Requires `cloud:manage` at `console`. Send the same `serviceId`
+        and `environment` the secret was created with; they choose which group
+        it is deleted from.
+
+        A field that does not exist in the chosen group fails with `404`.
+        Machines already running keep the variable until they restart;
+        [redeploy](/docs/api-reference/cloud/deployments/redeployCloudService)
+        to apply it now.
+      parameters:
+        - $ref: '#/components/parameters/SecretServiceIdQuery'
+        - $ref: '#/components/parameters/SecretEnvironmentQuery'
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    properties:
+                      secretName:
+                        type: string
+                      fieldName:
+                        type: string
+                      deleted:
+                        type: boolean
+                        const: true
+                      timestamp:
+                        type: string
+                        format: date-time
+              example:
+                success: true
+                data:
+                  secretName: stripe
+                  fieldName: STRIPE_WEBHOOK_SECRET
+                  deleted: true
+                  timestamp: '2026-11-29T19:40:00.000Z'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: The field, the secret or the service does not exist in the chosen group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cloud/secrets/protected/{secretName}/{fieldName}:
     parameters:
       - $ref: '#/components/parameters/SecretName'

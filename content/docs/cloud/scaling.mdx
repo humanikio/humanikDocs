@@ -37,7 +37,13 @@ When it runs out, the machine stops, and a stopped machine costs nothing.
 | --- | --- | --- |
 | Office | 0, 5, 10, 20, 60 | 20 |
 | Cloud browser | 0, 5, 10, 20, 60, 120 | 20 |
-| Web service | 0, 5, 10, 20, 60 | 20 |
+| Web service | 0, 5, 10, 20, 60 | 0 (always on) |
+
+A web service is always on by default because the first request after it sleeps
+waits for a whole start, about a minute for a small app. See
+[How long a start takes](/docs/cloud/lifecycle#how-long-a-start-takes). A web
+service created before 29 November 2026 keeps the timeout it was created with,
+usually 20.
 
 **What counts as work** depends on the service:
 
@@ -68,7 +74,8 @@ A machine starting from sleep is not ready straight away:
 
 - **An office** restores its files and configuration before it answers.
 - **A web service** clones its commit, installs, builds and starts your app
-  before it answers. That can take a few minutes.
+  before it answers. That takes about a minute for a small app and longer for a
+  large build. See [How long a start takes](/docs/cloud/lifecycle#how-long-a-start-takes).
 
 That time is billed: billing starts when the machine is started, not when it is
 ready. See [Pricing](/docs/cloud/pricing#which-time-is-billed).
@@ -78,7 +85,7 @@ ready. See [Pricing](/docs/cloud/pricing#which-time-is-billed).
 | Service | How |
 | --- | --- |
 | Office | [Shut down an office](/docs/api-reference/offices/machine/shutdownOfficeMachine). Work in progress is ended, not finished. A keep-awake office starts again on a new machine, so set a non-zero idle timeout first |
-| Web service | It stops after its idle timeout. Setting the timeout to 5 minutes is the shortest wait |
+| Web service | [Stop a service](/docs/api-reference/cloud/services/stopCloudService), or **Stop** on the service's Instances page in the console. Its machines stop at once. The next request or deploy starts it again |
 
 To see whether a service has a machine running, use
 [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances).

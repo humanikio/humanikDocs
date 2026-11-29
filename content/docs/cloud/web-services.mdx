@@ -278,9 +278,12 @@ in this region; you cannot choose another. See
 ## Size, scaling and cost
 
 A web service is sized by vCPU and memory, chosen separately, from 0.25 vCPU with
-512 MB up to 16 vCPU with 120 GB. The default is 0.5 vCPU with 2 GB. It runs on one machine, and sleeps after 20
-minutes without requests unless you change its idle timeout. The build runs on
-that same machine, at that size, every time a machine starts.
+512 MB up to 16 vCPU with 120 GB. The default is 0.5 vCPU with 2 GB. It runs on one machine, and is
+always on unless you set an idle timeout, so requests never wait for it to start.
+With an idle timeout it sleeps after that many minutes without requests, and the
+next request waits about a minute while it starts
+([How long a start takes](/docs/cloud/lifecycle#how-long-a-start-takes)). The build
+runs on that same machine, at that size, every time a machine starts.
 
 | Page | Covers |
 | --- | --- |

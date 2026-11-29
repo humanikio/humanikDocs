@@ -53,6 +53,30 @@ If no machine is ready by then, the request gets a `503`:
 Billing starts when the machine is started, not when it is ready. See
 [Pricing](/docs/cloud/pricing#which-time-is-billed).
 
+### How long a start takes
+
+A web service starts from nothing every time. Nothing is kept from the last
+machine, so each start runs the same steps:
+
+| Step | Typical time |
+| --- | --- |
+| A machine is found and started | 15 to 30 seconds |
+| Your commit is cloned | 1 to 5 seconds |
+| `installCommand` runs | As long as your install takes on the service's size |
+| `buildCommand` runs | As long as your build takes on the service's size |
+| `startCommand` runs and your app listens on its port | A few seconds |
+
+A small Node.js API, with about 300 packages and a TypeScript build, takes about
+60 seconds from the request arriving to its answer. A larger install or build
+takes longer. A start that takes more than 240 seconds answers the first request
+with the `503` above.
+
+The caller has to wait that long too. Many webhooks and uptime checks give up
+after 30 seconds, and to them a sleeping service looks down. A new web service is
+therefore **always on** (idle timeout `0`): it starts once and keeps answering
+straight away. Set an idle timeout to let it sleep and cost nothing while
+nobody uses it. See [Scaling and sleep](/docs/cloud/scaling#idle-timeout).
+
 ## Running
 
 A running machine reads its settings once, when it starts, and keeps them until
