@@ -33,7 +33,7 @@ for it:
 | --- | --- |
 | Office | Something arriving for the employee, such as a message, or [Wake an office](/docs/api-reference/offices/machine/wakeOfficeMachine) |
 | Cloud browser | A request to the browser |
-| Web service | A request to its public address, or a deploy |
+| Web service | A request to its public address, a deploy, or [Start a service](/docs/api-reference/cloud/services/startCloudService) |
 
 The request that starts a machine is held open while the machine starts, and is
 served once the machine is ready. The wait has a limit:
@@ -102,6 +102,26 @@ no machine running, and the next request starts one.
 **Shutting down a keep-awake office starts it again.** An office with an idle
 timeout of `0` is started on a new machine as soon as it is shut down. To keep it
 off, set a non-zero idle timeout first, then shut it down.
+
+## Starting a service yourself
+
+A sleeping web service or worker starts on its first request. To start it
+before that, use [Start a service](/docs/api-reference/cloud/services/startCloudService),
+or **Start** on the service's Overview or Instances page in the console. Both
+need `cloud:manage`.
+
+- The machine starts exactly as it would for a request: same size, same
+  environment, same start time.
+- Nothing in the service's settings changes, and it is not kept awake. The
+  machine stops again at the idle timeout, like any other.
+- If a machine is already running or starting, nothing happens.
+- If machine starts are paused because the credit balance is below zero, the
+  start is refused with `402`, the same as a request.
+- The call answers within a few seconds and does not wait for the machine to be
+  ready. The machine shows on the Instances page once it has started.
+
+Offices and cloud browsers start on their own work, so they cannot be started
+this way.
 
 ## Stopping or deleting a service
 

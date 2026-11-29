@@ -1400,6 +1400,117 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  /cloud/services/{serviceId}/start:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    post:
+      tags: [Services]
+      summary: Start a service
+      operationId: startCloudService
+      description: |
+        Starts one machine for this service now, when none is running. Requires
+        `cloud:manage`. Send an empty body.
+
+        The machine starts exactly as it would for a request to a sleeping
+        service: same size, same environment, same start time. Nothing in the
+        service's settings changes, and it is not kept awake: the machine stops
+        again at the service's idle timeout, like any other.
+
+        If a machine is already running or starting, nothing happens and the
+        answer is `200` with `started: false`. The call answers within a few
+        seconds and does not wait for the machine to be ready. Follow it with
+        [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances).
+
+        Web services and workers can be started this way. Offices and cloud
+        browsers start on their own work and answer `409`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+            example: {}
+      responses:
+        '202':
+          description: |
+            A machine is starting. `instanceId` is included when it is already
+            known; a slower start answers without it.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  started:
+                    type: boolean
+                    enum: [true]
+                  instanceId:
+                    type: string
+                    description: Instance ID, as in [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances).
+                  timestamp:
+                    type: string
+              example:
+                success: true
+                started: true
+                instanceId: inst_7h2q9d
+                timestamp: '2026-11-28T15:04:05.000Z'
+        '200':
+          description: |
+            Nothing was started. `reason` says why: `already-running` (a
+            machine is running or starting), `already-starting` (another start
+            is under way), `paused` (a paused machine exists; the next request
+            resumes it) or `no-machines` (the service cannot run a machine, for
+            example it is at its maximum).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  started:
+                    type: boolean
+                    enum: [false]
+                  reason:
+                    type: string
+                    enum: [already-running, already-starting, paused, no-machines]
+                  message:
+                    type: string
+                  timestamp:
+                    type: string
+              example:
+                success: true
+                started: false
+                reason: already-running
+                message: A machine is already running or starting
+                timestamp: '2026-11-28T15:04:05.000Z'
+        '400': { $ref: '#/components/responses/ServiceIdInvalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '402':
+          description: |
+            Machine starts are paused because the credit balance is below zero.
+            Nothing was started. Add credits, then try again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404': { $ref: '#/components/responses/ServiceNotFound' }
+        '409':
+          description: This kind of service starts on its own work and cannot be started by hand.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: |
+            Humanik Cloud could not be reached, or the machine could not be
+            started. Try again.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
   /cloud/services/{serviceId}/logs:
     parameters:
       - $ref: '#/components/parameters/ServiceId'

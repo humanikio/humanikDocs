@@ -295,7 +295,14 @@ that same machine, at that size, every time a machine starts.
   [Scaling and sleep](/docs/cloud/scaling#keeping-a-service-awake).
 </Callout>
 
-## Stopping and deleting
+## Starting, stopping and deleting
+
+**Start**, on the service's Overview or Instances page in the console, starts a
+machine now instead of waiting for the first request. It starts the same way a
+request would, with the same start time, and changes no setting. The machine
+still stops at the idle timeout. If a machine is already running or starting,
+nothing happens. Use it to warm a service before people reach it. See
+[Starting a service yourself](/docs/cloud/lifecycle#starting-a-service-yourself).
 
 **Stop**, on the service's Instances page in the console, stops the running
 machine now and ends its billing. The service keeps its settings, address and
@@ -326,6 +333,7 @@ grant for one project or one service. See
 | Deploy again, or roll back to a commit | [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService) with `gitSha`. There is no rollback control in the console |
 | Follow a deploy | [List deployments](/docs/api-reference/cloud/deployments/listCloudDeployments), [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment) |
 | See what is running | [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances) |
+| Start it now, without waiting for a request | [Start a service](/docs/api-reference/cloud/services/startCloudService). It still stops at its idle timeout |
 | Stop it now and keep it | [Stop a service](/docs/api-reference/cloud/services/stopCloudService). The next request or deploy starts it again |
 | Delete it | [Delete a service](/docs/api-reference/cloud/services/deleteCloudService). Its machine stops at once and its address stops answering |
 | Read its logs | [Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs) |
