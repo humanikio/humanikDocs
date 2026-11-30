@@ -174,35 +174,44 @@ A large workspace can take a few minutes to answer. See
 [Delete a workspace](/docs/api-reference/workspaces/workspaces/deleteWorkspace)
 for the request and response.
 
-## People in more than one account
+## People in more than one organization
 
-One login can belong to several accounts. A contractor who works for two companies, or an
+One login can belong to several organizations. A contractor who works for two companies, or an
 agency that helps several clients, signs in once with the same email and switches between them.
-Each person still owns at most one account; the others are accounts they were added to.
+Each person still owns at most one organization; the others are organizations they were added to.
 
-| | Shared across every account they are in | Separate in each account |
+| | Shared across every organization they are in | Separate in each organization |
 | --- | --- | --- |
 | Name, password, phone number | Yes | |
 | Roles and what they can open | | Yes |
 | The workspace they last had open | | Yes |
 | Active or suspended | | Yes |
 
-**Switching.** Your account menu (your picture, top right) always shows the account you are
-working in. When you are in more than one, open it there to see the others, and pick one to
-open the workspace you last used in it. Each browser tab stays in the account it was opened in, so
-two tabs can show two accounts side by side without one changing the other. A new tab or a new
-device opens the account used last.
+**Switching.** Your account menu (your picture, top right) has an **Organization** card that
+always shows the organization you are working in. When you are in more than one, open the card
+to see the others and pick one. A short screen shows the name of the organization you are moving
+to, then the workspace you last used there opens. Opening or changing workspaces inside one
+organization never shows that screen.
+
+**Tabs and devices.** Each browser tab stays in the organization it was opened in, so two tabs
+can show two organizations side by side without one changing the other. A new tab or a new
+device opens the organization you switched to last. If you are in several organizations and have
+never picked one, you choose one after signing in.
+
+**Links to a workspace.** A link to a workspace in another of your organizations opens it in
+that organization. A link to a workspace you cannot open shows **Workspace not found**, with a
+button back to your own workspaces.
 
 **Adding someone who already has a login.**
 
 - **Invitation.** When they open the link while signed in, the page offers to join with the
-  account they are using. If the invitation was emailed, they must be signed in with that
+  login they are using. If the invitation was emailed, they must be signed in with that
   email address.
-- **Add Member.** If the email already has a login, they are added to your account straight
+- **Add Member.** If the email already has a login, they are added to your organization straight
   away and emailed. No temporary password is set and their login is not changed.
 
-**Removing someone** from your account removes them from yours only. Their login, and their
-place in the other accounts, stay as they are.
+**Removing someone** from your organization removes them from yours only. Their login, and their
+place in the other organizations, stay as they are.
 
 ## Next steps
 
