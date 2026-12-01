@@ -1,0 +1,187 @@
+---
+title: Inside a web service
+description: How your app runs on its machine, next to the Humanik Cloud program that starts it. Your code runs as its own user with no other permissions, and its environment holds only the variables you set.
+---
+
+Every web service machine runs two programs: a Humanik Cloud program that
+prepares and supervises the machine, and your app. This page explains how the two
+are kept apart: your code runs as its own user with no other permissions, and its
+environment is built only from what you set on the service. It then covers which
+program does each step of a start, what your app can and cannot reach, and what
+that means for how you build it. The steps themselves, with their time limits, are
+on [How a web service is built and isolated](/docs/cloud/builds-and-isolation).
+
+## Two programs on one machine
+
+```
+ ┌────────────────────────────────────────────────────────────────┐
+ │ Web service machine                                            │
+ │                                                                │
+ │  Humanik Cloud    clones your repository, checks every         │
+ │  program          request, starts and stops your app, holds    │
+ │                   the platform's own credentials               │
+ │        │                                                       │
+ │        │ starts each step as your app's user,                  │
+ │        │ with an environment built from your variables         │
+ │        ▼                                                       │
+ │  Your code        install, build, your app, scheduled          │
+ │                   commands. Its own user, its own folder,      │
+ │                   only the variables you set                   │
+ └────────────────────────────────────────────────────────────────┘
+```
+
+| | Humanik Cloud program | Your code |
+| --- | --- | --- |
+| **What it is** | The program every web service machine starts with. It is the same on every machine | Your install, build and start commands, everything they start, and your [scheduled commands](/docs/cloud/scheduled-requests#two-kinds) |
+| **Runs as** | The machine's administrator | Its own ordinary user, made for your app. It has no other permissions |
+| **Holds** | The credentials Humanik Cloud needs to run the machine, and the token that clones your repository | Your variables and secrets, your build settings, and a few system values |
+| **Can write to** | The whole machine | Its own app folder, its own home folder and temporary space |
+
+The split exists because your code includes code you did not write. An install
+command runs the install scripts of every package in your dependency tree. If
+those scripts ran as the same user as the platform, any one of them could read
+the platform's credentials. Running your code as a separate user, with an
+environment made for it, means a package you install gets exactly what your app
+gets and nothing more.
+
+## Your code runs as its own user
+
+Each step that runs your code is started by the Humanik Cloud program as your
+app's user. That user is an ordinary account on the machine with no
+administrator rights.
+
+| Your code can | Your code cannot |
+| --- | --- |
+| Read and write its own app folder, where your repository is cloned | Read the Humanik Cloud program's environment, memory or credentials |
+| Use its own home folder, where npm, pnpm, Yarn and uv keep their caches | Change the installed Node.js, Python or uv. They belong to the machine, so a dependency cannot replace them |
+| Write to temporary space | Install system packages. Commands such as `apt-get install` fail, because the user is not an administrator |
+| Open outbound connections | Listen on a port that is reachable from outside the machine. Requests reach your app only through the Humanik Cloud program |
+| Read programs installed on the machine | Change any file outside its own folders |
+
+**Why not root.** A container where everything runs as the administrator gives
+every process the same view: a dependency's install script could read any other
+process's environment, including the platform's. Making the platform's program
+the only administrator, and starting your code as a user with less access, is what
+lets the platform keep a credential your code cannot see. The Humanik Cloud
+program needs those rights for one reason: to hand the app folder to your app's
+user and to start your code as that user. An ordinary user cannot do either.
+
+## Your code gets only the environment you set
+
+Your code's environment is built from nothing each time a step starts. It does
+not inherit the machine's environment, and nothing is removed from a larger set:
+each variable is added because it belongs there.
+
+| Your code receives | Where it comes from |
+| --- | --- |
+| The variables and secrets set on the service | [Environment variables and secrets](/docs/cloud/environment-and-secrets#what-your-app-receives) |
+| Account-wide values you copied to the service | The service's own copy. Account-wide values are not passed on their own |
+| Your build settings, as variables | The service's settings |
+| `PORT` | Humanik Cloud, only while the app runs. Set last, so a variable you set cannot change it |
+| `NODE_ENV` | `production` while the app and scheduled commands run, unless you set it |
+| `PATH`, `HOME`, `TZ`, `LANG` | Humanik Cloud, so commands run normally. `HOME` is your app's own home folder |
+| `JOB_RUN_ID`, `JOB_CRON_ID` | Humanik Cloud, only while a scheduled command runs |
+
+| Your code never receives | Why |
+| --- | --- |
+| The platform's own credentials | They are what the Humanik Cloud program uses to run the machine. Your code has no use for them, and a dependency could misuse them |
+| The token that clones your repository | It is your connected GitHub account's access. Only the Humanik Cloud program uses it, and a variable you name `GITHUB_TOKEN` is dropped for the same reason |
+| Any other value on the machine | The environment is a list of what your code gets, not a list of what it does not |
+
+**Why a list of what is allowed.** A list of what to hide only hides what someone
+remembered to add to it. A new platform credential would reach every app until
+the list was updated, and nothing would break to show it. A list of what is
+allowed fails the other way: a value that is missing from it shows up straight
+away as a missing variable in your app's logs, and it never leaks.
+
+The same environment is given to every step that runs your code, with two
+differences: `PORT` is set only while the app runs, and `NODE_ENV` has no default
+during install and build, so `devDependencies` install. See
+[What your app receives](/docs/cloud/environment-and-secrets#what-your-app-receives).
+
+## Which program does each step
+
+The same steps run on every start: the first deploy, a redeploy and waking from
+sleep.
+
+| Step | Run by | Environment |
+| --- | --- | --- |
+| Clone the commit you deployed | Humanik Cloud program, into a folder your code cannot open. The finished folder is then handed to your app's user | The clone token, which goes no further |
+| Install | Your app's user | Yours, without `PORT` |
+| Build | Your app's user | Yours, without `PORT` |
+| Start | Your app's user | Yours, with `PORT` and `NODE_ENV` |
+| Check that the app answers, and pass requests to it | Humanik Cloud program | Not applicable |
+| Scheduled command | Your app's user | Yours, with `JOB_RUN_ID` and `JOB_CRON_ID` |
+| Stop | Humanik Cloud program stops your start command and everything it started, together | Not applicable |
+
+The token that clones your repository is not written into the copy your code
+receives, so it cannot be read back from the repository's own settings either.
+
+## How requests reach your app
+
+Your app listens on `PORT`, which is reachable only inside the machine. Every
+request from your service's [public address](/docs/cloud/web-services#the-public-address)
+arrives at the Humanik Cloud program first. It checks that Humanik Cloud signed the
+request, then passes it to your app without that signature. Checking it needs a
+platform credential, which is why the Humanik Cloud program does it and your app
+does not.
+
+## What you should do
+
+**Put everything your app needs in its variables.** Nothing else on the machine
+reaches your code. If your app needs an account-wide value, copy it to the
+service. A missing value shows up as a missing variable, so check your logs first
+when an app cannot find a setting. See
+[Environment variables and secrets](/docs/cloud/environment-and-secrets).
+
+**Give each service only the credentials it needs.** Every variable you set is
+readable by your app and by every package it installs. Use a database user or an
+API key scoped to that one service, so a bad dependency in one service cannot
+reach the others.
+
+**Do not rely on system packages.** Your code cannot run an administrator
+command, so a build step that installs a system library fails. Use a package from
+npm or PyPI that ships what you need, or call an external service.
+
+**Write only to your app folder, home folder or temporary space, and treat all of
+them as temporary.** Every start clones into an empty folder, so nothing written
+to disk survives a restart, a redeploy or sleep. Keep data in a database or a
+storage service.
+
+**Do not set `PORT` yourself.** It is set last, so your value is ignored. Read
+`PORT` from the environment and listen on it.
+
+## What is not isolated
+
+- **Your dependencies run with your app's access.** An install script runs as
+  your app's user, with your app's variables. It cannot reach the platform's
+  credentials, but it can read your own. Review what you install.
+- **Outbound connections are open.** Your code can connect to any address on the
+  internet.
+- **Your app and the Humanik Cloud program share the machine's CPU and memory.**
+  An app that runs out of memory stops the whole machine. Size the service for
+  your app's peak. See [Machine sizes](/docs/cloud/sizes).
+
+The full list of what keeps services apart from each other, such as each
+service having its own machine and disk, is on
+[What keeps your code apart](/docs/cloud/builds-and-isolation#what-keeps-your-code-apart).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Environment variables and secrets"
+    href="/docs/cloud/environment-and-secrets"
+    description="Set the variables and secrets your code receives, and see exactly what arrives."
+  />
+  <Card
+    title="How a web service is built and isolated"
+    href="/docs/cloud/builds-and-isolation"
+    description="Where the commands come from, what runs on each start, and its time limits."
+  />
+  <Card
+    title="Inside an office"
+    href="/docs/cloud/inside-an-office"
+    description="The same split for an AI employee's machine."
+  />
+</Cards>

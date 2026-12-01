@@ -122,7 +122,7 @@ machine, and nothing about them is shared with other customers.
 | --- | --- |
 | **Its own machine** | Every web service runs on its own machine, with its own disk. No build server or cache is shared between services or between customers |
 | **A fresh disk on every start** | Each start clones again into an empty folder. Nothing written to disk survives a restart, a redeploy or sleep. Keep data in a database or storage service |
-| **An ordinary user, not root** | Install, build, your app and scheduled commands run as an ordinary user. They cannot change the platform's own files |
+| **An ordinary user, not root** | Install, build, your app and scheduled commands run as an ordinary user. They cannot change the platform's own files. See [Inside a web service](/docs/cloud/inside-a-web-service) |
 | **Only the environment you set** | Your code's environment is built from nothing: your variables and secrets, your build settings, `PORT`, `NODE_ENV` and the system basics. The full list is on [What your app receives](/docs/cloud/environment-and-secrets#what-your-app-receives). It never receives the platform's own credentials, or the GitHub token used to clone your repository |
 | **One process group** | Your start command and everything it starts are stopped together, so nothing is left running when the machine stops |
 | **Reached only through Humanik Cloud** | Requests reach your app only through its [public address](/docs/cloud/web-services#the-public-address), and each one is signed by Humanik Cloud and checked on the machine. Your app's port is not reachable from outside the machine |

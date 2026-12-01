@@ -53,6 +53,18 @@ export function SectionIcon({ section, className }: { section: Section; classNam
   );
 }
 
+/**
+ * Added to section links in the HumanikOS tree (layout.tsx). Without it, /docs/cloud matched the
+ * HumanikOS link first and kept the HumanikOS sidebar (2026-12-01; see section-drill.tsx).
+ */
+export const SECTION_LINK_SUFFIX = '#section';
+
+/** A section with its own sidebar: today, every section with a brand mark. */
+export function drillSectionFor(url: string): Section | undefined {
+  const bare = url.endsWith(SECTION_LINK_SUFFIX) ? url.slice(0, -SECTION_LINK_SUFFIX.length) : url;
+  return SECTIONS.find((s) => s.icon && s.url === bare);
+}
+
 export const REFERENCE: Section = { text: 'API reference', url: '/docs/api-reference' };
 
 const BY_SPECIFICITY = [...SECTIONS, REFERENCE].sort((a, b) => b.url.length - a.url.length);
