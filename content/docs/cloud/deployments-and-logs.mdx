@@ -122,8 +122,8 @@ seconds: the platform writes a line such as
 `[runner] BOOT FAILED at build: build failed (exit 1)` with `level` set to
 `error`.
 
-A machine whose start failed stays up, marked unhealthy, so its logs stay
-readable. It stops later on its idle timeout.
+A machine whose start failed stays up for 10 minutes, marked unhealthy and
+receiving no requests, so its logs stay readable. Then it stops itself.
 
 Read the deploy's own record with
 [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment),
@@ -150,10 +150,12 @@ returns the history, newest first, 50 by default.
 
 ### When your app keeps crashing
 
-If your app exits, it is restarted, at most 3 times in the life of one machine,
-a couple of seconds apart. Each exit writes `[runner] app exited` to the logs.
-After the third restart the app stays down until the machine is replaced. Fix the
-cause and redeploy.
+If your app exits, it is restarted 2 seconds later, up to 3 times. The restarts
+are given back once it has run for an hour without exiting. Each exit writes
+`[runner] app exited` to the logs. After the third, the machine is marked
+unhealthy with the reason, receives no requests, and stops itself after 10
+minutes. Fix the cause and redeploy. See
+[Health checks](/docs/cloud/web-services#health-checks).
 
 
 ### Stopping a deploy

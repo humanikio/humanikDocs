@@ -69,6 +69,9 @@ while the deploy runs rather than waiting for its status. See
 | `installCommand` | `npm install` | Installs dependencies. Set `npm ci` (needs a lockfile), `pnpm install` or `yarn install` to match your repository |
 | `buildCommand` | `npm run build` | Builds the app. An empty string skips the build |
 | `startCommand` | `npm start` | Starts the server. An empty string starts no server: see below |
+| `healthCheckPath` | None | A path on your app that answers `200` to `399` when it is healthy, such as `/health`. With none, any answer on `/` counts. See [Health checks](#health-checks) |
+| `startTimeoutSeconds` | `90` | How long your app has to answer after it starts, from 10 to 600 seconds. The time starts after install and build |
+| `onUnhealthy` | `none` | What happens after your app fails its health check for 5 minutes: `none`, `restart` or `replace`. See [Health checks](#health-checks) |
 
 Commands run with `sh -c`, so `&&` and `$PORT` work in them. They run as an
 ordinary user, never as root, with only the environment you set. See
@@ -184,30 +187,88 @@ environment variable. Read it from the environment. Setting `PORT` yourself has
 no effect: the platform sets it last. `PORT` is set only when your app runs, not
 during install or build.
 
-**Answer on it within about 60 seconds of starting.** The machine is ready once
-your app answers any request on `PORT`, even with a `404`. If nothing answers
-within about a minute of the start command running, the start fails.
+**Answer on it soon after starting.** The machine is ready once your app passes
+its health check on `PORT`. With no `healthCheckPath`, any answer counts, even a
+`404`. If nothing counts within the start timeout (90 seconds unless you change
+`startTimeoutSeconds`), the start fails. See [Health checks](#health-checks).
 
 **Use plain HTTP requests.** WebSocket connections are not supported yet: a
 request to upgrade the connection is closed. Streamed responses, such as
 server-sent events, do work.
 
-**Stay up.** If your app exits, it is restarted, at most 3 times in the life of
-one machine. After that it stays down until the machine is replaced, by a deploy
-or when the machine stops and a new one starts.
+**Stay up.** If your app exits, it is started again and receives requests once
+it answers. After 3 restarts it is marked unhealthy. See
+[Health checks](#health-checks).
 
 **Leave a few paths free.** These paths are answered by the platform and never
 reach your app:
 
 | Path | Answered with |
 | --- | --- |
-| `GET /health` | Whether the machine is up, even while it is still building |
-| `GET /ready` | Whether your app is answering yet |
 | Anything under `/__runner/` | Reserved |
 | Anything under `/api/v1/machine/` | Reserved |
 
-If your app already uses `/health` for its own check, move that check to another
-path.
+Every other path reaches your app, including `/health` and `/ready`, so your app
+can use those for its own checks.
+
+## Health checks
+
+Humanik Cloud checks your app by calling it on `PORT` from inside the machine.
+The check never goes through the public address, so it is not counted as a
+request and does not keep the service awake.
+
+**What counts as passing:**
+
+| `healthCheckPath` | Passing |
+| --- | --- |
+| Not set (the default) | Any answer on `/`, even a `404` or a `500`. Only no answer at all fails |
+| Set, for example `/healthz` | A `200` to `399` on that path. A redirect counts and is not followed |
+
+**When the machine starts**, your app is called once a second, after install and
+build. Once it passes, the machine receives requests. If it does not pass within
+`startTimeoutSeconds` (90 unless you change it, up to 600), the start fails and
+the deploy shows why.
+
+**While it runs**, your app is called every 10 seconds and has 5 seconds to
+answer. After 3 failures in a row the machine is marked as failing its health
+check. **It still receives requests**, because your app may still serve most of
+them, and with one machine taking it out of service would fail every request.
+When the service has more than one machine, a machine that passes is always
+chosen first. One passing check clears the mark.
+
+**What happens next is your choice** (`onUnhealthy`), after 5 minutes of failing:
+
+| `onUnhealthy` | What happens |
+| --- | --- |
+| `none` (the default) | Nothing. The machine keeps receiving requests, and the console shows it as failing its health check, with the last error |
+| `restart` | Your app is restarted on the same machine. This uses one of its 3 restarts |
+| `replace` | The machine is stopped. A keep-awake service gets a new machine straight away; any other service gets one on the next request |
+
+**If your app exits**, it is started again 2 seconds later and receives requests
+once it passes the start check again. A machine has 3 restarts. They are given
+back once your app has run for an hour without exiting. After the third, or when
+a restarted app never passes its start check, the machine is marked unhealthy:
+it receives no requests, the request that would have used it gets the reason,
+and the machine stops itself after 10 minutes so its logs can be read first.
+
+**A keep-awake service** gets a new machine when an unhealthy one stops, up to 3
+times an hour. After that the service is held: no new machine starts for it, and
+the console says why, until you deploy again or start the service.
+
+### Every state
+
+| What your app is doing | Status | Receives requests | A new machine is started | What stops the machine |
+| --- | --- | --- | --- | --- |
+| Installing, building, starting | Starting | No, requests wait | No | The start timeout |
+| Passing its health check | Healthy | Yes | Only when busy | Idle timeout, Stop, Delete, a deploy |
+| Failing its health check 3 times in a row | Failing its health check | Yes, after any healthy machine | No | Nothing, unless `onUnhealthy` is `restart` or `replace` |
+| Exited, restarting | Starting | No, requests wait | No | It returns to Healthy once it passes |
+| Out of restarts, or never passed its start check | Unhealthy | No | No, requests get the reason | It stops itself after 10 minutes |
+| Held after 3 replacements in an hour | Held | No | No | Deploy, or start the service |
+
+To see each machine's status and its last health check error, use
+[List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances)
+or the service's Instances page in the console.
 
 ## The public address
 

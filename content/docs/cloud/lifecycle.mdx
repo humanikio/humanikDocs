@@ -179,18 +179,24 @@ how it failed:
   memory. Nothing starts a replacement, even for a keep-awake service. The next
   request starts a new machine.
 
-A web service has one more case, because your app runs inside the machine:
+A web service has more cases, because your app runs inside the machine:
 
-- **Your app exits.** It is started again, up to 3 times over the life of the
-  machine, 2 seconds apart. Requests are not sent to it while it restarts.
-  After the third failure the machine stays running but receives no requests, so
-  requests wait and then get the `503` above. The machine is billed until its
-  idle timeout stops it, or until you deploy again. Read the service's logs,
-  fix the cause, and deploy again.
-- **The build fails.** The machine stays running so its logs can be read, and
-  receives no requests. It stops at its idle timeout. A new request can start
-  another machine, which fails the same way until the cause is fixed, and each
-  one is billed while it runs.
+- **Your app exits.** It is started again 2 seconds later, and receives requests
+  again once it answers. Requests are not sent to it while it restarts. A
+  machine has 3 restarts, given back after an hour without an exit.
+- **Your app runs out of restarts, or never answers after starting.** The
+  machine is marked unhealthy: it receives no requests, and a request gets the
+  reason instead of starting another machine that would fail the same way. The
+  machine stops itself after 10 minutes, so its logs can be read first. A
+  keep-awake service then gets a new machine, up to 3 times an hour, after which
+  it is held until you deploy again or start it. Read the service's logs, fix
+  the cause, and deploy again.
+- **Your app keeps running but fails its health check.** It still receives
+  requests, after any machine that passes. What happens after 5 minutes is the
+  service's `onUnhealthy` setting: nothing, a restart, or a new machine. See
+  [Health checks](/docs/cloud/web-services#health-checks).
+- **The build fails.** The machine stays running for 10 minutes so its logs can
+  be read, and receives no requests. The deploy fails with the reason.
 
 ## A machine that stops responding
 

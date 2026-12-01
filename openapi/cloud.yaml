@@ -238,10 +238,33 @@ components:
           type: string
           description: |
             Web services only. Default `npm start`. The app must listen on the
-            `PORT` environment variable and answer within about 60 seconds of
-            starting. An empty string starts no server: the service runs only
+            `PORT` environment variable and pass its health check within
+            `startTimeoutSeconds` of starting. An empty string starts no server: the service runs only
             [scheduled commands](/docs/cloud/scheduled-requests). Leaving the
             field out is not the same; the default applies.
+        healthCheckPath:
+          type: string
+          description: |
+            Web services only. A path on your app, starting with `/`, that
+            answers `200` to `399` when the app is healthy. Unset, the default,
+            counts any answer on `/`, even a `404`. See
+            [Health checks](/docs/cloud/web-services#health-checks).
+        startTimeoutSeconds:
+          type: integer
+          minimum: 10
+          maximum: 600
+          description: |
+            Web services only. How long the app has to pass its health check
+            after it starts, and after each restart. Counted after install and
+            build. Default 90.
+        onUnhealthy:
+          type: string
+          enum: [none, restart, replace]
+          description: |
+            Web services only. What happens after the app has failed its health
+            check for 5 minutes. `none`, the default, keeps the machine serving
+            and shows it as failing. `restart` restarts the app on the same
+            machine. `replace` stops the machine so a new one starts.
         secretEnvironment:
           type: string
           enum: [dev, prod]
@@ -1332,6 +1355,22 @@ paths:
 
         A service that is asleep returns none. That is the resting state, not an
         error. Reading this never wakes a service.
+
+        Each instance has a `status`:
+
+        | `status` | Meaning | Receives requests |
+        | --- | --- | --- |
+        | `booting` | Installing, building, starting, or restarting its app | No, requests wait |
+        | `healthy` | Passing its health check | Yes |
+        | `degraded` | Answering, but failing its health check 3 times in a row | Yes, after any healthy machine |
+        | `draining` | Being stopped; finishing the requests it has | No new ones |
+        | `unhealthy` | Its app cannot run: it never passed its start check, or ran out of restarts. `bootError` says why. Stops itself after 10 minutes | No |
+
+        A web service instance may also have `health`, the last health check:
+        `lastCheckAt`, `lastOkAt` and `failingSince` (milliseconds), `failures`
+        in a row, `lastError` (for example `GET /healthz -> 503`) and
+        `restarts` used. See
+        [Health checks](/docs/cloud/web-services#health-checks).
       responses:
         '200':
           description: Running instances, if any.
@@ -1427,6 +1466,10 @@ paths:
 
         Web services and workers can be started this way. Offices and cloud
         browsers start on their own work and answer `409`.
+
+        A service held after 3 failed replacements in an hour is released by
+        this call, and by a deploy. See
+        [Health checks](/docs/cloud/web-services#health-checks).
       requestBody:
         required: false
         content:
