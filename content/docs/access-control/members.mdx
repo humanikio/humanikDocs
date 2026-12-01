@@ -1,0 +1,126 @@
+---
+title: Adding people
+description: Invitations, Add Member, accounts made from a sign-up form, and how each person sets, changes and resets their password.
+---
+
+People reach your organization in one of three ways: you send them an **invitation**, you add
+them yourself with **Add Member**, or an account is made for them when they fill in a sign-up
+form. This page covers each way, then how a password is first set, changed and reset, which is
+the same for everyone once they have one. What a person can do after they join is decided by the
+role you give them, which is on [Granting access](/docs/access-control/assignments).
+
+## The three ways in
+
+| | Invitation | Add Member | Sign-up form |
+| --- | --- | --- | --- |
+| Who starts it | You, from **Members** | You, from **Members** | The person, on a form |
+| Who chooses the first password | The person, when they accept | You (a temporary one) | The person, from an emailed link |
+| When they can sign in | As soon as they accept | Straight away | After they set their password |
+| Someone who already has a login | Joins with that login | Joins with that login, no password asked | Uses that login |
+
+One login can belong to several organizations. Whichever way someone is added, a person who
+already has a Humanik login keeps it: the same email and password open every organization they
+are in. See [People in more than one organization](/docs/access-control/workspaces#people-in-more-than-one-organization).
+
+## Invitations
+
+**Create the invitation.** In **Members**, create an invitation and pick the role, the place it
+applies to, and how long it stays open: 7, 14 or 30 days (7 by default).
+
+**Send it.** Choose **Send** on the invitation, enter the person's email address and first name,
+and they get an email with the link. The invitation list shows each one as **Not sent**,
+**Sent**, **Accepted** or **Expired**, and says how many expire within 2 days.
+
+**What the person sees.**
+
+- **New to Humanik.** The link opens a sign-up form for their name, email, a phone number
+  (optional) and a password of 6 or more characters, typed twice. They are signed in and in your
+  organization as soon as they submit it.
+- **Already has a login, and is signed in.** The page offers to join your organization with the
+  login they are using, with no form to fill in. If you sent the invitation to an email address,
+  they must be signed in with that address.
+
+**Each invitation works once.** After it is accepted it shows **Accepted** and the link stops
+working. An expired link shows that it has expired; create a new invitation.
+
+## Add Member
+
+**Add Member** puts someone straight into your organization without waiting for them to accept
+anything. Enter their first and last name, their email, the role and the place it applies to.
+
+As you type the email, the form checks whether it already has a Humanik login.
+
+| The email | What the form asks | What happens |
+| --- | --- | --- |
+| **Has no login yet** | A temporary password, 6 or more characters | A login is made with that password. Give it to them privately. The first time they sign in, they must choose their own password before they can do anything else |
+| **Already has a login** | No password. A note says they sign in with their existing email and password | They are added to your organization at once and emailed to say so. Their login and password are not changed |
+
+**A temporary password only opens the password page.** Until the person replaces it, every other
+request is refused, so a temporary password that was seen by someone else cannot be used to reach
+your data.
+
+## Accounts made from a sign-up form
+
+Some Humanik sign-up forms make a full account from the answers, with nobody typing a password.
+Such an account has no password the person knows, so it cannot be signed into until they set one.
+
+**Setting the first password.** The first time they enter their email on the sign-in page, it
+offers to email them a link to set a password. Nothing is emailed until they ask.
+
+**The link stops working after 1 hour.** If it expires, is lost, or goes to spam, they enter their
+email again: the sign-in page says a link was already sent and offers to send another. It keeps
+offering until a password has actually been set, so a missed email never leaves anyone locked out.
+
+**After that it is a normal login.** Once they have set a password, the sign-in page asks for it
+like any other account.
+
+## Passwords
+
+**One password per login.** The password belongs to the person, not to an organization. Someone in
+two organizations has one password for both, and changing it changes it everywhere.
+
+**Changing it.** In any workspace, open **Settings → General**. The **Password** section changes
+it. Changing the login email is in the same place and needs the current password.
+
+**Forgetting it.** On the sign-in page, enter the email and choose **Forgot password?**. A reset
+link is emailed, and it stops working after 1 hour. This works for every login, including one
+that never set a password.
+
+**Where the reset email goes.** If the person has saved a **Personal email** in **Settings →
+Profile**, the reset link goes there instead of to the login email, and the sign-in page shows
+which address it went to, partly hidden. This helps when the login email is a work address they
+can no longer open.
+
+<Callout>
+  An organization's admins never see or set a person's own password. The only password an admin
+  ever chooses is the temporary one in Add Member, and the person must replace it at their first
+  sign-in.
+</Callout>
+
+## Removing and leaving
+
+**Removing someone** takes them out of your organization only. Their login, and their place in any
+other organization, stay as they are.
+
+**Leaving.** A person can leave an organization they do not own from **Settings → Organizations**.
+Details are on [Workspaces](/docs/access-control/workspaces#people-in-more-than-one-organization).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Granting access"
+    href="/docs/access-control/assignments"
+    description="The role and place you pick when adding someone, and how they combine."
+  />
+  <Card
+    title="Roles"
+    href="/docs/access-control/roles"
+    description="The built-in roles, and when to make your own."
+  />
+  <Card
+    title="Workspaces"
+    href="/docs/access-control/workspaces"
+    description="Organizations, workspaces, and people in more than one organization."
+  />
+</Cards>

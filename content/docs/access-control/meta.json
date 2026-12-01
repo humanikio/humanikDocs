@@ -4,6 +4,7 @@
   "pages": [
     "index",
     "workspaces",
+    "members",
     "roles",
     "actions",
     "assignments",
