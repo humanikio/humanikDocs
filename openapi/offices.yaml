@@ -5437,3 +5437,169 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '500': { $ref: '#/components/responses/ServerError' }
+
+  /offices/{officeId}/machine/clear-error:
+    post:
+      operationId: clearOfficeMachineError
+      summary: Clear an office's machine error
+      tags: [Machine]
+      description: |
+        Clears **Has an error** on an office whose machine stopped with an
+        error, after you have read it. The office's status becomes **Asleep**.
+
+        A machine error, for example `Gateway exited unexpectedly`, stays on
+        the office until the office starts again. An office that is not woken
+        keeps showing it. This call is how you mark it as seen.
+
+        **It does not fix the cause.** If the office still fails when it next
+        starts, it shows the error again. To get the office working, use
+        [Restart an office](/docs/api-reference/offices/machine/restartOfficeMachine).
+
+        ## Only a stopped office
+
+        While the office is running, its error describes what it is doing now,
+        so it is not cleared: the call answers `409`. Restart the office
+        instead.
+
+        ## Nothing is lost
+
+        The old message and its time stay on the office as `lastError` and
+        `lastErrorAt`, with who cleared it and when.
+
+        **Permission:** `office:use` @ `office/{officeId}`. A connected agent
+        gets `403` even when it holds `office:use`.
+      parameters:
+        - name: officeId
+          in: path
+          required: true
+          schema: { type: string }
+          description: |
+            IDs come from
+            [List offices](/docs/api-reference/offices/offices/listOffices).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workspaceId: { type: string }
+              required: [workspaceId]
+            examples:
+              clear:
+                summary: Clear a stopped office's error
+                value:
+                  workspaceId: ws_a1b2c3
+      responses:
+        '200':
+          description: |
+            Done. `cleared` is `false` when there was no machine error to clear,
+            for example because it was already cleared or the office has
+            started again.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  cleared:
+                    type: boolean
+              examples:
+                cleared:
+                  value:
+                    success: true
+                    cleared: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: |
+            The office is running, so nothing changed. Restart it to clear the
+            error.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: false }
+                  code: { type: string, const: office_running }
+                  error: { type: string }
+        '503':
+          description: |
+            Could not check whether the office is running, so nothing changed.
+            Retrying is safe.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: false }
+                  code: { type: string, const: registry_unreachable }
+                  error: { type: string }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /offices/{officeId}/agent/clear-error:
+    post:
+      operationId: clearOfficeRunError
+      summary: Clear an office's failed run
+      tags: [Machine]
+      description: |
+        Clears **Has an error** on an office whose last run failed, after you
+        have read it. The office goes back to ready.
+
+        A failed run's error stays on the office until its next run starts.
+        The next run shows the error again if it still fails.
+
+        The old message and its time stay on the office as `lastError` and
+        `lastErrorAt`, with who cleared it and when.
+
+        **Permission:** `office:use` @ `office/{officeId}`. A connected agent
+        gets `403` even when it holds `office:use`.
+      parameters:
+        - name: officeId
+          in: path
+          required: true
+          schema: { type: string }
+          description: |
+            IDs come from
+            [List offices](/docs/api-reference/offices/offices/listOffices).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workspaceId: { type: string }
+              required: [workspaceId]
+            examples:
+              clear:
+                summary: Clear a failed run
+                value:
+                  workspaceId: ws_a1b2c3
+      responses:
+        '200':
+          description: |
+            Done. `cleared` is `false` when there was no failed run to clear,
+            for example because a new run has started.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  cleared:
+                    type: boolean
+              examples:
+                cleared:
+                  value:
+                    success: true
+                    cleared: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }

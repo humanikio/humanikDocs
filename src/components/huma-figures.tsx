@@ -315,7 +315,7 @@ const STATES: Array<{ state: FaceState; words: string; dot: string; text: string
   { state: 'working', words: 'Working now', dot: 'bg-blue-400', text: 'A coloured arc turns around the ring, and the face moves with what it is doing.' },
   { state: 'waking', words: 'Starting up', dot: 'bg-amber-400', text: 'Its machine is booting. The ring fills in.' },
   { state: 'asleep', words: 'Asleep', dot: 'bg-zinc-500', text: 'Its machine is off to save cost. A message or a scheduled task wakes it.' },
-  { state: 'error', words: 'Has an error', dot: 'bg-red-400', text: 'Its machine or its last run failed. The office view says why.' },
+  { state: 'error', words: 'Has an error', dot: 'bg-red-400', text: 'Its machine or its last run failed. The office view says why. Once you have read it, Clear removes the message; it does not fix the cause.' },
 ];
 
 /** The same employee in each state, with the words the app shows beside it. */
