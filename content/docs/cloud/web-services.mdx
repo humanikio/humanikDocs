@@ -122,11 +122,36 @@ Each deploy also
 checks the deployed commit the same way and shows the result on the deployment's
 page. That check never changes a deploy.
 
+### The Settings tab
+
+A service's Settings tab is split into sections, with a menu at the top that
+jumps to each one:
+
+| Section | Settings |
+| --- | --- |
+| General | Service name, service type |
+| Build & Deploy | Repository, branch, folder, install, build and start commands |
+| Instance | Machine size (vCPU and memory) |
+| Scaling | When idle (always on, or stop after 5, 10, 20 or 60 minutes), most machines, work per machine |
+| Health checks | Health check path, start timeout, what happens when the check fails |
+| Networking | Network access |
+| Environment | Which group of variables the service reads, and a link to the Environment tab |
+| Danger zone | Delete the service |
+
+The **Find a setting** box at the top finds a setting by its name, its help text
+or another word for it: "sleep" finds When idle, "memory" finds Machine size.
+The page then shows only the settings that match; press Enter to go to the
+first one. Press `/` to jump to the box and Escape to clear it.
+
+Changes are saved with the bar at the bottom of the page, which says how many
+settings you changed and in which sections.
+
 ### Applying changed settings
 
-Saved settings apply to machines that start after you save. On the Settings tab,
-**Save and redeploy** saves and starts a deploy, so the change applies straight
-away.
+Saved settings apply to machines that start after you save. After **Save**, a
+**Waiting for a redeploy** banner under the page title says so and has a
+**Redeploy** button. **Save and redeploy** saves and starts a deploy, so the
+change applies straight away.
 
 <Callout type="warn">
   **Use `gitBranch`, not `branch`.** `branch` is an older name, still accepted so
