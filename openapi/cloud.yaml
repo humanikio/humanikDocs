@@ -303,6 +303,88 @@ components:
           type: string
           format: date-time
 
+    AutoDeployStatus:
+      type: object
+      description: |
+        What auto deploy watches for a service and what happened to the last push.
+      properties:
+        autoDeploy:
+          type: string
+          enum: [commit, checks, 'off']
+          description: |
+            `commit`: every push to the branch deploys that commit. `checks`: the
+            commit deploys once its GitHub checks pass, or at once when the repo has
+            no checks. `off`: only deploys you start.
+        repo:
+          type: [string, 'null']
+          description: The GitHub repository as `owner/repo`, or `null` when the service has no GitHub repository.
+        branch:
+          type: string
+          description: The branch that is watched, the service's Git branch.
+        hook:
+          type: object
+          description: The webhook on the repository that tells Humanik Cloud about pushes.
+          properties:
+            state:
+              type: string
+              enum: [active, error, none]
+              description: |
+                `active`: the webhook is on the repository. `error`: it could not be
+                added; `lastError` says why. `none`: there is no webhook.
+            lastDeliveryAt:
+              type: string
+              description: When GitHub last sent an event (ISO 8601).
+            lastError:
+              type: string
+              description: |
+                Why the webhook could not be added, for example that the GitHub account
+                connected to your workspace needs admin access to the repository.
+        lastPush:
+          type: object
+          description: The last push Humanik Cloud handled for this service. Absent until there is one.
+          properties:
+            at:
+              type: string
+            commit:
+              type: string
+            message:
+              type: string
+              description: First line of the commit message.
+            pushedBy:
+              type: string
+              description: GitHub login of the person who pushed.
+            deploymentId:
+              type: string
+              description: The deployment it started, when it started one.
+            result:
+              type: string
+              enum: [deploying, deployed, failed, skipped, replaced]
+              description: |
+                `replaced`: a newer commit was deployed in its place.
+            skipReason:
+              type: string
+              description: Why the push did not deploy, when `result` is `skipped`.
+            waitingFor:
+              type: string
+              enum: [checks, deploy]
+              description: |
+                While `result` is `deploying` and no deployment has started yet:
+                `checks` waits for the commit's GitHub checks, `deploy` waits for the
+                deployment that is already running to finish.
+      example:
+        autoDeploy: commit
+        repo: acme/api
+        branch: main
+        hook:
+          state: active
+          lastDeliveryAt: '2026-12-02T15:04:05.000Z'
+        lastPush:
+          at: '2026-12-02T15:04:05.000Z'
+          commit: 4f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39
+          message: Fix the login redirect
+          pushedBy: octocat
+          deploymentId: 7d1c4b2e-5a9f-4c3d-8e2b-1f6a0c9d3e47
+          result: deploying
     LogEntry:
       type: object
       description: |
@@ -1394,9 +1476,11 @@ paths:
         Send an empty body.
 
         The service and its settings stay. Billing for the stopped machines ends
-        at the stop. The next request to the service's address, or the next
-        deploy, starts it again. A service with an idle timeout of `0` also stays
-        stopped until then: it is not restarted on its own.
+        at the stop. The service then stays stopped until you start it: a
+        request to its address answers `503` and starts nothing, a push to its
+        branch does not deploy it, and its machines are not replaced.
+        [Start a service](/docs/api-reference/cloud/services/startCloudService),
+        or a deploy, runs it again.
 
         A service with nothing running answers `200` with an empty `stopped`
         list. Stopping does not cancel a deployment that is still waiting; use
@@ -1467,9 +1551,12 @@ paths:
         Web services and workers can be started this way. Offices and cloud
         browsers start on their own work and answer `409`.
 
-        A service held after 3 failed replacements in an hour is released by
-        this call, and by a deploy. See
+        A stopped service runs again after this call: requests and pushes start
+        and deploy it as before. A service held after 3 failed replacements in
+        an hour is released by this call, and by a deploy. See
         [Health checks](/docs/cloud/web-services#health-checks).
+
+        A service that has never been deployed answers `409`: deploy it first.
       requestBody:
         required: false
         content:
@@ -1558,6 +1645,86 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+
+  /cloud/services/{serviceId}/state:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      tags: [Services]
+      summary: Get a service's state
+      operationId: getCloudServiceState
+      description: |
+        The service's state in one value, and what it was worked out from.
+        Requires `cloud:read`.
+
+        `state` is the first of these that applies:
+
+        | State | Meaning |
+        | --- | --- |
+        | `stopped` | Someone stopped it. Nothing starts it until Start or a deploy |
+        | `billingHold` | Machine starts are paused for the account |
+        | `healthHold` | Stopped after 3 failed replacements in an hour |
+        | `notDeployed` | Never deployed |
+        | `deploying` | A deployment is waiting or running |
+        | `running` | At least one machine answers requests |
+        | `starting` | Machines are starting, none ready yet |
+        | `asleep` | No machine; the next request starts one |
+        | `down` | Kept running, but no machine right now; a new one should be starting |
+      responses:
+        '200':
+          description: The state.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  state:
+                    type: object
+                    properties:
+                      state:
+                        type: string
+                        enum: [stopped, billingHold, healthHold, notDeployed, deploying, running, starting, asleep, down]
+                      stopped:
+                        type: object
+                        description: Set while the service is stopped.
+                        properties:
+                          at: { type: string, description: When it was stopped. }
+                          by: { type: string, description: The user or API key that stopped it. }
+                      healthHold:
+                        type: object
+                        properties:
+                          since: { type: string }
+                          reason: { type: string }
+                      billingHold: { type: boolean }
+                      isDeployed: { type: boolean }
+                      deploying: { type: boolean }
+                      machines:
+                        type: object
+                        properties:
+                          total: { type: integer }
+                          serving: { type: integer, description: Machines answering requests, including degraded ones. }
+                          booting: { type: integer }
+                          degraded: { type: integer, description: Machines failing their health check but still answering. }
+                      alwaysOn: { type: boolean, description: The idle timeout is `0`. }
+                  timestamp: { type: string }
+              example:
+                success: true
+                state:
+                  state: stopped
+                  stopped: { at: '2026-12-02T18:04:05.000Z', reason: manual }
+                  billingHold: false
+                  isDeployed: true
+                  deploying: false
+                  machines: { total: 0, serving: 0, booting: 0, degraded: 0 }
+                  alwaysOn: true
+                timestamp: '2026-12-02T18:05:00.000Z'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404': { $ref: '#/components/responses/ServiceNotFound' }
+        '502':
+          $ref: '#/components/responses/Unreachable'
   /cloud/services/{serviceId}/logs:
     parameters:
       - $ref: '#/components/parameters/ServiceId'
@@ -1969,6 +2136,77 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          $ref: '#/components/responses/Unreachable'
+
+  /cloud/services/{serviceId}/auto-deploy:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      tags: [Services]
+      summary: Get auto deploy status
+      operationId: getCloudServiceAutoDeploy
+      description: |
+        The service's auto deploy setting, the repository and branch it watches,
+        the state of the repository webhook, and what happened to the last push.
+        Requires `cloud:read`.
+
+        Auto deploy is the `autoDeploy` setting, changed with
+        [Update a service](/docs/api-reference/cloud/services/updateCloudService).
+        When it is on, Humanik Cloud adds one webhook to the repository with the
+        GitHub account connected to your workspace, which must be an admin of the
+        repository. A push to the watched branch then deploys that exact commit.
+        A push is skipped when the branch is deleted, when it is a tag, when the
+        head commit message contains `[skip deploy]`, `[skip ci]` or `[ci skip]`,
+        or when it changes no file under the service's root directory.
+      responses:
+        '200':
+          description: The auto deploy status.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AutoDeployStatus' }
+        '400': { $ref: '#/components/responses/ServiceIdInvalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404': { $ref: '#/components/responses/ServiceNotFound' }
+        '502':
+          $ref: '#/components/responses/Unreachable'
+
+  /cloud/services/{serviceId}/auto-deploy/retry:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    post:
+      tags: [Services]
+      summary: Add the auto deploy webhook again
+      operationId: retryCloudServiceAutoDeploy
+      description: |
+        Adds the repository webhook again, for example after the GitHub account
+        connected to your workspace was given admin access to the repository.
+        Requires `cloud:manage`. Send an empty body.
+
+        Answers with the same body as
+        [Get auto deploy status](/docs/api-reference/cloud/services/getCloudServiceAutoDeploy),
+        after GitHub has answered. When `autoDeploy` is `off`, nothing is added and
+        the status is returned as it is.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+            example: {}
+      responses:
+        '200':
+          description: The auto deploy status after the attempt. Check `hook.state`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AutoDeployStatus' }
+        '400': { $ref: '#/components/responses/ServiceIdInvalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404': { $ref: '#/components/responses/ServiceNotFound' }
         '502':
           $ref: '#/components/responses/Unreachable'
 

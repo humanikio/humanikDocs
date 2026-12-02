@@ -154,12 +154,18 @@ timeout:
 
 | Action | What happens |
 | --- | --- |
-| [Stop a service](/docs/api-reference/cloud/services/stopCloudService), or **Stop** on the service's Instances page in the console | Every machine of the service stops now and its billing ends. The service and its settings stay. The next request to its address, or the next deploy, starts it again |
+| [Stop a service](/docs/api-reference/cloud/services/stopCloudService), or **Stop** on the service's Instances page in the console | Every machine of the service stops now and its billing ends. The service and its settings stay, and it stays stopped until you start it again |
 | [Delete a service](/docs/api-reference/cloud/services/deleteCloudService) | Every machine of the service stops now, its address stops answering, then the service, its settings and its crons are deleted |
 
-A stopped service with an idle timeout of `0` stays stopped until its next
-request or deploy. It is not started again on its own, unlike shutting down a
-keep-awake office above.
+A stopped service stays stopped until you **Start** it or deploy it yourself:
+
+- a request to its address gets `503` with "This service is stopped", and does
+  not start a machine;
+- a push to its branch does not deploy it, even with auto deploy on;
+- its machines are not replaced.
+
+[Start](/docs/api-reference/cloud/services/startCloudService) and a deploy
+both run it again. The console shows the service as **Stopped**.
 
 If a service's machines cannot be stopped, a delete deletes nothing and answers
 `502`. Try again. A stop that fails also answers `502`.

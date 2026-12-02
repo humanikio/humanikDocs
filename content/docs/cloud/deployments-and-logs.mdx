@@ -80,7 +80,8 @@ Send the commit you want as `gitSha` to
 [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService).
 That commit is used as given, with no branch lookup, and stays in place for every
 later machine start until a redeploy **without** `gitSha` looks up the branch tip
-again.
+again, or [auto deploy](/docs/cloud/web-services#auto-deploy) deploys the next push
+to the branch. Turn auto deploy off first if the rollback must stay in place.
 
 - **In the console:** on the Deployments tab, choose **Manual deploy**, then
   **Deploy a commit**. Pick a commit an earlier deploy ran, or paste a full

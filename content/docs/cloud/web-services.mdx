@@ -37,9 +37,10 @@ Without a connection, only public repositories clone.
 
 **A deploy fixes the commit.** A deploy looks up the commit at the tip of your
 branch once, and every machine started afterwards checks out that commit,
-including machines started later when the service wakes from sleep. Pushing to
-the branch does not change a running service. Deploy again to pick up the new
-commit.
+including machines started later when the service wakes from sleep. A new
+commit reaches a running service only through a new deploy: either
+[auto deploy](#auto-deploy), which deploys each push to the branch, or a deploy
+you start yourself.
 
 This needs the repository to be on `github.com` and readable through your GitHub
 connection. If the commit cannot be looked up, for example because there is no
@@ -58,12 +59,82 @@ or build is also only marked failed when the 20 minutes are up, so read the logs
 while the deploy runs rather than waiting for its status. See
 [Deployments and logs](/docs/cloud/deployments-and-logs#following-a-deploy).
 
+## Auto deploy
+
+With auto deploy on, a push to the service's branch deploys the commit that was
+pushed. The branch is the service's **Branch** setting (`gitBranch`); there is
+no second branch to set.
+
+| Setting | What a push to the branch does |
+| --- | --- |
+| **On commit** (`commit`) | Deploys the pushed commit straight away |
+| **After checks pass** (`checks`) | Waits until the commit's GitHub checks pass, then deploys it. A repository with no checks deploys at once |
+| **Off** (`off`) | Nothing. Deploy from the **Deploy** button or the API |
+
+A web service you create now starts with **On commit**. A service created
+before auto deploy existed has no value, which means **Off**, so nothing changes
+for it until you turn it on. Change it on the Settings tab, in **Build & Deploy**,
+right under **Branch**, then save.
+
+### Which pushes deploy
+
+A push to the branch starts a deploy within about 20 seconds, except:
+
+- a push whose newest commit message contains `[skip deploy]` or `[skip ci]`;
+- a push that deletes the branch, and a push of a tag;
+- any push while the service is stopped. Start or deploy it to run it again;
+- a push that changes no file inside the service's folder (`rootDirectory`). With
+  one service per folder in a monorepo, a push deploys only the services whose
+  folder it changed. GitHub lists at most 20 commits of a push; a push with
+  more deploys every service on the branch.
+
+**The newest commit wins.** A deploy that is already running finishes first.
+Pushes that arrive meanwhile are not deployed one by one: when the running
+deploy ends, only the newest commit is deployed.
+
+Humanik Cloud also checks every 10 minutes that each watched branch has been
+deployed. If a push was missed, for example because GitHub could not reach us,
+the newest commit is deployed then and shows as **Catch-up**.
+
+### What auto deploy needs
+
+Humanik Cloud adds one webhook to the repository, using the GitHub account
+connected to your Humanik Cloud account (see [Before you start](#before-you-start)).
+**That GitHub account must be an admin of the repository**, since GitHub lets only
+admins add webhooks. Two services on the same repository share one webhook.
+Turning auto deploy off on the last service that uses a repository, or deleting
+that service, removes the webhook.
+
+<Callout type="warn">
+  **Anyone who can push to the branch can now deploy this service.** A push is a
+  release. Protect the branch in GitHub (require pull requests or reviews), or use
+  **After checks pass** so that only a commit whose checks pass is deployed.
+</Callout>
+
+### Seeing what happened
+
+Under the Auto deploy setting, a status line says what is watched and what the
+last push did, for example "Watching acme/api on main. Last push 2 min ago by
+@sam, deployed." If the webhook could not be added, the line says why in one
+sentence, for example that the connected GitHub account needs admin access to
+the repository, with a **Retry** button for people who can manage Humanik Cloud.
+Retry once the access is fixed; the setting stays on in the meantime.
+
+Each deploy on the Deployments tab says what started it: **Auto deploy** with
+the commit message and who pushed it, **Manual**, **Redeploy**, **Settings
+change** or **Catch-up**. Deploys from before auto deploy show none of these.
+
+On GitHub, the commit shows a status named "Humanik Cloud: " and the service
+name: pending while it deploys, then passed or failed, linking to the deploy in
+the console.
+
 ## Build and run settings
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `gitRepoUrl` | Required | The repository to clone |
-| `gitBranch` | `main` | The branch a deploy takes its commit from |
+| `gitBranch` | `main` | The branch a deploy takes its commit from, and the branch auto deploy watches |
+| `autoDeploy` | `commit` | What a push to the branch does: `commit`, `checks` or `off`. A service created before auto deploy has no value, which means `off`. See [Auto deploy](#auto-deploy) |
 | `rootDirectory` | `.` | The folder inside the repository the app lives in. Commands run from here. Use it for a monorepo, with one service per folder |
 | `runtime` | `nodejs` | Where the service deploys. Leave it as `nodejs`: `nodejs` and `python` both run on Humanik Cloud and do not change the commands below. The console does not show it |
 | `installCommand` | `npm install` | Installs dependencies. Set `npm ci` (needs a lockfile), `pnpm install` or `yarn install` to match your repository |
@@ -84,7 +155,9 @@ Humanik Cloud reads the newest commit on that branch and fills in the install,
 build and start commands it finds. It reads the files only: nothing is built and
 none of your code runs. A command you have typed yourself is never replaced; the
 console offers **Use detected** instead. The branch list shows the repository's
-real branches, starting on its default branch.
+real branches, starting on its default branch. A line under it says that new
+commits to that branch deploy automatically; you can turn this off later on the
+Settings tab.
 
 It knows npm, pnpm, Yarn and Bun projects (including Next.js, Vite and others) and
 Python projects. Bun is recognised but not installed on the machine, so use npm,
@@ -130,7 +203,7 @@ jumps to each one:
 | Section | Settings |
 | --- | --- |
 | General | Service name, service type |
-| Build & Deploy | Repository, branch, folder, install, build and start commands |
+| Build & Deploy | Repository, branch, auto deploy, folder, install, build and start commands |
 | Instance | Machine size (vCPU and memory) |
 | Scaling | When idle (always on, or stop after 5, 10, 20 or 60 minutes), most machines, work per machine |
 | Health checks | Health check path, start timeout, what happens when the check fails |
