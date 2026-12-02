@@ -13,14 +13,49 @@ and how long each stays awake after its last piece of work.
 | --- | --- |
 | Office | At most one. An office is one employee's machine |
 | Cloud browser | At most one |
-| Web service | Normally one. A second can start only when the first cannot be reached |
+| Web service | One, and more when every machine is busy, up to **Most machines** (1 to 5, default 5) |
 
 There is no second machine waiting to take over, so a crash or restart leaves a
 gap until the next machine is ready. See
 [Reliability and recovery](/docs/cloud/reliability).
 
-None of these add machines when they are busy. A busy web service gets more
-capacity from a larger [size](/docs/cloud/sizes), not from more machines.
+Offices and cloud browsers never add machines when they are busy. A web service
+adds one when **every** running machine has reached its **Work per machine**:
+the number of requests one machine handles at once. The default is 1000, so in
+practice a web service only adds machines if you lower it. Set both on the
+service's Settings tab, under Scaling. A busy service can also get more capacity
+from a larger [size](/docs/cloud/sizes).
+
+### How load is counted
+
+A machine's load is the number of requests it is working on right now.
+
+- A request counts from the moment it reaches your service until your app
+  finishes the response, or the caller hangs up.
+- A request whose answer never comes stops counting after **330 seconds** with
+  no answer, or after **300 seconds** of silence in the middle of a request or
+  response body. These are the same limits as on the public address, so by then
+  the caller has already been given a `504` or been cut off.
+- A response that keeps sending data, such as server-sent events or a long
+  download, counts for as long as it keeps sending.
+
+<Callout type="warn">
+  **A request that hangs still counts as load for up to 330 seconds.** If your app
+  stops answering, for example while it waits on a database that never replies,
+  hung requests build up, every machine looks busy, and new machines start, up to
+  **Most machines**. Each of them is billed while it runs, and each new one
+  receives the same requests that hang. When a limit is reached Humanik Cloud
+  stops counting the request and closes its connection to your app, but your
+  app's own work on it is not stopped.
+
+  To keep hangs from adding machines:
+
+  - give every call your app makes (databases, other APIs) its own timeout,
+    well under 300 seconds;
+  - answer slow work with `202` and finish it in the background, or run it as a
+    job on a worker;
+  - keep **Most machines** at the number you are willing to pay for.
+</Callout>
 
 When a service has no machine running, the next request starts one and waits
 while it starts: up to 300 seconds for an office, 240 seconds for a web service

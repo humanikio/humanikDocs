@@ -394,6 +394,10 @@ as your app sent them:
 | Waiting for your app to start answering | 330 seconds, including waking the service |
 | Silence in the middle of a body | 300 seconds |
 
+The same two limits decide how long a request counts as load on its machine, and
+so when a busy service adds machines. See
+[How load is counted](/docs/cloud/scaling#how-load-is-counted).
+
 WebSocket connections are not supported on the public address yet.
 
 ## Environment variables and secrets
