@@ -40,7 +40,7 @@ export const SECTIONS: Section[] = [
     icon: '/humanikCloud-mark.png',
     blurb: 'Runs the machines behind offices, cloud browsers and web services.',
   },
-  { text: 'Access Control (IAM)', url: '/docs/access-control' },
+  { text: 'Humanik IAM', url: '/docs/access-control' },
   { text: 'Devices', url: '/docs/devices' },
 ];
 

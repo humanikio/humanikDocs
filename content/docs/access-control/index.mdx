@@ -1,11 +1,70 @@
 ---
-title: Access Control (IAM)
-description: The permission model behind every request, for people and machines alike.
+title: The Humanik IAM layer
+description: The Humanik IAM layer (Humanik Identity and Access Management) is the permission system Humanik built to check every request to your account, for people and machines alike.
 ---
 
-Access control answers one question, the same way every time:
+The Humanik IAM layer (Humanik Identity and Access Management) is the system
+Humanik built to check every request to your account: from people, humas, Nova,
+API keys and your own code. It is part of HumanikOS, not a separate product, and
+it asks one question, the same way every time:
 
 > May this identity perform this action on this resource?
+
+Humanik Identity and Access Management is also the name the Humanik explainer
+video uses for it. These pages call it the IAM layer for short.
+
+<svg viewBox="0 0 720 252" className="w-full h-auto my-6" role="img" aria-label="The Humanik IAM layer. Requests from people, humas, Nova, API keys and your own code all go into one check, Humanik Identity and Access Management, which asks whether this identity may perform this action on this resource. The answer is either allowed, and the request runs, or refused, which is the default answer.">
+  <title>The Humanik IAM layer</title>
+
+  <text x="8" y="16" fontSize="11" letterSpacing="1.2" fill="var(--color-fd-muted-foreground)">EVERY REQUEST, ONE CHECK</text>
+
+  <g fontSize="13" fill="var(--color-fd-foreground)">
+    <rect x="8" y="34" width="150" height="32" rx="6" fill="var(--color-fd-muted)" stroke="var(--color-fd-border)" />
+    <text x="24" y="55">People</text>
+    <rect x="8" y="76" width="150" height="32" rx="6" fill="var(--color-fd-muted)" stroke="var(--color-fd-border)" />
+    <text x="24" y="97">Humas</text>
+    <rect x="8" y="118" width="150" height="32" rx="6" fill="var(--color-fd-muted)" stroke="var(--color-fd-border)" />
+    <text x="24" y="139">Nova</text>
+    <rect x="8" y="160" width="150" height="32" rx="6" fill="var(--color-fd-muted)" stroke="var(--color-fd-border)" />
+    <text x="24" y="181">API keys</text>
+    <rect x="8" y="202" width="150" height="32" rx="6" fill="var(--color-fd-muted)" stroke="var(--color-fd-border)" />
+    <text x="24" y="223">Your own code</text>
+  </g>
+
+  <g stroke="var(--color-fd-border)" strokeWidth="1.5" fill="none">
+    <line x1="158" y1="50" x2="230" y2="134" />
+    <line x1="158" y1="92" x2="230" y2="134" />
+    <line x1="158" y1="134" x2="230" y2="134" />
+    <line x1="158" y1="176" x2="230" y2="134" />
+    <line x1="158" y1="218" x2="230" y2="134" />
+    <line x1="530" y1="134" x2="570" y2="80" />
+    <line x1="530" y1="134" x2="570" y2="188" />
+  </g>
+
+  <rect x="230" y="34" width="300" height="200" rx="8" fill="var(--color-fd-muted)" stroke="var(--color-fd-foreground)" strokeWidth="1.5" />
+  <text x="380" y="66" fontSize="11" letterSpacing="1.2" textAnchor="middle" fill="var(--color-fd-muted-foreground)">THE HUMANIK IAM LAYER</text>
+  <text x="380" y="100" fontSize="18" fontWeight="600" textAnchor="middle" fill="var(--color-fd-foreground)">Humanik Identity and</text>
+  <text x="380" y="124" fontSize="18" fontWeight="600" textAnchor="middle" fill="var(--color-fd-foreground)">Access Management</text>
+  <line x1="270" y1="146" x2="490" y2="146" stroke="var(--color-fd-border)" />
+  <text x="380" y="172" fontSize="13" textAnchor="middle" fill="var(--color-fd-muted-foreground)">May this identity perform</text>
+  <text x="380" y="192" fontSize="13" textAnchor="middle" fill="var(--color-fd-muted-foreground)">this action on this resource?</text>
+  <text x="380" y="218" fontSize="11" textAnchor="middle" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fill="var(--color-fd-muted-foreground)">identity → action → resource</text>
+
+  <rect x="570" y="50" width="142" height="60" rx="6" fill="var(--color-fd-muted)" stroke="var(--color-fd-border)" />
+  <text x="590" y="76" fontSize="14" fontWeight="600" fill="var(--color-fd-foreground)">Allowed</text>
+  <text x="590" y="96" fontSize="12" fill="var(--color-fd-muted-foreground)">the request runs</text>
+
+  <rect x="570" y="158" width="142" height="60" rx="6" fill="var(--color-fd-muted)" stroke="var(--color-fd-border)" />
+  <text x="590" y="184" fontSize="14" fontWeight="600" fill="var(--color-fd-foreground)">Refused</text>
+  <text x="590" y="204" fontSize="12" fill="var(--color-fd-muted-foreground)">the default answer</text>
+</svg>
+
+<ExplainerVideo
+  src="/videos/humanik-iam-explainer.mp4"
+  poster="/videos/humanik-iam-explainer.jpg"
+  title="The Humanik IAM layer, explained"
+  caption="The Humanik IAM layer, explained in about two and a half minutes. Everything in it is on these pages."
+/>
 
 The word that matters is *same*. People and machines go through one engine, with
 one policy language, evaluated the same way. There is no shortcut path for
@@ -246,7 +305,7 @@ See [Service accounts](/docs/access-control/service-accounts).
 
 ## Some resources add a second layer
 
-Access control answers *what class of action may this identity perform*. For most
+The IAM layer answers *what class of action may this identity perform*. For most
 resources that is the whole answer. Three add a per-resource membership list on
 top:
 

@@ -19,7 +19,7 @@ Deliberately excluded:
 
 | Not here | Why | Where instead |
 | --- | --- | --- |
-| Identity administration | Requires a signed in user. API keys are rejected. | [Access control](/docs/access-control) |
+| Identity administration | Requires a signed in user. API keys are rejected. | [The Humanik IAM layer](/docs/access-control) |
 | Webhook receivers | Called by us, not by you | |
 | Internal service routes | Between our own services | |
 
@@ -53,8 +53,8 @@ Scopes are `console`, `workspace/{id}`, and `office/{id}`.
 
 <Callout>
   This reference tells you **which permission an endpoint needs**. It does not
-  explain how roles, policies, and assignments fit together. That model is in
-  [Access control](/docs/access-control), and it is worth reading once before
+  explain how roles, policies, and assignments fit together. That model is the
+  [Humanik IAM layer](/docs/access-control), and its pages are worth reading once before
   granting anything.
 </Callout>
 
@@ -157,7 +157,7 @@ own.
     description="Credit, usage history, and compute cost. 13 operations."
   />
   <Card
-    title="Access Control (IAM)"
+    title="The Humanik IAM layer"
     href="/docs/access-control"
     description="The permission model, roles, assignments, and service accounts."
   />

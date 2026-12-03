@@ -41,8 +41,9 @@ because there is nothing to run it as.
 The same rule everywhere: **Nova acts as you.**
 
 It holds no identity of its own, no roles and no credentials. Every action it
-takes is taken with your role assignments, checked by the same policy engine that
-checks a request you make yourself. There is no privileged path, and nothing Nova
+takes is taken with your role assignments, checked by the
+[Humanik IAM layer](/docs/access-control), the same system that checks a request you
+make yourself. There is no privileged path, and nothing Nova
 can reach that you could not reach directly.
 
 Using Nova and what Nova may do are two separate permissions: `nova:manage`

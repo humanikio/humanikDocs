@@ -32,7 +32,8 @@ They are ordered on the same scale, which means **an AI employee escalating to a
 person and escalating to another AI employee are the same operation.** There is
 no separate path for handing something to a human.
 
-That ordering is derived from permissions rather than assigned by hand. Someone
+That ordering is derived from permissions in the [Humanik IAM layer](/docs/access-control)
+rather than assigned by hand. Someone
 who can approve spending sits above someone who can read a contact, because that
 is what their access says.
 
@@ -123,7 +124,7 @@ management relationship. Nothing reports to anything.
     description="The employees that appear on the chart."
   />
   <Card
-    title="Access Control (IAM)"
+    title="The Humanik IAM layer"
     href="/docs/access-control"
     description="The permissions the ordering is derived from."
   />

@@ -1,6 +1,6 @@
 ---
 title: Notifications
-description: The bell in the console, what puts something in it, and how access control decides who is told.
+description: The bell in the console, what puts something in it, and how the Humanik IAM layer decides who is told.
 ---
 
 A **notification** is an item in the bell at the top of the console. It pings
@@ -42,7 +42,8 @@ Everything else has no member list. Telling the whole account would reach people
 who cannot open the thing, and a hand-kept list goes out of date the moment
 someone's role changes. So each of these notifications names an
 [action](/docs/access-control/actions) on a resource, and the recipients are
-exactly the people whose roles allow that action on that resource.
+exactly the people whose roles allow that action on that resource in the
+[Humanik IAM layer](/docs/access-control).
 
 **If you could not open the page a notification links to, you are not sent it.**
 The check is the same one that decides whether you can open that page, so the

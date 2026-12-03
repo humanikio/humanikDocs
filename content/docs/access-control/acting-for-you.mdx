@@ -8,8 +8,8 @@ wakes an office, builds a workflow. It does that work as you. It holds no
 identity, no roles and no credentials of its own.
 
 Every action Nova takes that reads or changes something in your account is
-checked against **your** permissions, using the same rules as a request to the
-API. If you could not do it through the API, Nova cannot do it for you.
+checked by the [Humanik IAM layer](/docs/access-control) against **your**
+permissions, using the same rules as a request to the API. If you could not do it through the API, Nova cannot do it for you.
 
 <svg viewBox="0 0 720 420" className="w-full h-auto my-6" role="img" aria-label="Three ways work reaches your account: your own code with an API key, an AI employee with its own key, and Nova acting as you. All three go through the same check. First the platform works out which item the request is about and which workspace it really belongs to. Then it checks whether that person or key holds the permission for that action there. The result is either allowed, and the work runs, or refused, with the missing permission named.">
   <title>One permission check for the API, employees and Nova</title>

@@ -4,8 +4,8 @@ description: How a task that nobody is watching still runs with one person's per
 ---
 
 Most work on HumanikOS happens because someone is sitting there. They sign in,
-they ask for something, and the platform checks what they are allowed to do using
-the roles attached to that session.
+they ask for something, and the Humanik IAM layer checks what they are allowed to
+do using the roles attached to that session.
 
 Some work happens when nobody is sitting there. A scheduled task fires overnight.
 A text message arrives at one of your numbers. There is no session to read
@@ -25,7 +25,7 @@ work starts:
 1. **Loads that user's role assignments**, the same read a signed in request
    performs.
 2. **Checks they may drive the assistant in that workspace**, using the same
-   policy engine that evaluates every other request.
+   IAM layer that evaluates every other request.
 
 If the check passes, the work runs with exactly those assignments. Every
 action inside the run is then checked against them, the same as if the person had

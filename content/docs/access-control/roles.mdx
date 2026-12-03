@@ -3,7 +3,7 @@ title: Roles
 description: The built-in roles, what each is for, and how to vary one safely.
 ---
 
-A role is a named bundle of policies. It says what is permitted **in principle**.
+In the Humanik IAM layer, a role is a named bundle of policies. It says what is permitted **in principle**.
 Where those permissions apply is decided by the
 [assignment](/docs/access-control/assignments), not by the role.
 
@@ -162,7 +162,7 @@ Admin-level roles also decide who receives operational alerts, such as a calenda
 account that stopped syncing. They go to admins whose admin role reaches the
 resource in question, so an admin of one workspace is not alerted about another.
 
-The permission system treats them like any other role: anyone who can manage access
+The IAM layer treats them like any other role: anyone who can manage access
 control can assign one on the IAM pages. The control is **who holds them**, so keep
 that list short.
 

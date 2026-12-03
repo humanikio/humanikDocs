@@ -3,12 +3,20 @@ title: Who can do what in Humanik Cloud
 description: Which roles can read, change and see the secret values of your Humanik Cloud services, how to give access to people and humas, what Nova can do for you, and what is recorded.
 ---
 
-Access to Humanik Cloud comes from two permissions, `cloud:read` and
+Access to Humanik Cloud is checked by the [Humanik IAM layer](/docs/access-control)
+and comes from two permissions, `cloud:read` and
 `cloud:manage`, both checked at `console`. This page lists which built-in roles
 hold them and what each can do, then how to give a role to a person or a huma,
 how Nova acts for you, and what Humanik Cloud records about who did what. How
 roles, policies and assignments work in general is on
-[Access control](/docs/access-control).
+[The Humanik IAM layer](/docs/access-control).
+
+<ExplainerVideo
+  src="/videos/humanik-iam-explainer.mp4"
+  poster="/videos/humanik-iam-explainer.jpg"
+  title="The Humanik IAM layer, explained"
+  caption="How the Humanik IAM layer checks every request, including requests to Humanik Cloud. The Humanik Cloud roles are in the tables below."
+/>
 
 <NovaActsForYou />
 

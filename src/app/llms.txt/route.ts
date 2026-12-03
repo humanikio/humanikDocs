@@ -34,7 +34,7 @@ What is in these docs:
   browsers and web services you deploy from GitHub: sizes, pricing, sleep and scaling, deploys,
   secrets, scheduled requests and reliability.
 - Platform behaviour: the response format, errors, pagination and rate limits.
-- Access control: roles, permissions, workspaces, service accounts and how Nova acts for you.
+- The Humanik IAM layer (Humanik Identity and Access Management): the permission system Humanik built to check every request to your account. Roles, permissions, workspaces, service accounts and how Nova acts for you.
 - Devices: connecting a computer you own so work can run on it. Installing humanikd (the program that does the work) and the Humanik OS desktop app, and how work reaches them.
 - API reference: one page per system, each with its permissions and its endpoints.
 
