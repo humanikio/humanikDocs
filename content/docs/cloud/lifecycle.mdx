@@ -200,7 +200,7 @@ A web service has more cases, because your app runs inside the machine:
 - **Your app keeps running but fails its health check.** It still receives
   requests, after any machine that passes. What happens after 5 minutes is the
   service's `onUnhealthy` setting: nothing, a restart, or a new machine. See
-  [Health checks](/docs/cloud/web-services#health-checks).
+  [Health checks](/docs/cloud/web-service-states#health-checks).
 - **The build fails.** The machine stays running for 10 minutes so its logs can
   be read, and receives no requests. The deploy fails with the reason.
 

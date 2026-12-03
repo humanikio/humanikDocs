@@ -11,7 +11,8 @@ how access is given to a huma. Offices are not covered here: Nova manages them
 with its office tools.
 
 Nova acts as you, so it can only do what your role allows. See
-[When Nova acts for you](/docs/access-control/acting-for-you).
+[When Nova acts for you](/docs/access-control/acting-for-you) and
+[Who can do what in Humanik Cloud](/docs/cloud/access).
 
 ## What Nova can read
 
@@ -100,8 +101,12 @@ for this, both assigned at the console:
 | Cloud Operator | `cloud-operator` | Everything Cloud Reader does, plus deploy, start, stop, and change settings and environment variables |
 
 Give each huma only what its work needs, and only to the humas you choose. The
-roles that humas get by default do not include Humanik Cloud. See
-[Roles](/docs/access-control/roles) and [Assignments](/docs/access-control/assignments).
+roles that humas get by default do not include Humanik Cloud. How to assign them,
+in the console, is on [Who can do what](/docs/cloud/access#give-a-huma-access).
+
+**Today, a huma cannot use these tools through Nova.** When a huma asks Nova to do
+something in Humanik Cloud, Nova refuses. Humas will use these tools themselves
+later, checked against the role you assign.
 
 ## What is not guaranteed
 
@@ -111,10 +116,10 @@ roles that humas get by default do not include Humanik Cloud. See
 - **Approval is per action.** Approving one deploy does not approve the next one.
 - **Logs are not filtered.** Anything your app printed is readable by whoever can
   read logs, people and agents alike.
-- **Cloud Operator can read values through the API.** Nova's tools list
-  environment variable names only, but the role holds `cloud:manage`, and that
-  permission reads values on the API. Give Cloud Reader to a huma that only needs
-  to look.
+- **Cloud Operator can read values.** Nova's tools list environment variable
+  names only, but the role holds `cloud:manage`, and that permission reads values
+  in the console and through the API. Give Cloud Reader to anyone who only needs
+  to look. See [Who can do what](/docs/cloud/access).
 
 ## Next steps
 

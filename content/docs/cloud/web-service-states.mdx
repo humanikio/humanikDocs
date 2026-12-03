@@ -1,0 +1,173 @@
+---
+title: States and lifecycle
+description: Every state a web service can be in, what a request, a push and Start do in each, health checks, and starting, stopping and deleting a service.
+---
+
+A web service is always in exactly one state, and the state decides what a
+request, a push and the **Start** button do. This page lists every state, then
+how health checks decide whether a machine gets requests, then starting,
+stopping and deleting a service yourself. How one machine starts and stops, for
+every kind of service, is on [Machine lifecycle](/docs/cloud/lifecycle).
+
+<ServiceStates />
+
+## Every state
+
+[Get service state](/docs/api-reference/cloud/services/getCloudServiceState)
+returns one value, the first of these that applies. The console shows the same
+state under the service's name.
+
+| `state` | Console | What it means | What ends it |
+| --- | --- | --- | --- |
+| `stopped` | Stopped | Someone pressed **Stop**, or called [Stop a service](/docs/api-reference/cloud/services/stopCloudService). The console says who and when, for example "Stopped by Ana via Nova, 5 min ago" | **Start**, or a deploy someone starts. Never a push |
+| `billingHold` | | The account's credit balance went below zero, so no machine may start on the account | Credit, until the balance is $1 or more. See [When the credit balance goes below zero](/docs/cloud/lifecycle#when-the-credit-balance-goes-below-zero) |
+| `healthHold` | Stopped after failures | An always-on service had 3 machines replaced for failing in one hour. The console shows the reason | A deploy, or **Start** |
+| `notDeployed` | Not deployed | Never deployed. It has no address yet | The first deploy |
+| `deploying` | | A deploy is waiting or running | The deploy ending |
+| `running` | Running | At least one machine is answering requests, including one failing its health check | A stop, a deploy, or the idle timeout |
+| `starting` | | Machines exist, all still starting | The first one passing its start check |
+| `asleep` | Asleep | Deployed, no machine, and an idle timeout is set. The next request starts one | A request, a cron, **Start**, a deploy |
+| `down` | Asleep | Always on, deployed, but no machine right now. A new one should already be starting | A machine starting. If it stays, see [Troubleshooting](/docs/cloud/troubleshooting) |
+
+### What a request, a push and Start do
+
+| State | A request to the address | A push to the branch (auto deploy on) | **Start** |
+| --- | --- | --- | --- |
+| `stopped` | `503` "This service is stopped". No machine starts | Not deployed. The push is shown as skipped | Clears the stop and starts a machine |
+| `billingHold` | `402` with the reason | Not deployed | Refused with `402` |
+| `healthHold` | `503` | Deploys, and the deploy clears the hold | Clears the hold and starts a machine |
+| `notDeployed` | There is no address yet | Deploys | Refused with `409`: deploy it first |
+| `deploying` | Waits for a machine, up to 240 seconds | Waits. When the running deploy ends, only the newest commit deploys | Nothing: a machine is already starting |
+| `running`, `starting` | Answered, or waits for the starting machine | Deploys | Nothing: a machine is already running or starting |
+| `asleep`, `down` | Starts a machine and waits, up to 240 seconds | Deploys | Starts a machine |
+
+### Stopped and asleep are different
+
+**Asleep is normal.** A service with an idle timeout sleeps when nobody uses it,
+costs nothing, and wakes on the next request. Nothing is wrong.
+
+**Stopped is a decision someone made.** It holds until someone presses **Start**
+or starts a deploy, whatever arrives in the meantime. Use it to take a service
+offline without deleting it. A service stopped before Humanik Cloud kept a stop
+record has none, and wakes on its next request until it is stopped again.
+
+## Health checks
+
+Humanik Cloud checks your app by calling it on `PORT` from inside the machine.
+The check never goes through the public address, so it is not counted as a
+request and does not keep the service awake.
+
+**What counts as passing:**
+
+| `healthCheckPath` | Passing |
+| --- | --- |
+| Not set (the default) | Any answer on `/`, even a `404` or a `500`. Only no answer at all fails |
+| Set, for example `/healthz` | A `200` to `399` on that path. A redirect counts and is not followed |
+
+**When the machine starts**, your app is called once a second, after install and
+build. Once it passes, the machine receives requests. If it does not pass within
+`startTimeoutSeconds` (90 unless you change it, up to 600), the start fails and
+the deploy shows why.
+
+**While it runs**, your app is called every 10 seconds and has 5 seconds to
+answer. After 3 failures in a row the machine is marked as failing its health
+check. **It still receives requests**, because your app may still serve most of
+them, and with one machine taking it out of service would fail every request.
+When the service has more than one machine, a machine that passes is always
+chosen first. One passing check clears the mark.
+
+**What happens next is your choice** (`onUnhealthy`), after 5 minutes of failing:
+
+| `onUnhealthy` | What happens |
+| --- | --- |
+| `none` (the default) | Nothing. The machine keeps receiving requests, and the console shows it as failing its health check, with the last error |
+| `restart` | Your app is restarted on the same machine. This uses one of its 3 restarts |
+| `replace` | The machine is stopped. A keep-awake service gets a new machine straight away; any other service gets one on the next request |
+
+**If your app exits**, it is started again 2 seconds later and receives requests
+once it passes the start check again. A machine has 3 restarts. They are given
+back once your app has run for an hour without exiting. After the third, or when
+a restarted app never passes its start check, the machine is marked unhealthy:
+it receives no requests, the request that would have used it gets the reason,
+and the machine stops itself after 10 minutes so its logs can be read first.
+
+**A keep-awake service** gets a new machine when an unhealthy one stops, up to 3
+times an hour. After that the service is held: no new machine starts for it, and
+the console says why, until you deploy again or start the service.
+
+### Every machine state
+
+| What your app is doing | Status | Receives requests | A new machine is started | What stops the machine |
+| --- | --- | --- | --- | --- |
+| Installing, building, starting | Starting | No, requests wait | No | The start timeout |
+| Passing its health check | Healthy | Yes | Only when busy | Idle timeout, Stop, Delete, a deploy |
+| Failing its health check 3 times in a row | Failing its health check | Yes, after any healthy machine | No | Nothing, unless `onUnhealthy` is `restart` or `replace` |
+| Exited, restarting | Starting | No, requests wait | No | It returns to Healthy once it passes |
+| Out of restarts, or never passed its start check | Unhealthy | No | No, requests get the reason | It stops itself after 10 minutes |
+| Held after 3 replacements in an hour | Held | No | No | Deploy, or start the service |
+
+To see each machine's status and its last health check error, use
+[List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances)
+or the service's Instances page in the console.
+
+## Starting it yourself
+
+A sleeping web service starts on its first request. To start it before that, use
+**Start** on the service's **Overview** or **Instances** page, or
+[Start a service](/docs/api-reference/cloud/services/startCloudService). Both
+need `cloud:manage`.
+
+- The machine starts exactly as it would for a request: same size, same
+  environment, same start time.
+- Nothing in the service's settings changes, and it is not kept awake. The
+  machine stops again at the idle timeout.
+- If a machine is already running or starting, nothing happens.
+- It clears a stop and a health hold.
+- The call answers within a few seconds and does not wait for the machine to be
+  ready.
+
+Use it to warm a service before people reach it, or to run a stopped service
+again without a new deploy.
+
+## Stopping it
+
+**Stop**, on the service's **Instances** page, asks you to confirm, then stops
+every machine of the service now and ends their billing. The API call is
+[Stop a service](/docs/api-reference/cloud/services/stopCloudService). Your app
+gets `SIGTERM` and 25 seconds to finish its work.
+
+The service keeps its settings, address, variables and crons. It stays stopped,
+as described above, until someone presses **Start** or starts a deploy. A stop
+that fails answers `502`; try again.
+
+## Deleting it
+
+Deleting a service, on the **Settings** tab under **Danger zone** or with
+[Delete a service](/docs/api-reference/cloud/services/deleteCloudService), stops
+its machines at once, removes its address so it stops answering, and then
+deletes the service with its settings and crons. If the machines cannot be
+stopped, nothing is deleted and the call answers `502`. A deleted service cannot
+be brought back.
+
+Deleting a project can delete its services the same way, or keep them outside
+any project. See [Delete a project](/docs/api-reference/cloud/projects/deleteCloudProject).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Requests and the address"
+    href="/docs/cloud/requests-and-the-address"
+    description="The path of a request, and what your app must do."
+  />
+  <Card
+    title="Machine lifecycle"
+    href="/docs/cloud/lifecycle"
+    description="How one machine starts, runs and stops, for every kind of service."
+  />
+  <Card
+    title="Troubleshooting"
+    href="/docs/cloud/troubleshooting"
+    description="What to check when a service does not answer."
+  />
+</Cards>

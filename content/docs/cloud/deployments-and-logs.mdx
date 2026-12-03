@@ -1,12 +1,89 @@
 ---
-title: Deployments and logs
-description: What a deploy does to a web service, which commit runs, rolling back, following a deploy, and reading your app's logs.
+title: Deploys and logs
+description: How a web service is deployed, by a push or by hand, which commit runs, rolling back, stopping a deploy, and reading your app's logs.
 ---
 
-This page covers shipping code to a [web service](/docs/cloud/web-services) and
-reading what it printed. Every call goes to the HumanikOS API with a service
-account key, or a console login, holding `cloud:read` (to read) or
-`cloud:manage` (to deploy) at `console`.
+A deploy ships one commit of your repository to a [web service](/docs/cloud/web-services):
+it stops the running machines and starts new ones from that commit. This page
+covers what starts a deploy (auto deploy on a push, or a deploy you start), what
+a deploy does, which commit runs, rolling back, following and stopping a deploy,
+and reading what your app printed. What each state of the service means is on
+[States and lifecycle](/docs/cloud/web-service-states).
+
+Every API call here goes to the HumanikOS API with a service account key, or a
+console login, holding `cloud:read` (to read) or `cloud:manage` (to deploy) at
+`console`. See [Who can do what](/docs/cloud/access).
+
+<DeployFlow />
+
+## Auto deploy
+
+With auto deploy on, a push to the service's branch deploys the commit that was
+pushed. The branch is the service's **Branch** setting (`gitBranch`); there is
+no second branch to set.
+
+| Setting | What a push to the branch does |
+| --- | --- |
+| **On commit** (`commit`) | Deploys the pushed commit straight away |
+| **After checks pass** (`checks`) | Waits until the commit's GitHub checks pass, then deploys it. A repository with no checks deploys at once |
+| **Off** (`off`) | Nothing. Deploy from the **Deploy** button or the API |
+
+A web service you create now starts with **On commit**. A service created
+before auto deploy existed has no value, which means **Off**, so nothing changes
+for it until you turn it on. Change it on the Settings tab, in **Build & Deploy**,
+right under **Branch**, then save.
+
+### Which pushes deploy
+
+A push to the branch starts a deploy within about 20 seconds, except:
+
+- a push whose newest commit message contains `[skip deploy]` or `[skip ci]`;
+- a push that deletes the branch, and a push of a tag;
+- any push while the service is stopped. Start or deploy it to run it again;
+- a push that changes no file inside the service's folder (`rootDirectory`). With
+  one service per folder in a monorepo, a push deploys only the services whose
+  folder it changed. GitHub lists at most 20 commits of a push; a push with
+  more deploys every service on the branch.
+
+**The newest commit wins.** A deploy that is already running finishes first.
+Pushes that arrive meanwhile are not deployed one by one: when the running
+deploy ends, only the newest commit is deployed.
+
+Humanik Cloud also checks every 10 minutes that each watched branch has been
+deployed. If a push was missed, for example because GitHub could not reach us,
+the newest commit is deployed then and shows as **Catch-up**.
+
+### What auto deploy needs
+
+Humanik Cloud adds one webhook to the repository, using the GitHub account
+connected to your Humanik Cloud account (see [Before you start](/docs/cloud/web-services#before-you-start)).
+**That GitHub account must be an admin of the repository**, since GitHub lets only
+admins add webhooks. Two services on the same repository share one webhook.
+Turning auto deploy off on the last service that uses a repository, or deleting
+that service, removes the webhook.
+
+<Callout type="warn">
+  **Anyone who can push to the branch can now deploy this service.** A push is a
+  release. Protect the branch in GitHub (require pull requests or reviews), or use
+  **After checks pass** so that only a commit whose checks pass is deployed.
+</Callout>
+
+### Seeing what happened
+
+Under the Auto deploy setting, a status line says what is watched and what the
+last push did, for example "Watching acme/api on main. Last push 2 min ago by
+@sam, deployed." If the webhook could not be added, the line says why in one
+sentence, for example that the connected GitHub account needs admin access to
+the repository, with a **Retry** button for people who can manage Humanik Cloud.
+Retry once the access is fixed; the setting stays on in the meantime.
+
+Each deploy on the Deployments tab says what started it: **Auto deploy** with
+the commit message and who pushed it, **Manual**, **Redeploy**, **Settings
+change** or **Catch-up**. Deploys from before auto deploy show none of these.
+
+On GitHub, the commit shows a status named "Humanik Cloud: " and the service
+name: pending while it deploys, then passed or failed, linking to the deploy in
+the console.
 
 ## First deploy and redeploy
 
@@ -43,9 +120,15 @@ A deploy moves through these statuses:
 | `deploying` | Deploying | Machines are starting |
 | `deployed` | Deployed | A new machine is serving |
 | `failed` | Failed | It did not become ready, or could not start. `errorMessage` says why |
+| `cancelled` | Stopped | Someone stopped it while it was waiting or deploying. See [Stopping a deploy](#stopping-a-deploy) |
+
+Each deploy also records who asked for it. A deploy started from the console,
+or from a Nova card someone approved, shows that person, for example "by Ana via
+Nova". See [What is recorded](/docs/cloud/access#what-is-recorded).
 
 **A deploy that does not become ready within 20 minutes fails**, and its new
-machines are stopped.
+machines are stopped. **A machine that fails to start fails the deploy straight
+away**, with the reason in `errorMessage`, for example a broken install or build.
 
 **A failed redeploy is not undone.** Step 1 happens before the billing check and
 before any machine is stopped. After a redeploy that fails, or that is refused
@@ -80,7 +163,7 @@ Send the commit you want as `gitSha` to
 [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService).
 That commit is used as given, with no branch lookup, and stays in place for every
 later machine start until a redeploy **without** `gitSha` looks up the branch tip
-again, or [auto deploy](/docs/cloud/web-services#auto-deploy) deploys the next push
+again, or [auto deploy](#auto-deploy) deploys the next push
 to the branch. Turn auto deploy off first if the rollback must stay in place.
 
 - **In the console:** on the Deployments tab, choose **Manual deploy**, then
@@ -116,12 +199,12 @@ curl -X POST "$HOS_API/cloud/services/svc_7f3a9c2e/redeploy" \
 
 ## Following a deploy
 
-**Read the logs while a deploy runs. Do not wait for its status.** A broken
-install or build stops the machine from ever becoming ready, but the deploy is
-only marked `failed` when the 20 minutes are up. The logs show the failure within
-seconds: the platform writes a line such as
+**Read the logs while a deploy runs.** They show each install and build line as
+it is printed. A broken install or build fails the deploy within seconds, with
+the reason in `errorMessage`, and the platform writes a line such as
 `[runner] BOOT FAILED at build: build failed (exit 1)` with `level` set to
-`error`.
+`error`. An app that builds but never answers fails the deploy when its start
+timeout runs out (`startTimeoutSeconds`, 90 unless you change it).
 
 A machine whose start failed stays up for 10 minutes, marked unhealthy and
 receiving no requests, so its logs stay readable. Then it stops itself.
@@ -156,7 +239,7 @@ are given back once it has run for an hour without exiting. Each exit writes
 `[runner] app exited` to the logs. After the third, the machine is marked
 unhealthy with the reason, receives no requests, and stops itself after 10
 minutes. Fix the cause and redeploy. See
-[Health checks](/docs/cloud/web-services#health-checks).
+[Health checks](/docs/cloud/web-service-states#health-checks).
 
 
 ### Stopping a deploy
@@ -168,8 +251,6 @@ started are shut down and it is marked **Stopped**. A version that is already li
 The same menu has **Redeploy this commit**: a new deployment of that commit, with the service's
 settings as they are now.
 
-If a machine fails while starting (for example at install), the deploy fails straight away with
-the reason, instead of waiting for the deploy timeout.
 
 ## Reading logs
 

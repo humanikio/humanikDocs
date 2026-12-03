@@ -1,0 +1,171 @@
+---
+title: Who can do what in Humanik Cloud
+description: Which roles can read, change and see the secret values of your Humanik Cloud services, how to give access to people and humas, what Nova can do for you, and what is recorded.
+---
+
+Access to Humanik Cloud comes from two permissions, `cloud:read` and
+`cloud:manage`, both checked at `console`. This page lists which built-in roles
+hold them and what each can do, then how to give a role to a person or a huma,
+how Nova acts for you, and what Humanik Cloud records about who did what. How
+roles, policies and assignments work in general is on
+[Access control](/docs/access-control).
+
+<NovaActsForYou />
+
+## The two permissions
+
+| Permission | Lets you |
+| --- | --- |
+| `cloud:read` @ `console` | See projects, services, settings, state, machines, deploys, logs, crons, job runs, and the **names** of environment variables |
+| `cloud:manage` @ `console` | Everything `cloud:read` does, and create, change, deploy, start, stop and delete services and projects, manage crons and run jobs, set, read and delete environment variable **values**, and rotate the account's Humanik Cloud key |
+
+**One permission covers the whole account.** There is no grant for one project
+or one service: `cloud:manage` reaches every service in your Humanik Cloud
+account. Give it only to people and humas who should run all of them.
+
+Connecting GitHub is not a Humanik Cloud permission. It needs `settings:manage`
+at `console`.
+
+## Roles
+
+Every built-in role that includes Humanik Cloud, checked against the role's
+policies:
+
+| Role | `roleId` | Read services, deploys, logs, env var names | Deploy, start, stop, change settings and env vars | Read env var values | Connect GitHub |
+| --- | --- | --- | --- | --- | --- |
+| Account owner | | Yes | Yes | Yes | Yes |
+| Full Admin | `full-admin` | Yes | Yes | Yes | Yes |
+| Console Admin | `console-admin` | Yes | Yes | Yes | Yes |
+| Cloud Operator | `cloud-operator` | Yes | Yes | Yes | No |
+| Console Viewer | `console-viewer` | Yes | No | No | No |
+| Cloud Reader | `cloud-reader` | Yes | No | No | No |
+| Every other built-in role | | No | No | No | No |
+
+Assign each of these at `console`. A role given only for a workspace does not
+reach Humanik Cloud, because `console` is outside every workspace.
+
+**Reading a value is part of `cloud:manage`.** Anyone who can change variables
+can also read them back in plain text, in the console's **Environment** tab and
+through [Get a secret field](/docs/api-reference/cloud/secrets/getCloudSecretField).
+`cloud:read` alone never sees a value, so Console Viewer and Cloud Reader are safe
+to give to someone who should only look.
+
+**Account-wide values have a second door.** The account-wide groups can also be
+read and changed through `/tenant/secrets` with `secrets:read` and
+`secrets:write` at `console`, without any `cloud:*` permission. See
+[Who can read a value back](/docs/cloud/environment-and-secrets#who-can-read-a-value-back).
+
+**Every other built-in role** includes Workspace Admin, Office Operator, Viewer,
+Members Manager, IAM Manager, Workflow Operator, and Office Agent, the role a huma
+starts with. IAM Manager holds no Humanik Cloud permission itself, but it can
+assign roles, so treat it as able to give these. See [Roles](/docs/access-control/roles).
+
+## Give a person access
+
+1. In the console, open **Members** and open the person.
+2. Press **Assign role**.
+3. Choose **Cloud Reader** or **Cloud Operator** (or Console Viewer or Console
+   Admin, for the wider console roles), and **Console** as the place.
+4. Press **Assign role**.
+
+The change applies to the person's next request. Assigning a role needs
+`iam:manage` at `console`. Assignments are made in the console: the routes behind
+these screens take a console login, not a service account key. See
+[Granting access](/docs/access-control/assignments).
+
+## Give a service account access
+
+A program that deploys, such as a CI job, should have its own service account,
+not a person's login. In **Service Accounts**, open the account, press **Assign
+role**, choose **Cloud Operator** (or **Cloud Reader** to only read) and set
+**Scope** to **Console**. Its keys then carry that access. The full walkthrough is
+step 1 of [Deploy with the API](/docs/cloud/deploy-with-the-api).
+
+## Give a huma access
+
+A huma has no access to Humanik Cloud until you give it one. Its default role,
+Office Agent, includes none, so nothing changes for any huma until you choose to.
+
+1. In the console, open **Service Accounts**. Each huma has its own account,
+   listed as an **AI service account**. From the huma's own **IAM** tab,
+   **Manage in the console** opens the same page.
+2. Press **Assign role**.
+3. Choose **Cloud Reader** to let it look, or **Cloud Operator** to let it run
+   services. Set **Scope** to **Console**.
+4. Press **Assign role**.
+
+A call made as that huma is then checked against the role like any other call.
+
+**What a huma can do with it today.** When a huma asks Nova to do something in
+Humanik Cloud, Nova refuses: its Humanik Cloud tools do not run for a request
+that came from a huma. Humas will use these tools themselves later. The role you
+assign now is the access they will be checked against.
+
+## Nova acts as you
+
+Nova has no access of its own. When you ask Nova to do something in Humanik
+Cloud, it is checked against **your** roles, so the table above also says what
+Nova can do for you. See [When Nova acts for you](/docs/access-control/acting-for-you).
+
+| You hold | Nova can |
+| --- | --- |
+| `cloud:read` | Read your services, their state, deploys and logs, and the names of their variables, at once |
+| `cloud:manage` | Also start a service and cancel a deploy at once, and propose a deploy, a stop, a settings change, a variable change or a job run as an approval card |
+
+**A change is a card, not a message.** Nothing runs until you approve the card,
+and your permission is checked again at that moment. Nova never reads a variable's
+value: for a secret, it shows you a secure form and the value goes from your
+browser to the service's store. See [Agents and Humanik Cloud](/docs/cloud/agents).
+
+## What is recorded
+
+**Stops and deploys keep who asked.** Each one records the person it was for:
+
+| Done from | Recorded as | The console shows |
+| --- | --- | --- |
+| The console, by a person | That person | "Stopped by Ana, 5 min ago" |
+| A Nova card that a person approved | That person, through Nova | "by Ana via Nova" |
+| A service account key | The key | No person |
+
+The service's banner shows who stopped it, and each row on the **Deployments**
+tab shows who deployed it. In the API, a stop is under `stopped` on
+[Get service state](/docs/api-reference/cloud/services/getCloudServiceState) and
+a deploy is under `requestedBy` on
+[List deployments](/docs/api-reference/cloud/deployments/listCloudDeployments),
+each with `onBehalfOf` naming the person and where they asked.
+
+**A setting saved and a start are not recorded this way.** A start clears the
+stop record, so it leaves no record of its own.
+
+**The record is a label, not a lock.** It tells people who did something.
+Nothing uses it to decide what anyone may do.
+
+## What is not guaranteed
+
+- **No per-service access.** `cloud:read` and `cloud:manage` cover every service
+  in the account.
+- **Logs are not filtered.** Anything your app prints is readable by everyone
+  with `cloud:read`, people and agents alike. Do not log secret values.
+- **Cloud Operator reads values.** It holds `cloud:manage`, which reads every
+  variable's value. Give Cloud Reader to anyone who only needs to look.
+- **Approval is per action.** Approving one deploy does not approve the next.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Agents and Humanik Cloud"
+    href="/docs/cloud/agents"
+    description="Every Nova tool, which wait for approval, and secret values."
+  />
+  <Card
+    title="Roles"
+    href="/docs/access-control/roles"
+    description="Every built-in role, and how to make your own."
+  />
+  <Card
+    title="Granting access"
+    href="/docs/access-control/assignments"
+    description="Assignments, places and boundaries."
+  />
+</Cards>

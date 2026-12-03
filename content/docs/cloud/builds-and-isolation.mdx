@@ -125,11 +125,11 @@ machine, and nothing about them is shared with other customers.
 | **An ordinary user, not root** | Install, build, your app and scheduled commands run as an ordinary user. They cannot change the platform's own files. See [Inside a web service](/docs/cloud/inside-a-web-service) |
 | **Only the environment you set** | Your code's environment is built from nothing: your variables and secrets, your build settings, `PORT`, `NODE_ENV` and the system basics. The full list is on [What your app receives](/docs/cloud/environment-and-secrets#what-your-app-receives). It never receives the platform's own credentials, or the GitHub token used to clone your repository |
 | **One process group** | Your start command and everything it starts are stopped together, so nothing is left running when the machine stops |
-| **Reached only through Humanik Cloud** | Requests reach your app only through its [public address](/docs/cloud/web-services#the-public-address), and each one is signed by Humanik Cloud and checked on the machine. Your app's port is not reachable from outside the machine |
+| **Reached only through Humanik Cloud** | Requests reach your app only through its [public address](/docs/cloud/requests-and-the-address#the-public-address), and each one is signed by Humanik Cloud and checked on the machine. Your app's port is not reachable from outside the machine |
 | **No cloud credentials** | The machine gives your code no access to Humanik Cloud's own infrastructure |
 
 With `networkAccess` set to `none`, nothing can connect in at all. See
-[Network access](/docs/cloud/web-services#network-access).
+[Network access](/docs/cloud/requests-and-the-address#network-access).
 
 ## What is not isolated
 
@@ -152,7 +152,7 @@ With `networkAccess` set to `none`, nothing can connect in at all. See
     description="Every build and run setting, the public address, and the API."
   />
   <Card
-    title="Deployments and logs"
+    title="Deploys and logs"
     href="/docs/cloud/deployments-and-logs"
     description="Follow a deploy and read what each step printed."
   />

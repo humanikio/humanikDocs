@@ -1,0 +1,140 @@
+---
+title: Troubleshooting
+description: What to check when a web service deploy fails, a machine fails its health check, the address answers 503, or a change does not reach the app.
+---
+
+This page goes from what you see to what to check, for the problems a web service
+most often has: a deploy that fails, an app that fails its health check, a
+service that does not answer, and a change that does not show. Start with the
+service's state and its logs: most answers are in one of the two.
+
+**Read the state.** The console shows it under the service's name, and
+[Get service state](/docs/api-reference/cloud/services/getCloudServiceState)
+returns it. Every value is on [States and lifecycle](/docs/cloud/web-service-states).
+
+**Read the logs.** Open **Logs** in the service's menu, or call
+[Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs). Your
+app's own lines have no `level`, so filter them with **Step** and **Output** in
+the console, or `phase`, `stream` and `search` in the API, never by **Errors**.
+See [Reading logs](/docs/cloud/deployments-and-logs#reading-logs).
+
+## The deploy failed
+
+Open the deploy on the **Deployments** tab. Its reason is in `errorMessage`, and
+the logs show the step that failed.
+
+| What you see | Usual cause | What to do |
+| --- | --- | --- |
+| The clone fails | The GitHub connection cannot read the repository, or the branch or commit does not exist | Check **Settings**, **Humanik Cloud**, GitHub. A commit removed by a force push cannot be deployed again |
+| `BOOT FAILED at install` | A dependency failed to install, or the lockfile does not match `installCommand` | Run the same install command on your own machine. With pnpm 11 or newer, see [approved install scripts](/docs/cloud/web-services#pnpm-11-and-newer-approved-install-scripts) |
+| `BOOT FAILED at build`, or `command not found` during the build | A build error, or a build tool listed only in `devDependencies` while a field named `NODE_ENV` is `production` | Fix the build. Do not set `NODE_ENV` to `production` as a variable if the build needs `devDependencies`. See [What your app receives](/docs/cloud/environment-and-secrets#what-your-app-receives) |
+| The start fails after the build | Your app did not answer on `PORT` within the start timeout (90 seconds unless you change it) | Make the app read `PORT` from the environment and listen on it. Raise **Start timeout** if it needs longer to start |
+| Refused with `402` | Machine starts are paused: the credit balance is below zero | Add credit. See [Pricing](/docs/cloud/pricing) |
+| Refused with `409` on [Deploy a service](/docs/api-reference/cloud/deployments/deployCloudService) | The service already has machines | Use [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService) |
+| Failed after 20 minutes | No new machine became healthy in time | Read the logs of that deploy for the step that was still running |
+
+A failed redeploy is not undone: the service keeps the new commit and settings,
+and the next machine to start runs them. To go back, deploy the commit you want.
+See [Rolling back](/docs/cloud/deployments-and-logs#rolling-back).
+
+## A push did not deploy
+
+Read the status line under **Auto deploy** on the **Settings** tab: it says what
+branch is watched and what the last push did.
+
+| Cause | What to do |
+| --- | --- |
+| Auto deploy is **Off** | Turn it on, under **Build & Deploy**, then save |
+| The push went to another branch | Auto deploy watches the service's **Branch** only |
+| The commit message holds `[skip deploy]` or `[skip ci]` | Push again without it, or use **Manual deploy** |
+| The push changed no file in the service's **Folder** | Expected in a monorepo. Use **Manual deploy** to deploy anyway |
+| The service is stopped | Press **Start**, or deploy it by hand |
+| **After checks pass** is set and a check failed | Fix the check, or deploy by hand |
+| The webhook could not be added | The connected GitHub account must be an admin of the repository. Fix that, then press **Retry** |
+
+A missed push is deployed by the catch-up check within 10 minutes. See
+[Auto deploy](/docs/cloud/deployments-and-logs#auto-deploy).
+
+## The machine fails its health check
+
+A machine that fails its health check 3 times in a row still receives requests,
+after any healthy machine. The console shows it as failing, with the last error
+on the **Instances** page.
+
+- **Check the path.** With a **Health check path** set, only a `200` to `399` on
+  that path passes. A path that needs a login, or that does not exist, fails.
+- **Check what the path does.** A health check that calls your database fails
+  whenever the database is slow. Give it a short timeout of its own.
+- **Choose what happens next.** **When the health check fails** decides what
+  happens after 5 minutes of failing: nothing, a restart of the app, or a new
+  machine. See [Health checks](/docs/cloud/web-service-states#health-checks).
+
+## The address answers `503`
+
+| The state, or the message | Cause | What to do |
+| --- | --- | --- |
+| `stopped`, "This service is stopped" | Someone stopped it. The console says who and when | Press **Start**, or deploy |
+| `healthHold`, Stopped after failures | An always-on service had 3 machines fail in an hour | Read the logs, fix the cause, then deploy or press **Start** |
+| "No available instances after scaling timeout" | No machine was ready within 240 seconds | A slow install or build: keep the service always on, or make the build faster. Otherwise read the logs of the newest machine |
+| A machine is marked unhealthy | Your app exited 3 times, or never passed its start check | Read that machine's logs for `[runner] app exited` and the error before it. The machine stops itself after 10 minutes |
+
+## Asleep, stopped or down
+
+| State | Is something wrong? |
+| --- | --- |
+| `asleep` | No. It has an idle timeout and nobody has used it. The next request wakes it |
+| `stopped` | Someone chose this. It stays so until **Start** or a deploy |
+| `down` | An always-on service has no machine. A new one should start within a minute. If it stays `down`, press **Start** and read the logs |
+
+## A change does not reach the app
+
+**A machine reads its settings and variables once, when it starts.** A saved
+setting or a changed variable waits for the next machine. The console shows a
+**Waiting for a redeploy** banner on every tab of the service until a deploy
+starts. Press **Redeploy** in the banner, or use **Save and redeploy** on the
+**Settings** tab.
+
+If a variable still does not arrive after a deploy:
+
+- **It is in the wrong group.** A deploy reads **Production** and **Deployed
+  (legacy)**, not **Sandbox**, unless the service's **Variables** setting is
+  **Sandbox only**.
+- **It is account-wide.** A web service does not read account-wide groups. Copy
+  it to the service.
+- **Two groups hold the same name.** Only one of the two values arrives. Keep
+  names unique across a service's groups.
+- **Its name is reserved.** `PORT` is always set by the platform, `GITHUB_TOKEN`
+  is never passed, and the build settings arrive under their own names.
+
+See [Environment variables and secrets](/docs/cloud/environment-and-secrets).
+
+## The app is slow, or costs more than expected
+
+- **Hung requests start machines.** A request your app never answers counts as
+  load until it times out, and enough of them make every machine look busy. Give
+  every database and API call its own timeout. See
+  [How load is counted](/docs/cloud/scaling#how-load-is-counted).
+- **Always on is billed every hour.** Set an idle timeout if nobody needs an
+  answer straight away. See [Scaling and sleep](/docs/cloud/scaling).
+- **The build runs on every start.** A large install on a small size makes every
+  wake slow. Use a larger size, or keep it always on.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Deploys and logs"
+    href="/docs/cloud/deployments-and-logs"
+    description="Following a deploy, and every log filter."
+  />
+  <Card
+    title="States and lifecycle"
+    href="/docs/cloud/web-service-states"
+    description="Every state, and health checks."
+  />
+  <Card
+    title="Reliability and recovery"
+    href="/docs/cloud/reliability"
+    description="What Humanik Cloud checks, and what is not guaranteed."
+  />
+</Cards>

@@ -1,26 +1,37 @@
 ---
 title: Web services
-description: Deploy your own app from a GitHub repository, how it is built and run, and what it needs to do to be reachable.
+description: Your own app from a GitHub repository, run on Humanik Cloud with a public address. The map of the web service pages, what you need first, and every build and run setting.
 ---
 
 A web service is your own app running on Humanik Cloud. You point it at a GitHub
 repository and a branch, and Humanik Cloud builds it, runs it, gives it a public
-address, and stops it when nobody is using it.
+address, and, if you let it, stops it when nobody is using it. This page is the
+map of the web service pages, then what you need before you start, then every
+build and run setting. How the parts fit together is on
+[How a web service works](/docs/cloud/how-web-services-work).
 
-This page is the overview. Three pages go into detail:
+## The web service pages
 
-| Page | Covers |
+| Page | Answers |
 | --- | --- |
-| [Environment variables and secrets](/docs/cloud/environment-and-secrets) | What your app receives in its environment, account-wide and per service values, and reading them back |
-| [Scheduled requests](/docs/cloud/scheduled-requests) | Sending a request to your service, or running a command on it, on a schedule |
-| [Deployments and logs](/docs/cloud/deployments-and-logs) | What a deploy does, rolling back, and reading what your app printed |
+| [How a web service works](/docs/cloud/how-web-services-work) | The whole journey, from a push to an answered request, and sleep |
+| [Deploy your first web service](/docs/cloud/deploy-first-web-service) | The console, screen by screen, to a live address |
+| [Deploy with the API](/docs/cloud/deploy-with-the-api) | The same journey with `curl`, every call linked to its reference |
+| [Use cases](/docs/cloud/web-service-use-cases) | What people run as a web service, and the settings each needs |
+| [Deploys and logs](/docs/cloud/deployments-and-logs) | Auto deploy, manual deploys, rolling back, stopping a deploy, reading logs |
+| [States and lifecycle](/docs/cloud/web-service-states) | Every state a service can be in, health checks, Start, Stop and Delete |
+| [Requests and the address](/docs/cloud/requests-and-the-address) | The path of a request, what your app must do, limits, extra machines |
+| [Environment variables and secrets](/docs/cloud/environment-and-secrets) | Production and Sandbox groups, `.env` files, when a change applies |
+| [Scheduled requests](/docs/cloud/scheduled-requests) | Sending a request or running a command on a schedule |
+| [Troubleshooting](/docs/cloud/troubleshooting) | A failed build, a failed health check, a stopped service, `503`s |
+| [Who can do what](/docs/cloud/access) | Roles, giving access to people and humas, and what Nova can do for you |
 
 ## Before you start
 
 **Connect your GitHub account.** A web service is cloned with your account's own
 GitHub connection, never with a shared one. Connect it in the console under
-Humanik Cloud settings. Connecting asks GitHub for the `repo` scope, so that
-private repositories can be cloned.
+**Settings**, **Humanik Cloud**, with **Connect GitHub**. Connecting asks GitHub
+for the `repo` scope, so that private repositories can be cloned.
 
 There is one GitHub connection for your whole Humanik Cloud account. Connecting
 and disconnecting is done in the console by a signed-in person holding
@@ -29,104 +40,9 @@ and disconnecting is done in the console by a signed-in person holding
 A service whose repository your connection cannot read fails at the clone step.
 Without a connection, only public repositories clone.
 
-## How a deploy works
-
-```
-  deploy ──▶ clone the commit ──▶ install ──▶ build ──▶ start ──▶ ready
-```
-
-**A deploy fixes the commit.** A deploy looks up the commit at the tip of your
-branch once, and every machine started afterwards checks out that commit,
-including machines started later when the service wakes from sleep. A new
-commit reaches a running service only through a new deploy: either
-[auto deploy](#auto-deploy), which deploys each push to the branch, or a deploy
-you start yourself.
-
-This needs the repository to be on `github.com` and readable through your GitHub
-connection. If the commit cannot be looked up, for example because there is no
-connection or the branch name is wrong, the deploy still goes ahead. A service
-that has never had its commit fixed then clones the tip of the branch each time a
-machine starts, so two machines started an hour apart can run different code. See
-[Deployments and logs](/docs/cloud/deployments-and-logs#which-commit-runs).
-
-**A deploy replaces the machines, and the service is down while it does.** The
-running machines are stopped first, then new ones start with the new commit. Until
-a new machine is ready, the service is not serving. Deploy at a time when that
-gap is acceptable.
-
-**A deploy that does not become ready within 20 minutes fails.** A broken install
-or build is also only marked failed when the 20 minutes are up, so read the logs
-while the deploy runs rather than waiting for its status. See
-[Deployments and logs](/docs/cloud/deployments-and-logs#following-a-deploy).
-
-## Auto deploy
-
-With auto deploy on, a push to the service's branch deploys the commit that was
-pushed. The branch is the service's **Branch** setting (`gitBranch`); there is
-no second branch to set.
-
-| Setting | What a push to the branch does |
-| --- | --- |
-| **On commit** (`commit`) | Deploys the pushed commit straight away |
-| **After checks pass** (`checks`) | Waits until the commit's GitHub checks pass, then deploys it. A repository with no checks deploys at once |
-| **Off** (`off`) | Nothing. Deploy from the **Deploy** button or the API |
-
-A web service you create now starts with **On commit**. A service created
-before auto deploy existed has no value, which means **Off**, so nothing changes
-for it until you turn it on. Change it on the Settings tab, in **Build & Deploy**,
-right under **Branch**, then save.
-
-### Which pushes deploy
-
-A push to the branch starts a deploy within about 20 seconds, except:
-
-- a push whose newest commit message contains `[skip deploy]` or `[skip ci]`;
-- a push that deletes the branch, and a push of a tag;
-- any push while the service is stopped. Start or deploy it to run it again;
-- a push that changes no file inside the service's folder (`rootDirectory`). With
-  one service per folder in a monorepo, a push deploys only the services whose
-  folder it changed. GitHub lists at most 20 commits of a push; a push with
-  more deploys every service on the branch.
-
-**The newest commit wins.** A deploy that is already running finishes first.
-Pushes that arrive meanwhile are not deployed one by one: when the running
-deploy ends, only the newest commit is deployed.
-
-Humanik Cloud also checks every 10 minutes that each watched branch has been
-deployed. If a push was missed, for example because GitHub could not reach us,
-the newest commit is deployed then and shows as **Catch-up**.
-
-### What auto deploy needs
-
-Humanik Cloud adds one webhook to the repository, using the GitHub account
-connected to your Humanik Cloud account (see [Before you start](#before-you-start)).
-**That GitHub account must be an admin of the repository**, since GitHub lets only
-admins add webhooks. Two services on the same repository share one webhook.
-Turning auto deploy off on the last service that uses a repository, or deleting
-that service, removes the webhook.
-
-<Callout type="warn">
-  **Anyone who can push to the branch can now deploy this service.** A push is a
-  release. Protect the branch in GitHub (require pull requests or reviews), or use
-  **After checks pass** so that only a commit whose checks pass is deployed.
-</Callout>
-
-### Seeing what happened
-
-Under the Auto deploy setting, a status line says what is watched and what the
-last push did, for example "Watching acme/api on main. Last push 2 min ago by
-@sam, deployed." If the webhook could not be added, the line says why in one
-sentence, for example that the connected GitHub account needs admin access to
-the repository, with a **Retry** button for people who can manage Humanik Cloud.
-Retry once the access is fixed; the setting stays on in the meantime.
-
-Each deploy on the Deployments tab says what started it: **Auto deploy** with
-the commit message and who pushed it, **Manual**, **Redeploy**, **Settings
-change** or **Catch-up**. Deploys from before auto deploy show none of these.
-
-On GitHub, the commit shows a status named "Humanik Cloud: " and the service
-name: pending while it deploys, then passed or failed, linking to the deploy in
-the console.
+**Have somewhere to put it.** Every web service is created inside a
+[project](/docs/api-reference/cloud/projects/listCloudProjects), a named group of
+services. Create one first if you have none.
 
 ## Build and run settings
 
@@ -134,15 +50,15 @@ the console.
 | --- | --- | --- |
 | `gitRepoUrl` | Required | The repository to clone |
 | `gitBranch` | `main` | The branch a deploy takes its commit from, and the branch auto deploy watches |
-| `autoDeploy` | `commit` | What a push to the branch does: `commit`, `checks` or `off`. A service created before auto deploy has no value, which means `off`. See [Auto deploy](#auto-deploy) |
+| `autoDeploy` | `commit` in the console, `off` through the API | What a push to the branch does: `commit`, `checks` or `off`. The console creates a web service with `commit`. A service created through the API without it is `off`, and so is one created before auto deploy existed. See [Auto deploy](/docs/cloud/deployments-and-logs#auto-deploy) |
 | `rootDirectory` | `.` | The folder inside the repository the app lives in. Commands run from here. Use it for a monorepo, with one service per folder |
 | `runtime` | `nodejs` | Where the service deploys. Leave it as `nodejs`: `nodejs` and `python` both run on Humanik Cloud and do not change the commands below. The console does not show it |
 | `installCommand` | `npm install` | Installs dependencies. Set `npm ci` (needs a lockfile), `pnpm install` or `yarn install` to match your repository |
 | `buildCommand` | `npm run build` | Builds the app. An empty string skips the build |
 | `startCommand` | `npm start` | Starts the server. An empty string starts no server: see below |
-| `healthCheckPath` | None | A path on your app that answers `200` to `399` when it is healthy, such as `/health`. With none, any answer on `/` counts. See [Health checks](#health-checks) |
+| `healthCheckPath` | None | A path on your app that answers `200` to `399` when it is healthy, such as `/health`. With none, any answer on `/` counts. See [Health checks](/docs/cloud/web-service-states#health-checks) |
 | `startTimeoutSeconds` | `90` | How long your app has to answer after it starts, from 10 to 600 seconds. The time starts after install and build |
-| `onUnhealthy` | `none` | What happens after your app fails its health check for 5 minutes: `none`, `restart` or `replace`. See [Health checks](#health-checks) |
+| `onUnhealthy` | `none` | What happens after your app fails its health check for 5 minutes: `none`, `restart` or `replace`. See [Health checks](/docs/cloud/web-service-states#health-checks) |
 
 Commands run with `sh -c`, so `&&` and `$PORT` work in them. They run as an
 ordinary user, never as root, with only the environment you set. See
@@ -278,175 +194,14 @@ and build run, no app server starts, and the service exists to run
 [scheduled commands](/docs/cloud/scheduled-requests#two-kinds). Leaving
 `startCommand` out is not the same thing: the default, `npm start`, applies.
 
-## What your app must do
-
-**Listen on `PORT`.** Your app receives the port to listen on in the `PORT`
-environment variable. Read it from the environment. Setting `PORT` yourself has
-no effect: the platform sets it last. `PORT` is set only when your app runs, not
-during install or build.
-
-**Answer on it soon after starting.** The machine is ready once your app passes
-its health check on `PORT`. With no `healthCheckPath`, any answer counts, even a
-`404`. If nothing counts within the start timeout (90 seconds unless you change
-`startTimeoutSeconds`), the start fails. See [Health checks](#health-checks).
-
-**Use plain HTTP requests.** WebSocket connections are not supported yet: a
-request to upgrade the connection is closed. Streamed responses, such as
-server-sent events, do work.
-
-**Stay up.** If your app exits, it is started again and receives requests once
-it answers. After 3 restarts it is marked unhealthy. See
-[Health checks](#health-checks).
-
-**Leave a few paths free.** These paths are answered by the platform and never
-reach your app:
-
-| Path | Answered with |
-| --- | --- |
-| Anything under `/__runner/` | Reserved |
-| Anything under `/api/v1/machine/` | Reserved |
-
-Every other path reaches your app, including `/health` and `/ready`, so your app
-can use those for its own checks.
-
-## Health checks
-
-Humanik Cloud checks your app by calling it on `PORT` from inside the machine.
-The check never goes through the public address, so it is not counted as a
-request and does not keep the service awake.
-
-**What counts as passing:**
-
-| `healthCheckPath` | Passing |
-| --- | --- |
-| Not set (the default) | Any answer on `/`, even a `404` or a `500`. Only no answer at all fails |
-| Set, for example `/healthz` | A `200` to `399` on that path. A redirect counts and is not followed |
-
-**When the machine starts**, your app is called once a second, after install and
-build. Once it passes, the machine receives requests. If it does not pass within
-`startTimeoutSeconds` (90 unless you change it, up to 600), the start fails and
-the deploy shows why.
-
-**While it runs**, your app is called every 10 seconds and has 5 seconds to
-answer. After 3 failures in a row the machine is marked as failing its health
-check. **It still receives requests**, because your app may still serve most of
-them, and with one machine taking it out of service would fail every request.
-When the service has more than one machine, a machine that passes is always
-chosen first. One passing check clears the mark.
-
-**What happens next is your choice** (`onUnhealthy`), after 5 minutes of failing:
-
-| `onUnhealthy` | What happens |
-| --- | --- |
-| `none` (the default) | Nothing. The machine keeps receiving requests, and the console shows it as failing its health check, with the last error |
-| `restart` | Your app is restarted on the same machine. This uses one of its 3 restarts |
-| `replace` | The machine is stopped. A keep-awake service gets a new machine straight away; any other service gets one on the next request |
-
-**If your app exits**, it is started again 2 seconds later and receives requests
-once it passes the start check again. A machine has 3 restarts. They are given
-back once your app has run for an hour without exiting. After the third, or when
-a restarted app never passes its start check, the machine is marked unhealthy:
-it receives no requests, the request that would have used it gets the reason,
-and the machine stops itself after 10 minutes so its logs can be read first.
-
-**A keep-awake service** gets a new machine when an unhealthy one stops, up to 3
-times an hour. After that the service is held: no new machine starts for it, and
-the console says why, until you deploy again or start the service.
-
-### Every state
-
-| What your app is doing | Status | Receives requests | A new machine is started | What stops the machine |
-| --- | --- | --- | --- | --- |
-| Installing, building, starting | Starting | No, requests wait | No | The start timeout |
-| Passing its health check | Healthy | Yes | Only when busy | Idle timeout, Stop, Delete, a deploy |
-| Failing its health check 3 times in a row | Failing its health check | Yes, after any healthy machine | No | Nothing, unless `onUnhealthy` is `restart` or `replace` |
-| Exited, restarting | Starting | No, requests wait | No | It returns to Healthy once it passes |
-| Out of restarts, or never passed its start check | Unhealthy | No | No, requests get the reason | It stops itself after 10 minutes |
-| Held after 3 replacements in an hour | Held | No | No | Deploy, or start the service |
-
-To see each machine's status and its last health check error, use
-[List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances)
-or the service's Instances page in the console.
-
-## The public address
-
-The first deploy gives the service a public address of the form
-`https://{routeId}.humanikcloud.com`. It stays the same across deploys. Requests to it
-reach your app over HTTPS, and wake the service if it is asleep.
-
-Requests reach your app as they were sent, and your app's answers reach the caller
-as your app sent them:
-
-- The method, path, query string, headers and body are passed on unchanged, so
-  pages, files, form posts, uploads and streamed answers (such as server-sent
-  events) all work.
-- Your app's status code, headers (including cookies, CORS and caching headers)
-  and body are passed back unchanged.
-- Your app receives `X-Forwarded-For` (the caller's address),
-  `X-Forwarded-Proto` and `X-Forwarded-Host` (the public address), set by Humanik
-  Cloud. Values a caller sends in these headers are replaced.
-- Every request and answer carries an `X-Request-Id`. Quote it when you contact
-  support about a request.
-
-| Limit | Value |
-| --- | --- |
-| Request body | 50 MB. Larger requests are answered with `413` |
-| Waiting for your app to start answering | 330 seconds, including waking the service |
-| Silence in the middle of a body | 300 seconds |
-
-The same two limits decide how long a request counts as load on its machine, and
-so when a busy service adds machines. See
-[How load is counted](/docs/cloud/scaling#how-load-is-counted).
-
-WebSocket connections are not supported on the public address yet.
-
-## Environment variables and secrets
-
-Every variable you set is stored encrypted, so there is no separate store for
-secrets. Your app receives the variables set on its own service, the platform's
-`PORT` and `NODE_ENV`, and its build settings. It does not receive account-wide
-variables unless you copy them to the service, and it does not receive any
-platform credentials.
-
-Variables are read when a machine starts. A change applies to machines started
-after it. Deploy again to apply it straight away.
-
-Read [Environment variables and secrets](/docs/cloud/environment-and-secrets)
-before you rely on a value: it covers line breaks in values, which group a
-machine reads, and who can read a value back.
-
-## Scheduled requests
-
-A web service can be sent a request on a schedule, or have a command run on it,
-for nightly jobs and clean ups. A scheduled run wakes a sleeping service. See
-[Scheduled requests](/docs/cloud/scheduled-requests).
-
-## Network access
-
-| `networkAccess` | Meaning |
-| --- | --- |
-| `http` (default) | The service can receive requests at its public address |
-| `none` | No inbound connections at all. For a service that only reaches out, such as a worker that polls a queue |
-
-It applies the next time a machine starts. Scheduled commands need `http`.
-
-## Where it runs
-
-Your service runs in **Ohio, United States, in the AWS region `us-east-2`**. If it uses a
-database or another service, putting that in or near `us-east-2` keeps each request
-short. Every web service runs
-in this region; you cannot choose another. See
-[Where work runs](/docs/cloud/where-work-runs).
-
 ## Size, scaling and cost
 
 A web service is sized by vCPU and memory, chosen separately, from 0.25 vCPU with
-512 MB up to 16 vCPU with 120 GB. The default is 0.5 vCPU with 2 GB. It runs on one machine, and is
-always on unless you set an idle timeout, so requests never wait for it to start.
+512 MB up to 16 vCPU with 120 GB. The default is 0.5 vCPU with 2 GB. A new web
+service is always on (idle timeout `0`), so requests never wait for it to start.
 With an idle timeout it sleeps after that many minutes without requests, and the
-next request waits about a minute while it starts
-([How long a start takes](/docs/cloud/lifecycle#how-long-a-start-takes)). The build
-runs on that same machine, at that size, every time a machine starts.
+next request waits about a minute while it starts. The build runs on that same
+machine, at that size, every time a machine starts.
 
 | Page | Covers |
 | --- | --- |
@@ -454,98 +209,52 @@ runs on that same machine, at that size, every time a machine starts.
 | [Machine sizes](/docs/cloud/sizes#web-services) | Every size a web service can run at, and how to pick one |
 | [Scaling and sleep](/docs/cloud/scaling) | How many machines run, idle timeouts, and keeping a service awake |
 
-<Callout>
-  **The first request after sleeping waits for the whole start.** That includes
-  the clone, the install and the build, which can take a few minutes. If people
-  reach the service directly, keep it awake. See
-  [Scaling and sleep](/docs/cloud/scaling#keeping-a-service-awake).
-</Callout>
+## Topics on other pages
 
-## Starting, stopping and deleting
+These sections used to be on this page. Each now has a fuller page of its own.
 
-**Start**, on the service's Overview or Instances page in the console, starts a
-machine now instead of waiting for the first request. It starts the same way a
-request would, with the same start time, and changes no setting. The machine
-still stops at the idle timeout. If a machine is already running or starting,
-nothing happens. Use it to warm a service before people reach it. See
-[Starting a service yourself](/docs/cloud/lifecycle#starting-a-service-yourself).
+### Health checks
 
-**Stop**, on the service's Instances page in the console, stops the running
-machine now and ends its billing. The service keeps its settings, address and
-crons. It stays stopped until someone presses **Start** or deploys it: requests
-to its address get an error, and pushes do not deploy it. Starting it again takes
-the same time as waking from sleep.
+How a machine is checked, and what happens when it fails, is on
+[States and lifecycle](/docs/cloud/web-service-states#health-checks).
 
-Deleting a service stops its machine at once, removes its public address so it
-stops answering, and then deletes the service with its settings and crons. If
-the machine cannot be stopped, nothing is deleted and you can try again. See
-[Stopping or deleting a service](/docs/cloud/lifecycle#stopping-or-deleting-a-service).
+### Auto deploy
 
-## Managing a web service with the API
+What a push to the branch does is on
+[Deploys and logs](/docs/cloud/deployments-and-logs#auto-deploy).
 
-Everything in the console except the GitHub connection is also available through
-the HumanikOS API, with a service account key or a console login holding
-`cloud:read` or `cloud:manage` at `console`.
+### The public address
 
-`cloud:manage` at `console` reaches every service in your account. There is no
-grant for one project or one service. See
-[Humanik Cloud API](/docs/api-reference/cloud#one-permission-covers-the-whole-account).
+The address, what your app must do, and the request limits are on
+[Requests and the address](/docs/cloud/requests-and-the-address#the-public-address).
 
-| To | Use |
-| --- | --- |
-| Create a service, or create and deploy in one call | [Create a service](/docs/api-reference/cloud/services/createCloudService), [Create and deploy](/docs/api-reference/cloud/services/createAndDeployCloudService) |
-| Change its size, timeout or build settings | [Update service settings](/docs/api-reference/cloud/services/updateCloudServiceUserConfig) |
-| Deploy for the first time | [Deploy a service](/docs/api-reference/cloud/deployments/deployCloudService) |
-| Deploy again, or roll back to a commit | [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService) with `gitSha`. There is no rollback control in the console |
-| Follow a deploy | [List deployments](/docs/api-reference/cloud/deployments/listCloudDeployments), [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment) |
-| See what is running | [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances) |
-| Start it now, without waiting for a request | [Start a service](/docs/api-reference/cloud/services/startCloudService). It still stops at its idle timeout |
-| Stop it now and keep it | [Stop a service](/docs/api-reference/cloud/services/stopCloudService). It stays stopped until someone starts or deploys it |
-| Delete it | [Delete a service](/docs/api-reference/cloud/services/deleteCloudService). Its machine stops at once and its address stops answering |
-| Read its logs | [Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs) |
-| Set its variables | [Environment variables and secrets](/docs/cloud/environment-and-secrets#managing-variables-with-the-api) |
-| Schedule work on it | [Create a cron](/docs/api-reference/cloud/crons/createCloudCron) |
-| See what it costs | [Pricing](/docs/cloud/pricing) |
+### Environment variables and secrets
 
-Get the service ID first:
+See [Environment variables and secrets](/docs/cloud/environment-and-secrets).
 
-#### Request
+## Where it runs
 
-```bash
-curl "$HOS_API/cloud/services" \
-  -H "Authorization: Bearer $HOS_KEY"
-```
-
-Then read the last hour of its logs, searching for a word your app prints when
-something goes wrong:
-
-#### Request
-
-```bash
-curl "$HOS_API/cloud/services/svc_7f3a9c2e/logs?startTime=2026-10-19T13:00:00Z&search=Error&limit=200" \
-  -H "Authorization: Bearer $HOS_KEY"
-```
-
-Do not filter your app's output with `level=error`. Lines your app prints carry
-no level, so that filter hides them. See
-[Deployments and logs](/docs/cloud/deployments-and-logs#reading-logs).
+Your service runs in **Ohio, United States, in the AWS region `us-east-2`**. If it uses a
+database or another service, putting that in or near `us-east-2` keeps each request
+short. Every web service runs in this region; you cannot choose another. See
+[Where work runs](/docs/cloud/where-work-runs).
 
 ## Next steps
 
 <Cards>
   <Card
-    title="How a web service is built and isolated"
-    href="/docs/cloud/builds-and-isolation"
-    description="Where the commands come from, what runs on each start, and what keeps your code apart."
+    title="How a web service works"
+    href="/docs/cloud/how-web-services-work"
+    description="The journey from a push to an answered request, in one diagram."
   />
   <Card
-    title="Environment variables and secrets"
-    href="/docs/cloud/environment-and-secrets"
-    description="What your app receives, and how to set it."
+    title="Deploy your first web service"
+    href="/docs/cloud/deploy-first-web-service"
+    description="The console, screen by screen."
   />
   <Card
-    title="Deployments and logs"
-    href="/docs/cloud/deployments-and-logs"
-    description="Deploy, roll back, and read what your app printed."
+    title="Deploy with the API"
+    href="/docs/cloud/deploy-with-the-api"
+    description="Ten calls from an empty account to a live address."
   />
 </Cards>

@@ -1,0 +1,160 @@
+---
+title: Requests and the address
+description: The path a request takes to your web service, what your app must do to answer it, the public address and its limits, extra machines, and what a caller sees when something is wrong.
+---
+
+Every web service gets one public address, and every request to it travels the
+same path to your app. This page follows that path, then lists what your app must
+do, the address and its limits, how a busy service gets more machines, network
+access, and every answer a caller can get from Humanik Cloud itself rather than
+from your app. What each state of the service does to a request is on
+[States and lifecycle](/docs/cloud/web-service-states).
+
+<RequestPath />
+
+## The path of a request
+
+1. **The address.** A request to `https://{routeId}.humanikcloud.com` reaches
+   Humanik Cloud, which finds the service the address belongs to. A path under
+   `/__runner/` or `/api/v1/machine/` stops here with `404`.
+2. **The service's state.** A stopped service answers `503` at once. An account
+   whose machine starts are paused answers `402` when a machine would have to
+   start.
+3. **A machine.** Humanik Cloud picks one of the service's machines: a healthy
+   one first, then one failing its health check, and among those the one with
+   the fewest requests in progress. If none is running, it starts one and the
+   request waits.
+4. **Your app.** The request reaches your app on `PORT`, as it was sent. Your
+   app's answer goes back the same way, as your app sent it.
+
+### When no machine is running
+
+The request that finds no machine starts one and is held open while the machine
+clones, installs, builds and starts your app. That takes about a minute for a
+small app. If no machine is ready after 240 seconds, the request gets `503`:
+
+```json
+{ "success": false, "error": "No available instances after scaling timeout" }
+```
+
+A new web service is always on, so this happens only after a deploy, a crash, or
+when you set an idle timeout. See
+[How long a start takes](/docs/cloud/lifecycle#how-long-a-start-takes).
+
+### When every machine is busy
+
+A service adds a machine when **every** running machine has reached **Work per
+machine**: the number of requests one machine handles at once. It adds machines
+up to **Most machines** (1 to 5, default 5). The default **Work per machine** for
+a web service is 1000, so in practice a web service adds machines only if you
+lower it. Set both on the **Settings** tab, under **Scaling**. See
+[Scaling and sleep](/docs/cloud/scaling).
+
+## What your app must do
+
+**Listen on `PORT`.** Your app receives the port to listen on in the `PORT`
+environment variable. Read it from the environment. Setting `PORT` yourself has
+no effect: the platform sets it last. `PORT` is set only when your app runs, not
+during install or build.
+
+**Answer on it soon after starting.** The machine is ready once your app passes
+its health check on `PORT`. With no `healthCheckPath`, any answer counts, even a
+`404`. If nothing counts within the start timeout (90 seconds unless you change
+`startTimeoutSeconds`), the start fails. See [Health checks](/docs/cloud/web-service-states#health-checks).
+
+**Use plain HTTP requests.** WebSocket connections are not supported yet: a
+request to upgrade the connection is closed. Streamed responses, such as
+server-sent events, do work.
+
+**Stay up.** If your app exits, it is started again and receives requests once
+it answers. After 3 restarts it is marked unhealthy. See
+[Health checks](#health-checks).
+
+**Leave a few paths free.** These paths are answered by the platform and never
+reach your app:
+
+| Path | Answered with |
+| --- | --- |
+| Anything under `/__runner/` | `404` |
+| Anything under `/api/v1/machine/` | `404` |
+
+Every other path reaches your app, including `/health` and `/ready`, so your app
+can use those for its own checks.
+
+## The public address
+
+The first deploy gives the service a public address of the form
+`https://{routeId}.humanikcloud.com`. It stays the same across deploys. Requests to it
+reach your app over HTTPS, and wake the service if it is asleep.
+
+Requests reach your app as they were sent, and your app's answers reach the caller
+as your app sent them:
+
+- The method, path, query string, headers and body are passed on unchanged, so
+  pages, files, form posts, uploads and streamed answers (such as server-sent
+  events) all work.
+- Your app's status code, headers (including cookies, CORS and caching headers)
+  and body are passed back unchanged.
+- Your app receives `X-Forwarded-For`, `X-Forwarded-Proto` and
+  `X-Forwarded-Host` (the public address), set by Humanik Cloud. Do not use them
+  on their own to decide who may call your app.
+- Every request and answer carries an `X-Request-Id`. Quote it when you contact
+  support about a request.
+
+| Limit | Value |
+| --- | --- |
+| Request body | 50 MB. Larger requests are answered with `413` |
+| Waiting for your app to start answering, once a machine is ready | 120 seconds. After that the caller gets `504` |
+| Waiting in all, including waking a sleeping service | 330 seconds |
+| Silence in the middle of a body | 300 seconds |
+
+How long a request counts as load on its machine, and so when a busy service
+adds machines, is on [How load is counted](/docs/cloud/scaling#how-load-is-counted).
+
+WebSocket connections are not supported on the public address yet.
+
+## Network access
+
+| `networkAccess` | Meaning |
+| --- | --- |
+| `http` (default) | The service can receive requests at its public address |
+| `none` | No inbound connections at all. For a service that only reaches out, such as a worker that polls a queue |
+
+It applies the next time a machine starts. Scheduled commands need `http`.
+
+## What a caller can get from Humanik Cloud
+
+These answers come from Humanik Cloud, not from your app. Every other status
+code is your app's own.
+
+| Status | When |
+| --- | --- |
+| `402` | Machine starts are paused for the account and no machine is running. Add credit. See [When the credit balance goes below zero](/docs/cloud/lifecycle#when-the-credit-balance-goes-below-zero) |
+| `404` | The address belongs to no service, or the path is reserved |
+| `413` | The request body is over 50 MB |
+| `502` | A machine was picked but could not be reached |
+| `503` | The service is stopped, is held after repeated failures, or no machine was ready within 240 seconds |
+| `504` | Your app did not start its answer within 120 seconds |
+
+Each carries an `X-Request-Id`. See [Troubleshooting](/docs/cloud/troubleshooting)
+for what to check for each.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="States and lifecycle"
+    href="/docs/cloud/web-service-states"
+    description="Every state, and what a request does in each."
+  />
+  <Card
+    title="Scaling and sleep"
+    href="/docs/cloud/scaling"
+    description="Idle timeouts, keeping a service awake, and extra machines."
+  />
+  <Card
+    title="Inside a web service"
+    href="/docs/cloud/inside-a-web-service"
+    description="What your app can see and reach on its machine."
+  />
+</Cards>

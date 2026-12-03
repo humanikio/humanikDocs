@@ -1,0 +1,141 @@
+---
+title: Use cases
+description: What people run as a Humanik Cloud web service, with the settings each one needs, and the worker and cron that often sit beside it.
+---
+
+A web service runs any app that answers HTTP on a port. This page lists the
+common ones and the settings that matter for each: when to keep it awake, which
+health check to give it, and what to put beside it. The settings themselves are
+explained on [Web services](/docs/cloud/web-services#build-and-run-settings).
+
+## An API backend
+
+A Node.js or Python API that your website, your mobile app or your other
+services call.
+
+| Setting | Use |
+| --- | --- |
+| **When idle** | Always on (`0`), the default. People wait on every call |
+| **Health check path** | A route that answers `200` only when the app can reach its database, such as `/health` |
+| **When the health check fails** | **Restart the app** if a stuck app recovers on restart |
+| Variables | Database URL and API keys in the **Production** group |
+
+Give every call your app makes to a database or another API its own timeout. A
+call that hangs keeps the request open, and enough of them start extra machines.
+See [How load is counted](/docs/cloud/scaling#how-load-is-counted).
+
+## A full-stack app
+
+A Next.js, Remix or Vite app that serves its own pages and its own API routes.
+
+| Setting | Use |
+| --- | --- |
+| **Build command** | `npm run build`, which the console usually fills in |
+| **Start command** | `npm start`, with the app reading its port from `PORT`. Next.js does this on its own |
+| **When idle** | Always on, so the first visitor does not wait a minute |
+
+Pages, files, forms, uploads and server-sent events all pass through the address
+unchanged. WebSocket connections are not supported. See
+[Requests and the address](/docs/cloud/requests-and-the-address).
+
+## A webhook receiver
+
+An endpoint that Stripe, GitHub or another service calls when something
+happens.
+
+| Setting | Use |
+| --- | --- |
+| **When idle** | Always on. Many senders give up after about 30 seconds, and a sleeping service takes about a minute to wake |
+| Your code | Answer `200` quickly and do the slow work afterwards, or hand it to a worker |
+
+Check the sender's signature in your app: the address is public, so anyone can
+send to it.
+
+## An internal tool
+
+A dashboard or an admin page used a few times a day.
+
+| Setting | Use |
+| --- | --- |
+| **When idle** | 10 or 20 minutes. It sleeps between uses and costs nothing while asleep |
+| **Size** | The smallest that builds in reasonable time. The build runs on the same machine every time it wakes |
+
+The first person after a quiet spell waits for the whole start. If that is too
+long, press **Start** before people need it: the machine runs until the idle
+timeout as usual. See [States and lifecycle](/docs/cloud/web-service-states#starting-it-yourself).
+
+## A service that must never sleep
+
+A bot that holds a connection open to another service, or an app that does work
+on its own timer.
+
+| Setting | Use |
+| --- | --- |
+| **When idle** | Always on (`0`). Nothing wakes a machine that only reaches out |
+| **Most machines** | `1`, if two copies running at once would do the work twice |
+| **When the health check fails** | **Replace the machine**, so a stuck machine is swapped for a new one |
+
+An always-on service that keeps failing gets a new machine up to 3 times an hour,
+then is held until you deploy it or press **Start**. See
+[Health checks](/docs/cloud/web-service-states#health-checks).
+
+## Production and Sandbox
+
+A second copy of the same app for testing, with its own address and its own
+variables.
+
+1. Create a second web service from the same repository, often on another
+   branch such as `staging`.
+2. On its **Settings** tab, under **Environment**, set **Variables** to **Sandbox
+   only**.
+3. Put the test values in its **Sandbox** group on the **Environment** tab.
+
+The first service keeps reading **Production**. See
+[Groups for production and sandbox](/docs/cloud/environment-and-secrets#groups-for-production-and-sandbox).
+
+## A worker beside it
+
+A **Background Worker** is a second service type, built and run the same way from
+a repository, that takes no requests and has no address. Use one next to a web
+service for work that should not hold a request open:
+
+- **Jobs.** The web service queues a run on the worker with
+  [Run a command](/docs/api-reference/cloud/services/createCloudServiceJobRun), and
+  the worker runs it, starting a machine if none is running. Each run is kept for
+  30 days in [List a service's runs](/docs/api-reference/cloud/services/listCloudServiceJobRuns).
+- **A process of its own**, such as a consumer of your own queue, set as its
+  **Process Command**. Nothing wakes a worker that only reaches out, so keep it
+  always on.
+
+A web service can also run without a server, as a worker does: see
+[A service with no server](/docs/cloud/web-services#a-service-with-no-server).
+
+## A cron beside it
+
+A cron sends a request to your web service, or runs a command on it, on a
+schedule: a nightly report, a clean-up, a reminder. A cron wakes a sleeping
+service, so a service used only by its crons can sleep the rest of the day. See
+[Scheduled requests](/docs/cloud/scheduled-requests).
+
+## Letting Nova run it
+
+Nova can read your services, deploys and logs, tell you why a deploy failed,
+and deploy, stop or change a service for you. Every change waits for you to
+approve a card, and Nova can do only what your own role allows. See
+[Agents and Humanik Cloud](/docs/cloud/agents) and
+[Who can do what](/docs/cloud/access).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Deploy your first web service"
+    href="/docs/cloud/deploy-first-web-service"
+    description="The console, screen by screen."
+  />
+  <Card
+    title="Scaling and sleep"
+    href="/docs/cloud/scaling"
+    description="Idle timeouts, keeping a service awake, and extra machines."
+  />
+</Cards>

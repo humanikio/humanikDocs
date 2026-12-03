@@ -18,6 +18,16 @@ import {
 import { EmployeeShapes, EmployeeStates, WhoIsWho } from '@/components/huma-figures';
 import { Platforms, TwoPrograms } from '@/components/install-figures';
 import { SealCheck, SigningLifecycle } from '@/components/signing-figures';
+import {
+  ConsoleFrame,
+  DeployFlow,
+  EnvSources,
+  NovaActsForYou,
+  RequestPath,
+  ServiceStates,
+  WebServiceJourney,
+} from '@/components/cloud-figures';
+import { ExplainerVideo } from '@/components/explainer-video';
 import type { MDXComponents } from 'mdx/types';
 
 // Components available in every MDX file without an import. Anything used in
@@ -25,6 +35,7 @@ import type { MDXComponents } from 'mdx/types';
 export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
+    ExplainerVideo,
     Step,
     Steps,
     Tab,
@@ -52,6 +63,13 @@ export function getMDXComponents(components?: MDXComponents) {
     TwoPrograms,
     SigningLifecycle,
     SealCheck,
+    WebServiceJourney,
+    DeployFlow,
+    NovaActsForYou,
+    ServiceStates,
+    RequestPath,
+    EnvSources,
+    ConsoleFrame,
     ...components,
   } satisfies MDXComponents;
 }

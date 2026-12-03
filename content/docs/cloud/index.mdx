@@ -9,6 +9,8 @@ own code. You do not manage servers. You describe a service, and Humanik Cloud
 starts machines for it when there is work, stops them when there is not, and
 bills for the time they run.
 
+<ExplainerVideo caption="Humanik Cloud and web services, explained in 2 minutes 33 seconds. The details are under Web services in this section." />
+
 ## Where it fits in HumanikOS
 
 Humanik Cloud is the part of HumanikOS that runs machines. The rest of HumanikOS
@@ -34,7 +36,7 @@ API, keys and permissions.
 | **Web service** | Your own app, built and run from a GitHub repository | vCPU and memory, chosen separately |
 
 Each has its own page: [Offices](/docs/cloud/offices) and
-[Web services](/docs/cloud/web-services). Cloud browsers are covered in the
+[How a web service works](/docs/cloud/how-web-services-work). Cloud browsers are covered in the
 [Browsers API](/docs/api-reference/browsers).
 
 ## What it costs
@@ -103,9 +105,24 @@ The console shows when a service has changes that are not applied yet.
     description="One set of tools over MCP, how plugins become tools and instructions, and what the agent can see."
   />
   <Card
+    title="How a web service works"
+    href="/docs/cloud/how-web-services-work"
+    description="From a push on GitHub to a request answered, in one picture."
+  />
+  <Card
+    title="Deploy your first web service"
+    href="/docs/cloud/deploy-first-web-service"
+    description="The console, screen by screen, from GitHub to a live address."
+  />
+  <Card
+    title="Deploy with the API"
+    href="/docs/cloud/deploy-with-the-api"
+    description="Ten calls from an empty account to a live web service."
+  />
+  <Card
     title="Web services"
     href="/docs/cloud/web-services"
-    description="Deploy your own app from GitHub."
+    description="Every build and run setting of a web service."
   />
   <Card
     title="Inside a web service"
@@ -148,9 +165,29 @@ The console shows when a service has changes that are not applied yet.
     description="Send a request or run a command on a schedule."
   />
   <Card
-    title="Deployments and logs"
+    title="Deploys and logs"
     href="/docs/cloud/deployments-and-logs"
-    description="Follow a deploy and read what each step printed."
+    description="Auto deploy, which commit runs, and reading what each step printed."
+  />
+  <Card
+    title="States and lifecycle"
+    href="/docs/cloud/web-service-states"
+    description="Every state of a web service, health checks, and start and stop."
+  />
+  <Card
+    title="Requests and the address"
+    href="/docs/cloud/requests-and-the-address"
+    description="What your app must do, the public address and its limits."
+  />
+  <Card
+    title="Troubleshooting"
+    href="/docs/cloud/troubleshooting"
+    description="What to check when a deploy fails or the address does not answer."
+  />
+  <Card
+    title="Who can do what"
+    href="/docs/cloud/access"
+    description="Roles, giving access to people and humas, and what is recorded."
   />
   <Card
     title="Agents and Humanik Cloud"

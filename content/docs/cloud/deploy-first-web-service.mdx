@@ -1,0 +1,164 @@
+---
+title: Deploy your first web service
+description: The console, screen by screen, from connecting GitHub to a live public address for your app.
+---
+
+This guide takes an app from a GitHub repository to a live address using the
+console, in six steps. It uses a demo app called quotebot, a small Node.js API.
+Each step shows a simplified drawing of the screen, with the button to press
+marked by a dashed ring. To do the same with `curl`, see
+[Deploy with the API](/docs/cloud/deploy-with-the-api).
+
+## What you need
+
+- **A person with `cloud:manage` and `settings:manage` at `console`.**
+  [Console Admin](/docs/access-control/roles) and Full Admin hold both, and the
+  account owner can do everything. Cloud Operator holds `cloud:manage` only, so
+  someone else must connect GitHub. See [Who can do what](/docs/cloud/access).
+- **A GitHub repository** your GitHub account can read, with an app that listens
+  on the port in the `PORT` environment variable. See
+  [What your app must do](/docs/cloud/requests-and-the-address#what-your-app-must-do).
+- **Credit on the account.** Machine time is charged from your prepaid credit.
+  See [Pricing](/docs/cloud/pricing).
+
+<Steps>
+
+<Step>
+### Connect GitHub
+
+Open **Settings**, then **Humanik Cloud**. On the GitHub card, press **Connect
+GitHub** and approve the request on GitHub. The card then shows **Connected**.
+
+<ConsoleFrame step="github" />
+
+You do this once for the whole account. Every service clones with this
+connection.
+</Step>
+
+<Step>
+### Create a project
+
+Open **Humanik Cloud** in the sidebar. Press **Add new**, then **Project**. Name
+it (here, `quotebot`) and press **Create project**.
+
+<ConsoleFrame step="add-new" />
+
+A project only groups services. It changes nothing about how they run.
+</Step>
+
+<Step>
+### Choose a web service
+
+Press **Add new**, then **Service**. In **Service type**, choose **Web Service**.
+In **Project**, choose `quotebot`. Press **Continue**.
+
+<ConsoleFrame step="new-service" />
+
+A web service must be in a project. If you leave **Project** empty, the first
+project in your list is used.
+</Step>
+
+<Step>
+### Fill in the form
+
+The **New web service** page asks for:
+
+| Section | Fill in |
+| --- | --- |
+| **General** | **Service name**, for example `quotebot-api`. You can change it later |
+| **Code** | **Repository** (picked from the repositories your GitHub connection can read), **Branch** (starts on the repository's default branch) and **Folder** (`.` unless the app is in a subfolder) |
+| **Commands** | Filled in for you from the repository. Check them. A command you type yourself is kept, and **Use detected** puts the found one back |
+| **How it runs** | Machine size, network access, which variables it reads, and **When idle** |
+| **Health checks** | A **Health check path** such as `/health`, if your app has one |
+
+<ConsoleFrame step="form" />
+
+Under **Branch**, a line says new commits to that branch deploy automatically.
+That is auto deploy, on by default. Turn it off later on the **Settings** tab if
+you want to deploy only by hand. See
+[Auto deploy](/docs/cloud/deployments-and-logs#auto-deploy).
+
+**When idle** starts as always on, so the service never sleeps. Choose a number of
+minutes if you would rather it sleep and cost nothing while unused. See
+[Sleep, and always on](/docs/cloud/how-web-services-work#sleep-and-always-on).
+
+Every setting is explained on [Web services](/docs/cloud/web-services#build-and-run-settings).
+</Step>
+
+<Step>
+### Create and deploy
+
+Press **Create and deploy**. The service is created and its first deploy starts
+straight away. The console opens the **Deployments** tab.
+
+<ConsoleFrame step="deployments" />
+
+The deploy shows **Waiting**, then **Deploying**. Open **Logs** in the service's
+menu to watch the install and the build as they happen. A broken install or
+build shows there within seconds, and the deploy is marked **Failed** with the
+reason.
+
+A first deploy of a small app takes about a minute. It ends as **Deployed**, or
+**Failed** with the reason. See [Troubleshooting](/docs/cloud/troubleshooting) if
+it fails.
+</Step>
+
+<Step>
+### Open the address
+
+Open the service's **Overview**. **Live at** shows the public address, with a
+button to copy it and one to open it.
+
+<ConsoleFrame step="live" />
+
+The address stays the same for every later deploy. Send a request to check your
+app answers:
+
+```bash
+curl -i "https://r7k2m9q4.humanikcloud.com/health"
+```
+</Step>
+
+</Steps>
+
+## Add variables
+
+If your app needs settings or secrets, open **Environment** in the service's
+menu. Choose **Production**, press **New secret** to make a group, then add each
+variable to it. Pasting `KEY=value` lines adds them all at once, and the **.env**
+menu imports a whole file.
+
+A running machine keeps the variables it started with. After a change, the
+**Waiting for a redeploy** banner appears with a **Redeploy** button: press it to
+apply the change. See
+[Environment variables and secrets](/docs/cloud/environment-and-secrets).
+
+## What next
+
+| To | Do this |
+| --- | --- |
+| Ship a change | Push to the branch. With auto deploy on, that is all |
+| Deploy by hand, or go back to an older commit | **Deployments**, **Manual deploy**, then **Redeploy the latest commit** or **Deploy a commit** |
+| Stop it now and keep it | **Instances**, **Stop**. It stays stopped until you press **Start** or deploy |
+| Let Nova run it | Ask Nova in chat. Changes wait for your approval. See [Agents and Humanik Cloud](/docs/cloud/agents) |
+| Give a teammate or a huma access | See [Who can do what](/docs/cloud/access) |
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Deploys and logs"
+    href="/docs/cloud/deployments-and-logs"
+    description="Auto deploy, rolling back, and reading what your app printed."
+  />
+  <Card
+    title="Requests and the address"
+    href="/docs/cloud/requests-and-the-address"
+    description="What your app must do, and what a request sees."
+  />
+  <Card
+    title="Troubleshooting"
+    href="/docs/cloud/troubleshooting"
+    description="What to check when a deploy fails or the address does not answer."
+  />
+</Cards>

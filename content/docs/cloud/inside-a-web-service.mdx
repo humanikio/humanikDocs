@@ -120,7 +120,7 @@ receives, so it cannot be read back from the repository's own settings either.
 ## How requests reach your app
 
 Your app listens on `PORT`, which is reachable only inside the machine. Every
-request from your service's [public address](/docs/cloud/web-services#the-public-address)
+request from your service's [public address](/docs/cloud/requests-and-the-address#the-public-address)
 arrives at the Humanik Cloud program first. It checks that Humanik Cloud signed the
 request, then passes it to your app without that signature. Checking it needs a
 platform credential, which is why the Humanik Cloud program does it and your app

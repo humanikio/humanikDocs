@@ -1,0 +1,379 @@
+---
+title: Deploy with the API
+description: Ten calls from an empty account to a live web service, then rolling it back, stopping it and starting it again. Every step links to its reference page.
+---
+
+This guide deploys a web service with the HumanikOS API alone, in ten steps: a
+key, a project, the settings, the service, its variables, the deploy, following
+it, its logs, a rollback, and stop and start. It uses a demo app called quotebot.
+Each step names the operation it calls and links to its reference page, where
+every field and error is listed. The console version of the same journey is
+[Deploy your first web service](/docs/cloud/deploy-first-web-service).
+
+Every call goes to `$HOS_API` with `Authorization: Bearer $HOS_KEY`. Set them
+once (the key comes from step 1):
+
+<ApiSetup />
+
+## Before you start
+
+**GitHub must be connected in the console.** A web service is cloned with your
+account's GitHub connection, and only a signed-in person can connect it: open
+**Settings**, **Humanik Cloud**, **Connect GitHub**. No API key can do this step.
+See [Before you start](/docs/cloud/web-services#before-you-start).
+
+<Steps>
+
+<Step>
+### 1. Make a key that can deploy
+
+The calls below need `cloud:manage` at `console`. Give them their own
+[service account](/docs/access-control/service-accounts) rather than a person's
+login:
+
+1. In the console, open **Service Accounts** and create one, for example
+   `quotebot-deployer`.
+2. Press **Assign role**. Choose **Cloud Operator** as the **Role** and
+   **Console** as the **Scope**.
+3. Create a key with **New API key**, then **Create key**. The key is shown once:
+   save it as `HOS_KEY`.
+
+Service accounts and their keys are managed in the console only. Cloud Reader is
+enough for steps 7 and 8 alone. See [Who can do what](/docs/cloud/access).
+
+Humanik Cloud also keeps its own key for your account, which HumanikOS holds.
+You never use it and never see it;
+[List API keys](/docs/api-reference/cloud/api-keys/listCloudApiKeys) only lists
+it so you can rotate it.
+</Step>
+
+<Step>
+### 2. Create a project
+
+Every service lives in a project.
+[Create a project](/docs/api-reference/cloud/projects/createCloudProject)
+(`createCloudProject`):
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/projects" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "projectName": "quotebot" }'
+```
+
+#### Response `201 Created`
+
+```json
+{
+  "success": true,
+  "project": { "projectId": "prj_4d8a21", "projectName": "quotebot" },
+  "timestamp": "2026-12-03T15:00:00.000Z"
+}
+```
+
+Keep `project.projectId`. An existing project's ID is in
+[List projects](/docs/api-reference/cloud/projects/listCloudProjects).
+</Step>
+
+<Step>
+### 3. Check the settings
+
+[Get service options](/docs/api-reference/cloud/services/getCloudServiceOptions)
+(`getCloudServiceOptions`) lists each service type and every setting it takes,
+with defaults. The web service type is `webservice`.
+
+#### Request
+
+```bash
+curl "$HOS_API/cloud/services/options" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+Then let Humanik Cloud read your repository and suggest the commands, with
+[Detect a repository's commands](/docs/api-reference/cloud/services/detectCloudService)
+(`detectCloudService`). It reads the files on the branch and runs nothing:
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/services/detect" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "repoUrl": "https://github.com/acme/quotebot.git", "ref": "main", "rootDirectory": "." }'
+```
+
+#### Response `200 OK`
+
+```json
+{
+  "success": true,
+  "commit": "3f9c2a7e5b1d4c8a9e0f6b2d7a1c5e8f4b3a2d1c",
+  "detected": {
+    "provider": "node",
+    "packageManager": "npm",
+    "install": "npm ci",
+    "build": "npm run build",
+    "start": "npm run start"
+  }
+}
+```
+
+Every setting is explained on
+[Web services](/docs/cloud/web-services#build-and-run-settings).
+</Step>
+
+<Step>
+### 4. Create the service
+
+[Create a service](/docs/api-reference/cloud/services/createCloudService)
+(`createCloudService`) saves the service without deploying it, so you can add
+its variables first. Send `autoDeploy` yourself: a service created through the
+API without it does not deploy on a push.
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/services" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "serviceName": "quotebot-api",
+    "serviceType": "webservice",
+    "projectId": "prj_4d8a21",
+    "userConfig": {
+      "gitRepoUrl": "https://github.com/acme/quotebot.git",
+      "gitBranch": "main",
+      "autoDeploy": "commit",
+      "installCommand": "npm ci",
+      "buildCommand": "npm run build",
+      "startCommand": "npm run start",
+      "healthCheckPath": "/health"
+    }
+  }'
+```
+
+Keep `service.serviceId` from the answer, here `svc_7f3a9c2e`. If you have no
+variables to add, [Create and deploy](/docs/api-reference/cloud/services/createAndDeployCloudService)
+(`createAndDeployCloudService`) does this step and step 6 in one call.
+</Step>
+
+<Step>
+### 5. Add environment variables
+
+A variable lives in a group. Make the group in the **Production** group of this
+service with [Create a secret](/docs/api-reference/cloud/secrets/createCloudSecret)
+(`createCloudSecret`), then add each variable with
+[Add a secret field](/docs/api-reference/cloud/secrets/addCloudSecretField)
+(`addCloudSecretField`):
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/secrets/protected" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "secretName": "app", "serviceId": "svc_7f3a9c2e", "environment": "prod" }'
+```
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/secrets/protected/app/fields" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "fieldName": "DATABASE_URL", "fieldValue": "postgres://quotebot:k9Xq2m@db.example.com:5432/quotebot", "serviceId": "svc_7f3a9c2e", "environment": "prod" }'
+```
+
+**Send the same `serviceId` and `environment` on every call for this group.**
+Without `environment`, the call works on a different group, the one created
+before Production and Sandbox existed. See
+[Groups for production and sandbox](/docs/cloud/environment-and-secrets#groups-for-production-and-sandbox).
+</Step>
+
+<Step>
+### 6. Deploy
+
+[Deploy a service](/docs/api-reference/cloud/deployments/deployCloudService)
+(`deployCloudService`) ships the tip of the branch and makes the public address:
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/services/svc_7f3a9c2e/deploy" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+#### Response `200 OK`
+
+```json
+{
+  "success": true,
+  "deploymentId": "dep_8a41c7e2",
+  "routeId": "r7k2m9q4",
+  "timestamp": "2026-12-03T15:04:00.000Z"
+}
+```
+
+The address is `https://r7k2m9q4.humanikcloud.com`. The call answers once the
+deploy has started, not when it is done. Use deploy only the first time: a
+service that already has machines refuses it with `409`, and every later deploy
+is [Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService).
+</Step>
+
+<Step>
+### 7. Follow the deploy
+
+Read the deploy with
+[Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment)
+(`getCloudDeployment`) every few seconds until `status` is `deployed` or
+`failed`:
+
+#### Request
+
+```bash
+curl "$HOS_API/cloud/services/svc_7f3a9c2e/deployments/dep_8a41c7e2" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+`status` moves from `pending` to `deploying`, then to `deployed` or `failed`
+(`errorMessage` says why), or to `cancelled` if someone stopped it. A deploy
+that is not ready within 20 minutes fails.
+
+The service as a whole is one call away too,
+[Get service state](/docs/api-reference/cloud/services/getCloudServiceState)
+(`getCloudServiceState`), which answers `deploying`, then `running`:
+
+#### Request
+
+```bash
+curl "$HOS_API/cloud/services/svc_7f3a9c2e/state" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+Every value it can return is on [States and lifecycle](/docs/cloud/web-service-states).
+</Step>
+
+<Step>
+### 8. Read the logs
+
+[Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs)
+(`getCloudServiceLogs`) returns what the install, the build and your app printed.
+Filter by the deploy and read oldest first:
+
+#### Request
+
+```bash
+curl "$HOS_API/cloud/services/svc_7f3a9c2e/logs?deploymentId=dep_8a41c7e2&order=asc&limit=500" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+A broken build shows here within seconds, as a line with `level` set to `error`
+starting `[runner] BOOT FAILED`. **Do not filter your app's own lines by
+`level`**: they carry none. Use `search`, `phase` (`install`, `build`, `run`) or
+`stream` instead. See [Reading logs](/docs/cloud/deployments-and-logs#reading-logs).
+</Step>
+
+<Step>
+### 9. Roll back
+
+Find the commit you want in the history with
+[List deployments](/docs/api-reference/cloud/deployments/listCloudDeployments)
+(`listCloudDeployments`). Each deploy lists its `commit`:
+
+#### Request
+
+```bash
+curl "$HOS_API/cloud/services/svc_7f3a9c2e/deployments" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+Then deploy that commit with
+[Redeploy a service](/docs/api-reference/cloud/deployments/redeployCloudService)
+(`redeployCloudService`) and `gitSha`:
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/services/svc_7f3a9c2e/redeploy" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "gitSha": "3f9c2a7e5b1d4c8a9e0f6b2d7a1c5e8f4b3a2d1c" }'
+```
+
+That commit stays in place until the next deploy without `gitSha`, or the next
+push with auto deploy on. Turn auto deploy off first if the rollback must hold:
+send `"userConfig": { "autoDeploy": "off" }` to
+[Update service settings](/docs/api-reference/cloud/services/updateCloudServiceUserConfig).
+See [Rolling back](/docs/cloud/deployments-and-logs#rolling-back).
+</Step>
+
+<Step>
+### 10. Stop and start
+
+[Stop a service](/docs/api-reference/cloud/services/stopCloudService)
+(`stopCloudService`) stops every machine now and ends their billing:
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/services/svc_7f3a9c2e/stop" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+#### Response `200 OK`
+
+```json
+{ "success": true, "stopped": ["inst_4c9d2e"] }
+```
+
+**A stopped service stays stopped.** Requests get `503` and start nothing, and
+pushes do not deploy it, until you start it or deploy it.
+[Start a service](/docs/api-reference/cloud/services/startCloudService)
+(`startCloudService`) runs it again:
+
+#### Request
+
+```bash
+curl -X POST "$HOS_API/cloud/services/svc_7f3a9c2e/start" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+#### Response `200 OK`
+
+```json
+{ "success": true, "started": true }
+```
+
+Start answers within a few seconds and does not wait for the machine to be
+ready.
+</Step>
+
+</Steps>
+
+## Who did it
+
+A stop or a deploy made with a service account key is recorded as that key. The
+same call made from the console or approved on a Nova card also records the
+person. See [What is recorded](/docs/cloud/access#what-is-recorded).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Deploys and logs"
+    href="/docs/cloud/deployments-and-logs"
+    description="Auto deploy, which commit runs, and every log filter."
+  />
+  <Card
+    title="States and lifecycle"
+    href="/docs/cloud/web-service-states"
+    description="Every state, and what a request, a push and Start do in each."
+  />
+  <Card
+    title="Humanik Cloud API"
+    href="/docs/api-reference/cloud"
+    description="Every Humanik Cloud operation."
+  />
+</Cards>

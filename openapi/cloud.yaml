@@ -18,7 +18,7 @@ info:
     [Humanik Cloud](/docs/cloud), [Web services](/docs/cloud/web-services),
     [Environment variables and secrets](/docs/cloud/environment-and-secrets),
     [Scheduled requests](/docs/cloud/scheduled-requests),
-    [Deployments and logs](/docs/cloud/deployments-and-logs),
+    [Deploys and logs](/docs/cloud/deployments-and-logs),
     [Machine sizes](/docs/cloud/sizes), [Scaling and sleep](/docs/cloud/scaling)
     and [Pricing](/docs/cloud/pricing).
 
@@ -41,7 +41,7 @@ tags:
   - name: Deployments
     description: |
       Shipping code to a service, and the history of doing so. See
-      [How a deploy works](/docs/cloud/web-services#how-a-deploy-works).
+      [How a deploy works](/docs/cloud/deployments-and-logs#what-a-deploy-does).
   - name: Crons
     description: |
       Scheduled work on your services. A cron either sends an HTTP request to
@@ -66,9 +66,11 @@ tags:
       **Every failure here is `400`**, including a secret or field that does not
       exist and a name already taken. Read `error` for the reason.
 
-      To delete an account-wide secret, use
+      To delete one field, use
+      [Delete an account secret field](/docs/api-reference/cloud/account-secrets/deleteAccountSecretField).
+      To delete a whole account-wide secret, use
       [Delete a secret](/docs/api-reference/cloud/secrets/deleteCloudSecret) with
-      no `serviceId`. No route removes a single field.
+      no `serviceId`.
   - name: API keys
     description: |
       The key HumanikOS holds for your Humanik Cloud account. Nobody can view
@@ -248,7 +250,7 @@ components:
             Web services only. A path on your app, starting with `/`, that
             answers `200` to `399` when the app is healthy. Unset, the default,
             counts any answer on `/`, even a `404`. See
-            [Health checks](/docs/cloud/web-services#health-checks).
+            [Health checks](/docs/cloud/web-service-states#health-checks).
         startTimeoutSeconds:
           type: integer
           minimum: 10
@@ -296,7 +298,7 @@ components:
             [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment).
         routeId:
           type: string
-          description: The service's public address is `https://{routeId}.humanikapi.io`.
+          description: The service's public address is `https://{routeId}.humanikcloud.com`.
         message:
           type: string
         timestamp:
@@ -769,6 +771,122 @@ components:
             `null` while running, when the process was stopped by a signal, or
             when it could not be started.
 
+    OnBehalfOf:
+      type: object
+      description: |
+        The person a stop or deploy was asked for in HumanikOS. A label for
+        people to read: nothing uses it to decide access.
+      properties:
+        uid:
+          type: string
+          description: The person, service account or huma.
+        source:
+          type: string
+          enum: [console, nova, office]
+          description: Where it was asked. `nova` means a Nova card the person approved.
+        workspaceId:
+          type: string
+        officeId:
+          type: string
+        name:
+          type: string
+          description: The person's name, added when the record is read.
+
+    JobRun:
+      type: object
+      description: |
+        One run kept by Humanik Cloud: a command run on a web service or
+        worker (`kind: command`), or one fire of an HTTP cron (`kind: http`).
+        Runs are kept for 30 days and then deleted, usually within a day after
+        that.
+      properties:
+        runId:
+          type: string
+          description: The run's ID. Log lines from a command run carry it as `job_run_id`.
+        kind:
+          type: string
+          enum: [command, http]
+        tenantId:
+          type: string
+          description: Your Humanik Cloud account's ID.
+        serviceId:
+          type: string
+          description: |
+            The service the run is for. Look it up with
+            [Get a service](/docs/api-reference/cloud/services/getCloudService).
+        cronId:
+          type: string
+          description: |
+            Set when a cron started the run. Look it up with
+            [Get a cron](/docs/api-reference/cloud/crons/getCloudCron).
+        source:
+          type: string
+          enum: [cron, api, console]
+          description: What created the run.
+        status:
+          type: string
+          enum: [queued, dispatched, running, succeeded, failed, timed_out, lost]
+          description: |
+            `queued` until a machine takes it, `dispatched` while it is being
+            handed over, `running` while it runs, then `succeeded`, `failed` or
+            `timed_out`. `lost` means the machine went away during the run; it
+            is queued again while attempts remain.
+        run:
+          type: string
+          description: Command runs only. The command line, as saved.
+        args:
+          type: array
+          items:
+            type: string
+          description: Command runs only. The arguments added to `run`.
+        timeoutMinutes:
+          type: integer
+          description: Command runs only.
+        attempts:
+          type: integer
+          description: Command runs only. How many times it has been handed to a machine.
+        maxAttempts:
+          type: integer
+          description: Command runs only.
+        idempotencyKey:
+          type: string
+          description: Command runs only, when one was sent.
+        instanceId:
+          type: string
+          description: |
+            Command runs only. The machine that took the run. Use it with
+            [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances)
+            or as `instanceId` on [Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs).
+        exitCode:
+          type: [integer, 'null']
+          description: Command runs only, once finished.
+        request:
+          type: object
+          description: HTTP runs only. The method and path the cron sent. The body and headers are not kept.
+          properties:
+            method:
+              type: string
+            path:
+              type: string
+        httpStatus:
+          type: integer
+          description: HTTP runs only. The status your service answered with. Absent when no answer came.
+        error:
+          type: string
+          description: Why the run failed, when it did.
+        createdAtMs:
+          type: integer
+        startedAtMs:
+          type: integer
+        finishedAtMs:
+          type: integer
+        updatedAtMs:
+          type: integer
+        expireAt:
+          type: [string, 'null']
+          format: date-time
+          description: When the run may be deleted.
+
     ServiceOffice:
       type: object
       properties:
@@ -1239,8 +1357,32 @@ paths:
                 gitRepoUrl: https://github.com/acme/orders-api
                 gitBranch: main
       responses:
-        '200':
-          description: Created and deploying.
+        '201':
+          description: |
+            Created, and the first deploy has started. Follow it with
+            [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  serviceId:
+                    type: string
+                    description: The new service. Use it in every call about the service.
+                  deploymentId:
+                    type: string
+                    description: The first deploy.
+                  routeId:
+                    type: string
+                    description: The service's public address is `https://{routeId}.humanikcloud.com`.
+                  message:
+                    type: string
+                  timestamp:
+                    type: string
+                    format: date-time
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400':
           $ref: '#/components/responses/BadRequest'
@@ -1452,7 +1594,7 @@ paths:
         `lastCheckAt`, `lastOkAt` and `failingSince` (milliseconds), `failures`
         in a row, `lastError` (for example `GET /healthz -> 503`) and
         `restarts` used. See
-        [Health checks](/docs/cloud/web-services#health-checks).
+        [Health checks](/docs/cloud/web-service-states#health-checks).
       responses:
         '200':
           description: Running instances, if any.
@@ -1554,7 +1696,7 @@ paths:
         A stopped service runs again after this call: requests and pushes start
         and deploy it as before. A service held after 3 failed replacements in
         an hour is released by this call, and by a deploy. See
-        [Health checks](/docs/cloud/web-services#health-checks).
+        [Health checks](/docs/cloud/web-service-states#health-checks).
 
         A service that has never been deployed answers `409`: deploy it first.
       requestBody:
@@ -1691,6 +1833,8 @@ paths:
                         properties:
                           at: { type: string, description: When it was stopped. }
                           by: { type: string, description: The user or API key that stopped it. }
+                          onBehalfOf:
+                            $ref: '#/components/schemas/OnBehalfOf'
                       healthHold:
                         type: object
                         properties:
@@ -1751,7 +1895,7 @@ paths:
         call again with the same filters and the `cursor` from the last response.
         Lines from the same instant as the last line of a page can repeat at the
         top of the next one; drop the ones you have. See
-        [Deployments and logs](/docs/cloud/deployments-and-logs#reading-logs).
+        [Deploys and logs](/docs/cloud/deployments-and-logs#reading-logs).
 
         A service that has never run returns `success: true` with no lines and a
         note in `error` that no logs exist yet.
@@ -2044,13 +2188,75 @@ paths:
         Requires `cloud:read`.
 
         Each deployment has a `deploymentId`, a `status` (`pending`,
-        `deploying`, `deployed`, `failed` or `cancelled`), `instanceIds`, `errorMessage`,
-        `createdAt` and `updatedAt`. **It does not record the commit.** To see
-        which commit a machine ran, read the `commit` field on its
-        [log lines](/docs/api-reference/cloud/services/getCloudServiceLogs).
+        `deploying`, `deployed`, `failed` or `cancelled`), `createdAt` and
+        `updatedAt`, and when they apply: `commit` and `branch` (recorded from
+        2026-11-25 on), `trigger` (what started it), `commitMessage` and
+        `pushedBy` (auto deploys), `errorMessage`, and `requestedBy` (who asked,
+        below). For a deploy older than the commit record, read the `commit`
+        field on its [log lines](/docs/api-reference/cloud/services/getCloudServiceLogs).
+
+        **Who asked.** `requestedBy.by` is the user or key that called Humanik
+        Cloud. When the deploy was asked for in HumanikOS (the console's button,
+        or a Nova card someone approved), `requestedBy.onBehalfOf` names that
+        person, with `source` `console` or `nova`. It is a label for people to
+        read, never a permission. See
+        [Who can do what in Humanik Cloud](/docs/cloud/access#what-is-recorded).
       responses:
         '200':
           description: Deployments.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  deployments:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        deploymentId:
+                          type: string
+                        status:
+                          type: string
+                          enum: [pending, deploying, deployed, failed, cancelled]
+                        createdAt:
+                          type: string
+                          format: date-time
+                        updatedAt:
+                          type: string
+                          format: date-time
+                        commit:
+                          type: string
+                          description: The full commit id the deploy ran.
+                        branch:
+                          type: string
+                        trigger:
+                          type: string
+                          enum: [auto, manual, redeploy, settings, sweep]
+                          description: |
+                            `auto` a push, `manual` the Deploy button or a deploy call,
+                            `redeploy` a chosen commit, `settings` Save and redeploy,
+                            `sweep` the 10 minute catch-up check.
+                        commitMessage:
+                          type: string
+                        pushedBy:
+                          type: string
+                          description: The GitHub user who pushed, for an auto deploy.
+                        errorMessage:
+                          type: string
+                        requestedBy:
+                          type: object
+                          properties:
+                            by:
+                              type: string
+                              description: The user or key that called Humanik Cloud.
+                            onBehalfOf:
+                              $ref: '#/components/schemas/OnBehalfOf'
+                  count:
+                    type: integer
         '400': { $ref: '#/components/responses/ServiceIdInvalid' }
         '404': { $ref: '#/components/responses/ServiceNotFound' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -2245,8 +2451,26 @@ paths:
                   type: string
               required: [projectName]
       responses:
-        '200':
-          description: Created.
+        '201':
+          description: Created. The new project's ID is `project.projectId`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  project:
+                    type: object
+                    properties:
+                      projectId:
+                        type: string
+                      projectName:
+                        type: string
+                  timestamp:
+                    type: string
+                    format: date-time
         '401': { $ref: '#/components/responses/Unauthorized' }
         '400':
           description: '`projectName` is missing.'
@@ -2305,6 +2529,111 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '502':
           $ref: '#/components/responses/Unreachable'
+
+  /cloud/projects/owner/delete:
+    delete:
+      tags: [Projects]
+      summary: Delete a project
+      operationId: deleteCloudProject
+      description: |
+        Deletes a project. Requires `cloud:manage` at `console`. The project is
+        named in the body, not in the path.
+
+        **What happens to its services is your choice.** With `deleteServices`
+        left out or `false`, every service in the project is kept and moves to
+        no project (the console lists it under Ungrouped). With
+        `deleteServices: true`, each service is deleted the same way as
+        [Delete a service](/docs/api-reference/cloud/services/deleteCloudService):
+        its machines stop at once, its address stops answering, then its
+        settings and crons are deleted. A default service is never deleted; it
+        is moved out of the project instead.
+
+        **A failure keeps the project.** If one service cannot be stopped, the
+        call answers `502` and the project stays. Services already deleted by
+        that call stay deleted. Call it again to finish.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                projectId:
+                  type: string
+                  description: |
+                    The project to delete. From
+                    [List projects](/docs/api-reference/cloud/projects/listCloudProjects).
+                deleteServices:
+                  type: boolean
+                  default: false
+                  description: |
+                    `true` deletes the project's services too. Any other value
+                    keeps them, outside any project.
+              required: [projectId]
+            example:
+              projectId: prj_4d8a21
+              deleteServices: false
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  message:
+                    type: string
+                  deletedServices:
+                    type: integer
+                    description: How many services were deleted.
+                  unscopedServices:
+                    type: integer
+                    description: How many services were kept and moved out of the project.
+                  timestamp:
+                    type: string
+                    format: date-time
+              example:
+                success: true
+                message: Project deleted successfully
+                deletedServices: 0
+                unscopedServices: 2
+                timestamp: '2026-12-03T15:04:00.000Z'
+        '400':
+          description: '`projectId` is missing.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                noProject:
+                  value:
+                    success: false
+                    error: projectId is required
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: No project with this ID exists in your account.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    success: false
+                    error: Project not found
+        '502':
+          description: |
+            A service's machines could not be stopped, so the project was kept,
+            or Humanik Cloud could not be reached. Read `error`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cloud/crons:
     get:
       tags: [Crons]
@@ -2776,6 +3105,64 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/CronNotFound'
+        '502':
+          $ref: '#/components/responses/Unreachable'
+
+  /cloud/crons/{cronId}/jobs:
+    parameters:
+      - $ref: '#/components/parameters/CronId'
+    get:
+      tags: [Crons]
+      summary: List a cron's runs
+      operationId: listCloudCronJobRuns
+      description: |
+        The runs one cron started, newest first, for HTTP and command crons
+        alike. Requires `cloud:read` at `console`. Runs are kept for 30 days.
+        Reading this never wakes a service.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: How many runs to return, from 1 to 200. Default 50. A value outside that range is brought into it.
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: The runs, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  runs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JobRun'
+              example:
+                success: true
+                runs:
+                  - runId: run_5e1d9c0b7a2f4e63a1c8d2b0
+                    kind: http
+                    serviceId: svc_7f3a9c2e
+                    cronId: Xk3pQ8vLm2RtY7wZ
+                    source: cron
+                    status: succeeded
+                    request: { method: POST, path: /jobs/morning-report }
+                    httpStatus: 200
+                    createdAtMs: 1764745200000
+                    startedAtMs: 1764745200000
+                    finishedAtMs: 1764745201240
+                    updatedAtMs: 1764745201240
+                    expireAt: '2027-01-02T07:00:00.000Z'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404': { $ref: '#/components/responses/CronNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
         '502':
           $ref: '#/components/responses/Unreachable'
 
@@ -3730,7 +4117,9 @@ paths:
         **The list is short and temporary.** Each machine keeps its last 20 runs
         in memory, plus any still running. When the machine stops, its list is
         gone. With more than one machine, the list comes from one of them. For a
-        lasting record use the cron's `lastStatus` and the service's
+        lasting record use
+        [List a service's runs](/docs/api-reference/cloud/services/listCloudServiceJobRuns),
+        kept for 30 days, and the service's
         [logs](/docs/api-reference/cloud/services/getCloudServiceLogs), where each
         output line carries `job_run_id` and `cron_id`.
 
@@ -3794,6 +4183,193 @@ paths:
                   value:
                     success: false
                     error: Failed to reach Humanik Cloud
+
+  /cloud/services/{serviceId}/jobs:
+    parameters:
+      - $ref: '#/components/parameters/ServiceId'
+    get:
+      tags: [Services]
+      summary: List a service's runs
+      operationId: listCloudServiceJobRuns
+      description: |
+        Every run kept for one service, newest first: one-off commands from
+        [Run a command](/docs/api-reference/cloud/services/createCloudServiceJobRun),
+        command crons and HTTP cron fires. Requires `cloud:read` at `console`.
+        Runs are kept for 30 days. Reading this never wakes a service.
+
+        Unlike [List command jobs](/docs/api-reference/cloud/services/listCloudServiceRunnerJobs),
+        which asks a running machine, this list is kept by Humanik Cloud and is
+        still there after the machine stops.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: How many runs to return, from 1 to 200. Default 50. A value outside that range is brought into it.
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: The runs, newest first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  runs:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JobRun'
+              example:
+                success: true
+                runs:
+                  - runId: run_8c41f2a9d0e7b35c6a1e4f20
+                    kind: command
+                    serviceId: svc_7f3a9c2e
+                    source: api
+                    status: succeeded
+                    run: node scripts/reindex.js
+                    timeoutMinutes: 60
+                    attempts: 1
+                    maxAttempts: 1
+                    instanceId: inst_4c9d2e
+                    exitCode: 0
+                    createdAtMs: 1764745200000
+                    startedAtMs: 1764745206000
+                    finishedAtMs: 1764745262000
+                    updatedAtMs: 1764745262000
+                    expireAt: '2027-01-02T07:00:00.000Z'
+        '400': { $ref: '#/components/responses/ServiceIdInvalid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404': { $ref: '#/components/responses/ServiceNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          $ref: '#/components/responses/Unreachable'
+
+    post:
+      tags: [Services]
+      summary: Run a command
+      operationId: createCloudServiceJobRun
+      description: |
+        Runs one shell command on a web service or worker, once, now. Requires
+        `cloud:manage` at `console`. The command runs in the service's folder
+        with the service's environment, the same way a
+        [command cron](/docs/cloud/scheduled-requests#two-kinds) does, and its
+        output goes to the service's logs with `phase` set to `job`.
+
+        The call answers as soon as the run is queued. Follow it with
+        [List a service's runs](/docs/api-reference/cloud/services/listCloudServiceJobRuns).
+        A queued run is handed to a machine the way a request is, so it starts
+        a machine if none is running.
+
+        **Send an `idempotencyKey` to make a retry safe.** A second call with
+        the same key for the same service returns the first run with `200`
+        instead of starting another.
+
+        The service must be a web service or a worker, with network access
+        `http`. Any other type, or `networkAccess: none`, is refused with `400`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                run:
+                  type: string
+                  maxLength: 4000
+                  description: The command line, run with `sh -c`.
+                args:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: string
+                    maxLength: 1000
+                  description: Arguments added to the end of `run`, each one quoted for the shell.
+                timeoutMinutes:
+                  type: integer
+                  minimum: 1
+                  maximum: 720
+                  default: 60
+                  description: The run is stopped and marked `timed_out` after this long.
+                idempotencyKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  description: Your own key for this run. See above.
+                maxAttempts:
+                  type: integer
+                  minimum: 1
+                  maximum: 3
+                  default: 1
+                  description: How many times the run is handed to a machine if the machine goes away during it.
+              required: [run]
+            example:
+              run: node scripts/reindex.js
+              args: ['--since', '2026-12-01']
+              timeoutMinutes: 30
+              idempotencyKey: reindex-2026-12-03
+      responses:
+        '201':
+          description: Queued.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  created:
+                    type: boolean
+                    const: true
+                  run:
+                    $ref: '#/components/schemas/JobRun'
+        '200':
+          description: 'A run with this `idempotencyKey` already existed. It is returned, with `created: false`, and nothing new runs.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  created:
+                    type: boolean
+                    const: false
+                  run:
+                    $ref: '#/components/schemas/JobRun'
+        '400':
+          description: |
+            A field is not valid (the `error` says which and why), or the
+            service is not a web service or worker, or has network access
+            `none`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                noRun:
+                  value:
+                    success: false
+                    error: run must be a non-empty string
+                timeout:
+                  value:
+                    success: false
+                    error: timeoutMinutes must be a whole number from 1 to 720
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404': { $ref: '#/components/responses/ServiceNotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '502':
+          $ref: '#/components/responses/Unreachable'
   /cloud/api-keys:
     get:
       tags: [API keys]
@@ -4238,6 +4814,40 @@ paths:
                       timestamp:
                         type: string
                         format: date-time
+        '400': { $ref: '#/components/responses/AccountSecretFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/AccountSecretsForbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [Account secrets]
+      summary: Delete an account secret field
+      operationId: deleteAccountSecretField
+      description: |
+        Deletes one field of an account-wide secret. The secret's other fields
+        stay. Requires `secrets:write` at `console`.
+
+        Offices are not told to restart: an office whose integrations point at
+        this field keeps the value until the office restarts. Check
+        [List what uses an account secret](/docs/api-reference/cloud/account-secrets/listAccountSecretConsumers)
+        first. A copy of the secret on a web service is not changed.
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+              example:
+                success: true
+                data:
+                  success: true
         '400': { $ref: '#/components/responses/AccountSecretFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/AccountSecretsForbidden' }

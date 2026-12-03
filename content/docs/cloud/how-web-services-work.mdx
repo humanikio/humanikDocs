@@ -1,0 +1,137 @@
+---
+title: How a web service works
+description: The whole journey of a web service on Humanik Cloud, from a push to GitHub to an answered request, and what happens when it sleeps.
+---
+
+A web service turns a branch of a GitHub repository into an app with a public
+address. This page follows one app, called quotebot here, from a push to an
+answered request: the parts involved, what a deploy does, what a request does,
+and what sleep means. Every step has its own page with the details, linked from
+the step.
+
+<ExplainerVideo caption="Humanik Cloud and web services, explained in 2 minutes 33 seconds. Everything in it is on these pages." />
+
+<WebServiceJourney />
+
+## The parts
+
+| Part | What it is | Lives for |
+| --- | --- | --- |
+| **Repository and branch** | Your code on GitHub, read with your account's GitHub connection | As long as you keep it |
+| **Project** | A named group of services, for your own order | Until you delete it |
+| **Service** | The settings: repository, branch, commands, size, scaling, health check, variables | Until you delete it |
+| **Deploy** | One record of a commit being shipped, with its status and who asked | Kept in the service's history |
+| **Machine** | One running copy of your app, built from the deployed commit | From its start to its stop |
+| **Address** | `https://{routeId}.humanikcloud.com`, made on the first deploy | Until the service is deleted |
+
+The service is the thing you manage. Machines come and go under it: a deploy
+replaces them, an idle timeout stops them, a request starts one. Nothing on a
+machine survives it, so anything your app must keep goes in a database or
+another store outside the machine.
+
+## From a push to a running app
+
+**1. You push, or press Manual deploy.** With auto deploy on (the default for a
+new web service), a push to the service's branch starts a deploy within about 20
+seconds. A push can also be skipped, for example when its commit message holds
+`[skip deploy]`. See [Deploys and logs](/docs/cloud/deployments-and-logs#auto-deploy).
+
+**2. The deploy fixes the commit.** The deploy looks up the commit once and saves
+it on the service. Every machine started after that, including one started hours
+later by a request, checks out that same commit.
+
+**3. The old machines stop, then a new one starts.** A deploy is not run beside
+the old version. The running machines get 25 seconds to finish, then stop, and a
+new machine starts. The service does not answer in between. See
+[What a deploy does](/docs/cloud/deployments-and-logs#what-a-deploy-does).
+
+**4. The machine builds your app.** It clones the commit, runs your install and
+build commands, then your start command. Your app runs as its own user, with only
+the variables you set and the ones the platform adds. See
+[How a web service is built and isolated](/docs/cloud/builds-and-isolation).
+
+**5. The health check passes.** Humanik Cloud calls your app on `PORT` until it
+answers. Once every new machine has passed for 5 seconds in a row, the deploy is
+**Deployed**. If that does not happen within 20 minutes, it is **Failed**, with
+the reason. See [Health checks](/docs/cloud/web-service-states#health-checks).
+
+## A request
+
+A request to the address reaches Humanik Cloud, which finds the service from the
+address, picks a machine and passes the request to your app as it was sent. Your
+app's answer goes back as your app sent it.
+
+| What is running | What the request does |
+| --- | --- |
+| One or more healthy machines | Goes to the least busy one |
+| A machine still starting | Waits for it, up to 240 seconds |
+| No machine | Starts one and waits, up to 240 seconds, then gets `503` |
+| Every machine at its limit | Starts another, up to **Most machines** |
+| The service is stopped | Gets `503` at once. No machine starts |
+
+The full path, the limits and what your app must do are on
+[Requests and the address](/docs/cloud/requests-and-the-address).
+
+## Sleep, and always on
+
+A new web service is **always on**: its idle timeout is `0`, so its machine keeps
+running and every request is answered without waiting. You pay for every hour it
+runs.
+
+Give it an idle timeout (5, 10, 20 or 60 minutes) and it sleeps after that long
+without a request. Asleep, it has no machine and costs nothing; its address and
+settings stay. The next request wakes it and waits for the whole start: the
+clone, the install, the build and your app starting. That is about a minute for a
+small app. See [Scaling and sleep](/docs/cloud/scaling).
+
+Asleep and stopped are different. An asleep service wakes on the next request. A
+stopped service does not wake for anything until someone presses **Start** or
+deploys it. See [States and lifecycle](/docs/cloud/web-service-states).
+
+## Why it is built this way
+
+**Every machine builds from the commit, so every machine is the same.** A machine
+started by a request a week after the deploy runs the same commit and the same
+commands as the first one. The cost is time: a start always includes the install
+and the build. That is why a new service is always on.
+
+**A deploy stops the old machines first.** Running the old and new versions side
+by side would mean two copies writing to your database at once, and paying for
+both. Stopping first keeps one version running at a time. The cost is a gap while
+the new machine starts, so deploy when a minute without answers is acceptable.
+
+**Settings and variables are read when a machine starts.** A running machine is
+never changed under your app. A saved change waits for the next machine, and the
+console shows a **Waiting for a redeploy** banner until one starts.
+
+## Workers and crons beside it
+
+A web service often has two neighbours:
+
+- **A worker** (the **Background Worker** service type) runs the same way from
+  the same kind of repository, but takes no requests. It runs jobs, such as a
+  queue consumer or a long import. See
+  [Use cases](/docs/cloud/web-service-use-cases#a-worker-beside-it).
+- **A cron** sends a request to your service, or runs a command on it, on a
+  schedule. A cron wakes a sleeping service. See
+  [Scheduled requests](/docs/cloud/scheduled-requests).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Deploy your first web service"
+    href="/docs/cloud/deploy-first-web-service"
+    description="The console, screen by screen, to a live address."
+  />
+  <Card
+    title="Deploy with the API"
+    href="/docs/cloud/deploy-with-the-api"
+    description="The same journey with curl."
+  />
+  <Card
+    title="States and lifecycle"
+    href="/docs/cloud/web-service-states"
+    description="Every state a service can be in, and what moves it."
+  />
+</Cards>
