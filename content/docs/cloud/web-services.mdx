@@ -472,9 +472,9 @@ nothing happens. Use it to warm a service before people reach it. See
 
 **Stop**, on the service's Instances page in the console, stops the running
 machine now and ends its billing. The service keeps its settings, address and
-crons. The next request to its address, or the next deploy, starts it again,
-with the same start time as waking from sleep. A service with an idle timeout of
-`0` stays stopped until then.
+crons. It stays stopped until someone presses **Start** or deploys it: requests
+to its address get an error, and pushes do not deploy it. Starting it again takes
+the same time as waking from sleep.
 
 Deleting a service stops its machine at once, removes its public address so it
 stops answering, and then deletes the service with its settings and crons. If
@@ -500,7 +500,7 @@ grant for one project or one service. See
 | Follow a deploy | [List deployments](/docs/api-reference/cloud/deployments/listCloudDeployments), [Get a deployment](/docs/api-reference/cloud/deployments/getCloudDeployment) |
 | See what is running | [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances) |
 | Start it now, without waiting for a request | [Start a service](/docs/api-reference/cloud/services/startCloudService). It still stops at its idle timeout |
-| Stop it now and keep it | [Stop a service](/docs/api-reference/cloud/services/stopCloudService). The next request or deploy starts it again |
+| Stop it now and keep it | [Stop a service](/docs/api-reference/cloud/services/stopCloudService). It stays stopped until someone starts or deploys it |
 | Delete it | [Delete a service](/docs/api-reference/cloud/services/deleteCloudService). Its machine stops at once and its address stops answering |
 | Read its logs | [Get service logs](/docs/api-reference/cloud/services/getCloudServiceLogs) |
 | Set its variables | [Environment variables and secrets](/docs/cloud/environment-and-secrets#managing-variables-with-the-api) |

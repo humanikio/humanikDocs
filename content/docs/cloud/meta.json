@@ -14,6 +14,7 @@
     "environment-and-secrets",
     "scheduled-requests",
     "deployments-and-logs",
+    "agents",
     "---How it behaves---",
     "sizes",
     "scaling",

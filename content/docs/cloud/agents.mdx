@@ -1,0 +1,137 @@
+---
+title: Agents and Humanik Cloud
+description: What Nova can read and change on your Humanik Cloud services, which changes wait for your approval, how it sets environment variables without seeing your secrets, and how to give a huma access.
+---
+
+Nova can look after your Humanik Cloud services for you: list them, tell you why a
+deploy failed, read the logs, change a setting, set environment variables, and
+deploy, start or stop a service. This page covers what Nova can read, what it can
+change, which changes wait for your approval, how it handles secret values, and
+how access is given to a huma. Offices are not covered here: Nova manages them
+with its office tools.
+
+Nova acts as you, so it can only do what your role allows. See
+[When Nova acts for you](/docs/access-control/acting-for-you).
+
+## What Nova can read
+
+Reading needs `cloud:read`, which [Console Viewer](/docs/access-control/roles),
+Console Admin, Cloud Reader and Cloud Operator include.
+
+| Ask about | What Nova reads |
+| --- | --- |
+| Your services | Each web service, worker and cron job, with its type and project |
+| One service | Its settings, its state (for example running, asleep, stopped), its machines and its auto deploy status |
+| Deploys | Each deploy, newest first: status, commit, what started it, when |
+| Logs | The same lines as the console **Logs** tab, filtered by level, stream, phase, deploy, machine, time or a search word |
+| Environment variables | The **names** in each group. Nova cannot read a value |
+
+The states are the ones the console shows. A **stopped** service stays stopped
+until someone starts or deploys it. An **asleep** service is normal: the next
+request starts a machine. See [Machine lifecycle](/docs/cloud/lifecycle).
+
+## What Nova can change
+
+Changing needs `cloud:manage`, which Console Admin and Cloud Operator include.
+
+| Change | Waits for your approval |
+| --- | --- |
+| Deploy a service (the branch's newest commit, or a commit you name to roll back) | Yes |
+| Stop a service | Yes |
+| Change settings (branch, commands, idle timeout, scaling and so on) | Yes |
+| Set or remove environment variables | Yes |
+| Delete a whole group of environment variables | Yes |
+| Run a one-off job on a worker | Yes |
+| Start a service that has no machine running | No |
+| Cancel a deploy that is still building | No |
+
+**An approval is a card, not a message.** When Nova calls one of the actions
+marked Yes, nothing happens yet. You get a card that says exactly what will
+change, for example "Stop roomquotedapi (webservice)", and the action runs only
+when you approve it. It is checked against your permissions again at that moment.
+See [What Nova asks you to approve](/docs/nova/approvals).
+
+**Settings and environment variables reach the app on the next deploy.** A
+machine reads its settings and environment when it starts, so a change does not
+touch the running app. Nova tells you this and offers a deploy. Make several
+changes first, then deploy once.
+
+Removing the last variable in a group leaves the group, empty, the same as in the
+console. An empty group sets nothing. Nova deletes the group itself only when you
+ask, with its own card.
+
+Nova cannot create or delete services or projects, change crons, or manage API
+keys. Do those in the console.
+
+## Environment variables and secrets
+
+Nova sets environment variables in one of two ways, and it picks by what the value
+is.
+
+| The value is | Nova | Who sees the value |
+| --- | --- | --- |
+| Something Nova can write, such as `NODE_ENV=production`, a log level or a public URL | Writes it, after you approve the card that lists each name and value | You and Nova |
+| A secret, such as an API key, a token or a database password | Shows you a secure form in the chat, and you type the value | Only you |
+
+**A secret never passes through Nova.** The form saves the value from your
+browser straight to the service's encrypted store. Nova learns only that the
+fields were saved. Do not paste a secret into the chat; if Nova needs one, it
+asks with the form.
+
+Web services keep **Production** and **Sandbox** variables apart, the same as the
+console's **Environment** tab. Nova uses Production unless you ask for Sandbox. See
+[Environment variables and secrets](/docs/cloud/environment-and-secrets).
+
+## Logs
+
+Nova reads the same lines you see in the console, with nothing removed. A log
+line is whatever your app printed, so if your app prints a secret, Nova can see
+it. Nova is instructed not to repeat secrets it finds in logs, but the safe fix is
+in your app: do not log secret values.
+
+## Giving a huma access
+
+A huma has no access to Humanik Cloud until an admin gives it one. Two roles exist
+for this, both assigned at the console:
+
+| Role | `roleId` | Lets the huma |
+| --- | --- | --- |
+| Cloud Reader | `cloud-reader` | Read services, deploys, logs and the names of environment variables |
+| Cloud Operator | `cloud-operator` | Everything Cloud Reader does, plus deploy, start, stop, and change settings and environment variables |
+
+Give each huma only what its work needs, and only to the humas you choose. The
+roles that humas get by default do not include Humanik Cloud. See
+[Roles](/docs/access-control/roles) and [Assignments](/docs/access-control/assignments).
+
+## What is not guaranteed
+
+- **Stops and deploys show who asked.** The service and its deploy history say who
+  stopped or deployed it, for example "by Ana via Nova" for a card Ana approved.
+  Settings changes and starts are not recorded this way.
+- **Approval is per action.** Approving one deploy does not approve the next one.
+- **Logs are not filtered.** Anything your app printed is readable by whoever can
+  read logs, people and agents alike.
+- **Cloud Operator can read values through the API.** Nova's tools list
+  environment variable names only, but the role holds `cloud:manage`, and that
+  permission reads values on the API. Give Cloud Reader to a huma that only needs
+  to look.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="What Nova asks you to approve"
+    href="/docs/nova/approvals"
+    description="How approval cards work in the app, by text and from scheduled tasks."
+  />
+  <Card
+    title="Environment variables and secrets"
+    href="/docs/cloud/environment-and-secrets"
+    description="Groups, Production and Sandbox, and when a change applies."
+  />
+  <Card
+    title="Roles"
+    href="/docs/access-control/roles"
+    description="Every built-in role, including Cloud Reader and Cloud Operator."
+  />
+</Cards>

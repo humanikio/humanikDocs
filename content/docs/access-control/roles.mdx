@@ -51,6 +51,12 @@ Narrower roles for a specific job, meant to be assigned at a narrow boundary.
 | Workflow Operator | `workflow-operator` | Running workflows |
 | Data Source Manager | `datasource-manager` | Managing data sources and ingestion |
 | Integration Publisher | `integration-publisher` | Publishing plugins for others to use |
+| Cloud Reader | `cloud-reader` | Reading Humanik Cloud: services, settings, deploys, logs and the names of env vars. Assign at `console` |
+| Cloud Operator | `cloud-operator` | Running Humanik Cloud: everything Cloud Reader has, plus deploying, starting, stopping, and changing settings and env vars. Assign at `console` |
+
+Cloud Reader and Cloud Operator are for giving a huma access to Humanik Cloud. A huma has none
+until an admin gives it one of these roles, so you choose which humas can see or change your
+services. See [Agents and Humanik Cloud](/docs/cloud/agents).
 
 A role that lets someone use Nova does not widen what Nova may do for them. Nova
 can do only what the role's other permissions allow. For example,

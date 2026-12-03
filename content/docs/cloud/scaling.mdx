@@ -120,7 +120,7 @@ ready. See [Pricing](/docs/cloud/pricing#which-time-is-billed).
 | Service | How |
 | --- | --- |
 | Office | [Shut down an office](/docs/api-reference/offices/machine/shutdownOfficeMachine). Work in progress is ended, not finished. A keep-awake office starts again on a new machine, so set a non-zero idle timeout first |
-| Web service | [Stop a service](/docs/api-reference/cloud/services/stopCloudService), or **Stop** on the service's Instances page in the console. Its machines stop at once. The next request or deploy starts it again |
+| Web service | [Stop a service](/docs/api-reference/cloud/services/stopCloudService), or **Stop** on the service's Instances page in the console. Its machines stop at once, and it stays stopped until someone starts or deploys it: requests get an error and pushes do not deploy it |
 
 To see whether a service has a machine running, use
 [List service instances](/docs/api-reference/cloud/services/listCloudServiceInstances).
