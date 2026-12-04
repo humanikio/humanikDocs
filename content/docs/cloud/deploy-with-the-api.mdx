@@ -15,6 +15,35 @@ once (the key comes from step 1):
 
 <ApiSetup />
 
+## The deploy in three calls
+
+Once you have a key, a project and a connected GitHub account, a deploy is three
+calls. The steps below explain each one, and what to check before and after.
+
+```bash
+# 1. Create the service (step 4). Keep service.serviceId from the answer.
+curl -X POST "$HOS_API/cloud/services" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "serviceName": "quotebot-api", "serviceType": "webservice", "projectId": "prj_4d8a21",
+        "userConfig": { "gitRepoUrl": "https://github.com/acme/quotebot.git", "gitBranch": "main", "autoDeploy": "commit" } }'
+
+# 2. Save every variable in one call (step 5).
+curl -X PUT "$HOS_API/cloud/secrets/protected/app/fields" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "serviceId": "svc_7f3a9c2e", "environment": "prod",
+        "fields": { "DATABASE_URL": "postgres://quotebot:k9Xq2m@db.example.com:5432/quotebot" } }'
+
+# 3. Deploy (step 6).
+curl -X POST "$HOS_API/cloud/services/svc_7f3a9c2e/deploy" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+To change variables on a service that is already running, save them the same
+way, then [redeploy](/docs/api-reference/cloud/deployments/redeployCloudService)
+instead of deploy.
+
 ## Before you start
 
 **GitHub must be connected in the console.** A web service is cloned with your
@@ -162,29 +191,50 @@ variables to add, [Create and deploy](/docs/api-reference/cloud/services/createA
 <Step>
 ### 5. Add environment variables
 
-A variable lives in a group. Make the group in the **Production** group of this
-service with [Create a secret](/docs/api-reference/cloud/secrets/createCloudSecret)
-(`createCloudSecret`), then add each variable with
-[Add a secret field](/docs/api-reference/cloud/secrets/addCloudSecretField)
-(`addCloudSecretField`):
+[Save several secret fields](/docs/api-reference/cloud/secrets/setCloudSecretFields)
+(`setCloudSecretFields`) saves every variable in one call, into a group of this
+service's **Production** values. Here the group is called `app`; it is created
+if it does not exist yet. Every variable is saved, or none is:
 
 #### Request
 
 ```bash
-curl -X POST "$HOS_API/cloud/secrets/protected" \
+curl -X PUT "$HOS_API/cloud/secrets/protected/app/fields" \
   -H "Authorization: Bearer $HOS_KEY" \
   -H "Content-Type: application/json" \
-  -d '{ "secretName": "app", "serviceId": "svc_7f3a9c2e", "environment": "prod" }'
+  -d '{
+    "serviceId": "svc_7f3a9c2e",
+    "environment": "prod",
+    "fields": {
+      "DATABASE_URL": "postgres://quotebot:k9Xq2m@db.example.com:5432/quotebot",
+      "QUOTE_API_KEY": "qk_3Fh82Lw0"
+    }
+  }'
 ```
 
-#### Request
+#### Response `200 OK`
 
-```bash
-curl -X POST "$HOS_API/cloud/secrets/protected/app/fields" \
-  -H "Authorization: Bearer $HOS_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{ "fieldName": "DATABASE_URL", "fieldValue": "postgres://quotebot:k9Xq2m@db.example.com:5432/quotebot", "serviceId": "svc_7f3a9c2e", "environment": "prod" }'
+```json
+{
+  "success": true,
+  "data": {
+    "secretName": "app",
+    "serviceId": "svc_7f3a9c2e",
+    "environment": "prod",
+    "secretCreated": true,
+    "created": ["DATABASE_URL", "QUOTE_API_KEY"],
+    "updated": [],
+    "skipped": [],
+    "redeployNeeded": true,
+    "timestamp": "2026-12-03T15:02:00.000Z"
+  },
+  "status": 200
+}
 ```
+
+A variable with an empty value is not stored: it is listed in `skipped`. Up to
+200 variables fit in one call. The service has no machines yet, so the deploy in
+the next step reads these values; there is nothing to redeploy.
 
 **Send the same `serviceId` and `environment` on every call for this group.**
 Without `environment`, the call works on a different group, the one created

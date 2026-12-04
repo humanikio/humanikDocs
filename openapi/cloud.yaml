@@ -192,7 +192,7 @@ components:
           type: number
           description: |
             Web services only. vCPU per machine. Must form an allowed pair with
-            `memoryMb`. Default 1.
+            `memoryMb`. Default 0.5.
           enum: [0.25, 0.5, 1, 2, 4]
         memoryMb:
           type: integer
@@ -1398,10 +1398,91 @@ paths:
       tags: [Services]
       summary: Get a service
       operationId: getCloudService
-      description: Requires `cloud:read` at `console`.
+      description: |
+        Requires `cloud:read` at `console`.
+
+        For a web service, `service.size` says what one machine runs at: the
+        `cpus` and `memoryMb` saved on the service, or the default when none
+        are saved (`source` tells which). Offices and cloud browsers are sized
+        by `instanceType` instead and have no `size`. See
+        [Machine sizes](/docs/cloud/sizes).
+      parameters:
+        - name: includeTypeConfig
+          in: query
+          required: false
+          description: |
+            `true` also returns the service's saved settings as `userConfig`,
+            and its type's options as `serviceTypeConfig`.
+          schema:
+            type: boolean
       responses:
         '200':
           description: The service.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  service:
+                    type: object
+                    properties:
+                      serviceId:
+                        type: string
+                      serviceName:
+                        type: string
+                      serviceType:
+                        type: string
+                        description: '`webservice`, `cloudClaw` (an office), `humaBrowser` (a cloud browser), and others.'
+                      projectId:
+                        type: string
+                      isDeployed:
+                        type: boolean
+                      activeDeploymentId:
+                        type: string
+                      publicRouteIds:
+                        type: array
+                        items:
+                          type: string
+                      size:
+                        type: object
+                        description: |
+                          What one machine of this service runs at. Present for a
+                          web service and the other types sized by `cpus` and
+                          `memoryMb`; absent for offices and cloud browsers.
+                        properties:
+                          cpus:
+                            type: number
+                            description: vCPU per machine.
+                          memoryMb:
+                            type: integer
+                            description: Memory per machine in MB.
+                          source:
+                            type: string
+                            enum: [set, default]
+                            description: |
+                              `set` when `cpus` or `memoryMb` is saved on the
+                              service, `default` when the type's default applies.
+                  userConfig:
+                    $ref: '#/components/schemas/UserConfig'
+                  timestamp:
+                    type: string
+                    format: date-time
+              example:
+                success: true
+                service:
+                  serviceId: svc_7f3a9c2e
+                  serviceName: quotebot-api
+                  serviceType: webservice
+                  projectId: prj_4d8a21
+                  isDeployed: true
+                  size:
+                    cpus: 0.5
+                    memoryMb: 2048
+                    source: default
+                timestamp: '2026-12-04T15:00:00.000Z'
         '400': { $ref: '#/components/responses/ServiceIdInvalid' }
         '404': { $ref: '#/components/responses/ServiceNotFound' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -3367,6 +3448,10 @@ paths:
         Names and field names only. Values are read one field at a time with
         [Read a secret field](/docs/api-reference/cloud/secrets/getCloudSecretField).
 
+        This is also how to read one group's field names: each entry in
+        `secrets` carries `fieldNames`. To read a single group by name, use
+        [Get a secret](/docs/api-reference/cloud/secrets/getCloudSecret).
+
         **Each group is separate.** Without `environment` you get only the
         original group; secrets saved under `dev` or `prod` do not appear, and
         the reverse. Times are returned as `{ _seconds, _nanoseconds }` objects,
@@ -3611,6 +3696,82 @@ paths:
   /cloud/secrets/protected/{secretName}:
     parameters:
       - $ref: '#/components/parameters/SecretName'
+    get:
+      tags: [Secrets]
+      summary: Get a secret
+      operationId: getCloudSecret
+      description: |
+        One secret's field names, without values. Requires `cloud:read` at
+        `console`. Send the same `serviceId` and `environment` the secret was
+        created with; they choose which group is read.
+
+        A secret that does not exist in the chosen group fails with `404`. To
+        see every secret in a group at once, use
+        [List secrets](/docs/api-reference/cloud/secrets/listCloudSecrets).
+        Values are read one field at a time with
+        [Read a secret field](/docs/api-reference/cloud/secrets/getCloudSecretField).
+      parameters:
+        - $ref: '#/components/parameters/SecretServiceIdQuery'
+        - $ref: '#/components/parameters/SecretEnvironmentQuery'
+      responses:
+        '200':
+          description: The secret and its field names.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    properties:
+                      secretName:
+                        type: string
+                      serviceId:
+                        type: [string, 'null']
+                        description: The service the secret belongs to, or `null` for an account-wide secret.
+                      environment:
+                        type: [string, 'null']
+                        description: '`dev` or `prod`, or `null` for the original group.'
+                      fieldNames:
+                        type: array
+                        items:
+                          type: string
+                        description: The names of its fields. Values are not included.
+                      createdAt:
+                        $ref: '#/components/schemas/SecretTimestamp'
+                      updatedAt:
+                        $ref: '#/components/schemas/SecretTimestamp'
+                  status:
+                    type: integer
+              example:
+                success: true
+                data:
+                  secretName: app
+                  serviceId: svc_7f3a9c2e
+                  environment: prod
+                  fieldNames: [DATABASE_URL, STRIPE_SECRET_KEY]
+                  createdAt: { _seconds: 1764860400, _nanoseconds: 0 }
+                  updatedAt: { _seconds: 1764864000, _nanoseconds: 0 }
+                status: 200
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/SecretInvalid'
+        '404':
+          description: No secret with this name in the chosen group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/SecretServerError'
+        '502':
+          $ref: '#/components/responses/Unreachable'
+
     delete:
       tags: [Secrets]
       summary: Delete a secret
@@ -3742,8 +3903,11 @@ paths:
         exists fails with `409`; change it with
         [Update a secret field](/docs/api-reference/cloud/secrets/updateCloudSecretField).
 
-        An empty `fieldValue` is refused. Machines read secrets when they start,
-        so [redeploy](/docs/api-reference/cloud/deployments/redeployCloudService)
+        An empty `fieldValue` is refused with `400`. To save several variables,
+        use [Save several secret fields](/docs/api-reference/cloud/secrets/setCloudSecretFields),
+        one call that creates the secret if needed and writes every field or
+        none. Machines read secrets when they start, so
+        [redeploy](/docs/api-reference/cloud/deployments/redeployCloudService)
         a running service to pick up the change.
       requestBody:
         required: true
@@ -3828,6 +3992,178 @@ paths:
         '502':
           $ref: '#/components/responses/Unreachable'
 
+    put:
+      tags: [Secrets]
+      summary: Save several secret fields
+      operationId: setCloudSecretFields
+      description: |
+        Saves up to 200 fields of one secret in one call. Requires
+        `cloud:manage` at `console`. This is the call for loading a `.env` file
+        or setting a service's variables before its first deploy.
+
+        **All or nothing.** Every field is written, or none is. A field that
+        exists is replaced; one that does not is created. With
+        `createIfMissing` left at `true`, the secret is created too if it does
+        not exist yet, so no separate
+        [Create a secret](/docs/api-reference/cloud/secrets/createCloudSecret)
+        call is needed.
+
+        **Names are checked first.** Every name must start with a letter or
+        `_` and hold only letters, digits and `_`, and must not be a name
+        Humanik Cloud sets itself. One bad name fails the whole request with
+        `400`, the `error` names every bad name, and nothing is written.
+
+        **Empty values are not stored.** A field whose value is an empty string
+        is left out and listed in `skipped`; the rest are saved. A request with
+        no value left to store fails with `400`, and so does one with more than
+        200 fields.
+
+        Send the same `serviceId` and `environment` you use for the secret's
+        other calls; they choose which group is written. The response lists
+        names only, never values. Machines read secrets when they start, so
+        [redeploy](/docs/api-reference/cloud/deployments/redeployCloudService)
+        a running service to pick up the change; `redeployNeeded` is `true`
+        when a service's values were written.
+      parameters:
+        - $ref: '#/components/parameters/SecretEnvironmentQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fields:
+                  type: object
+                  description: |
+                    Field name to value, 1 to 200 entries. Each name becomes one
+                    environment variable on the service.
+                  additionalProperties:
+                    type: string
+                  minProperties: 1
+                  maxProperties: 200
+                serviceId:
+                  type: string
+                  description: |
+                    The service the secret belongs to. Omit it for an
+                    account-wide secret. From
+                    [List services](/docs/api-reference/cloud/services/listCloudServices).
+                environment:
+                  type: string
+                  enum: [dev, prod]
+                  description: |
+                    Write to this environment's group. Omit it for the original
+                    group. Also accepted as the `environment` query parameter.
+                    Any other value is ignored without an error.
+                createIfMissing:
+                  type: boolean
+                  default: true
+                  description: |
+                    Create the secret if it does not exist in the chosen group.
+                    With `false`, a missing secret fails with `404`.
+              required: [fields]
+            example:
+              serviceId: svc_7f3a9c2e
+              environment: prod
+              fields:
+                DATABASE_URL: postgres://quotebot:k9Xq2m@db.example.com:5432/quotebot
+                STRIPE_SECRET_KEY: sk_live_51Hx...redacted
+                SENTRY_DSN: ''
+      responses:
+        '200':
+          description: Saved. Names only, never values.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    properties:
+                      secretName:
+                        type: string
+                      serviceId:
+                        type: [string, 'null']
+                        description: The service, or `null` for an account-wide secret.
+                      environment:
+                        type: [string, 'null']
+                        description: '`dev` or `prod`, or `null` for the original group.'
+                      secretCreated:
+                        type: boolean
+                        description: '`true` when this call created the secret.'
+                      created:
+                        type: array
+                        items:
+                          type: string
+                        description: Fields that did not exist and were created.
+                      updated:
+                        type: array
+                        items:
+                          type: string
+                        description: Fields that existed and were replaced.
+                      skipped:
+                        type: array
+                        description: Fields that were not stored, with the reason.
+                        items:
+                          type: object
+                          properties:
+                            fieldName:
+                              type: string
+                            reason:
+                              type: string
+                              examples: [empty value]
+                      redeployNeeded:
+                        type: boolean
+                        description: |
+                          `true` when `serviceId` was sent and at least one field
+                          was written. Redeploy the service to apply the values.
+                      timestamp:
+                        type: string
+                        format: date-time
+                  status:
+                    type: integer
+              example:
+                success: true
+                data:
+                  secretName: app
+                  serviceId: svc_7f3a9c2e
+                  environment: prod
+                  secretCreated: true
+                  created: [DATABASE_URL, STRIPE_SECRET_KEY]
+                  updated: []
+                  skipped:
+                    - fieldName: SENTRY_DSN
+                      reason: empty value
+                  redeployNeeded: true
+                  timestamp: '2026-12-04T15:02:11.482Z'
+                status: 200
+        '400':
+          description: |
+            A name is not allowed, `fields` is empty or holds more than 200
+            entries, or no field has a value to store. Nothing is written.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          description: |
+            The `serviceId` is not in your account, or `createIfMissing` is
+            `false` and the secret does not exist in the chosen group.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          $ref: '#/components/responses/SecretServerError'
+        '502':
+          $ref: '#/components/responses/Unreachable'
+
   /cloud/secrets/protected/{secretName}/fields/{fieldName}:
     parameters:
       - $ref: '#/components/parameters/SecretName'
@@ -3841,8 +4177,10 @@ paths:
         the same `serviceId` and `environment` the secret was created with.
 
         The field must already exist, or the call fails with `404`. An empty
-        `fieldValue` is refused. Running machines keep the old value until they
-        restart; [redeploy](/docs/api-reference/cloud/deployments/redeployCloudService)
+        `fieldValue` is refused with `400`. To change several variables at once,
+        use [Save several secret fields](/docs/api-reference/cloud/secrets/setCloudSecretFields).
+        Running machines keep the old value until they restart;
+        [redeploy](/docs/api-reference/cloud/deployments/redeployCloudService)
         to apply it now.
       requestBody:
         required: true

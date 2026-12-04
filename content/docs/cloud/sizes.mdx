@@ -51,6 +51,11 @@ pick:
 A pairing outside this table is refused when you save it, with an error that
 names both fields and lists the memory values allowed for that vCPU.
 
+**To see the size a web service runs at,** read it with
+[Get a service](/docs/api-reference/cloud/services/getCloudService). Its
+`service.size` holds `cpus`, `memoryMb` and `source`: `set` when a size is saved
+on the service, `default` when the default above applies.
+
 A web service is priced by its vCPU and memory. See
 [Pricing](/docs/cloud/pricing#web-services).
 

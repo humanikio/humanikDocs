@@ -265,6 +265,10 @@ and logs are kept after a machine stops.
 | `application` | Everything your app prints to standard output and standard error, the output of install and build, and the output of [scheduled commands](/docs/cloud/scheduled-requests) | **No** |
 | `runner` | The platform's own lines: the clone, the commit, start failures | Yes |
 
+**Requests to your app are not logged one by one.** The platform does not write
+a line for each request your app receives. If you want that history, log each
+request in your app; what it prints is captured as above.
+
 **Do not filter your app's output by `level`.** Your app's lines have no level,
 so `level=error` returns only the platform's lines and hides your app's own
 errors and stack traces. Use `search` for your app's output instead.

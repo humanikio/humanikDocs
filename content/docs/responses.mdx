@@ -17,8 +17,14 @@ On failure:
 { "success": false, "error": "workspaceId is required", "message": "optional detail" }
 ```
 
-The payload is spread at the **top level**. There is no `data` object, so read
-`offices`, not `data.offices`.
+The payload is spread at the **top level**. Most responses have no `data` object,
+so read `offices`, not `data.offices`.
+
+**Some Humanik Cloud calls are the exception.** The secret calls
+(`/cloud/secrets/...` and `/tenant/secrets/...`) return their payload inside
+`data`, for example `{ "success": true, "data": { "secrets": [] } }`. Most other
+`/cloud/...` calls, such as services, projects and deployments, use the top level.
+Each operation's page in the [API reference](/docs/api-reference) shows its shape.
 
 ## Branch on status codes, not on `error`
 
