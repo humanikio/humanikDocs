@@ -177,16 +177,37 @@ Worth knowing before you design around it.
 | **Branch on failure** | There is no "if this step fails, do that instead" step |
 | **Use an employee's answer** | The handoff is one direction, as above |
 | **Restore an old version** | Snapshots are readable. Bringing one back means saving it again as a new version |
-| **Test every kind** | Test firing works for workflows triggered by a data source. Calendar triggered workflows cannot be tested this way |
+| **Create a task** | There is no task step. To make sure someone follows up, open a deal with Create Opportunity and text them with Notify User |
 
 <Callout type="warn">
   **Test firing is not a rehearsal.** A test run performs every real action. A
   step that sends a message sends it, to a real person.
 </Callout>
 
+## Ask Nova to build it
+
+You do not have to build the pieces one by one. Describe the result to Nova in the
+console chat, and it can create the table, the source, the key mapping, the
+transform and the workflow, plus any pipeline or custom field the workflow needs.
+It reads what you already have first, so it reuses your pipeline and tags rather
+than making copies.
+
+Nova is instructed to show you its plan and check with you before each change,
+and to confirm the workflow with you before turning it on. Saving a transform
+always waits for you to approve it on a card. Nova cannot create a namespace, so
+create that in the console first.
+
+[Website form to CRM](/docs/workflows/webhook-to-crm) walks through one request
+from start to finish, with the prompt to use and what you still do yourself.
+
 ## Where to go next
 
 <Cards>
+  <Card
+    title="Website form to CRM"
+    href="/docs/workflows/webhook-to-crm"
+    description="A form or webhook becomes a tagged contact with a note and a deal, built by Nova or by hand."
+  />
   <Card
     title="The steps"
     href="/docs/workflows/steps"

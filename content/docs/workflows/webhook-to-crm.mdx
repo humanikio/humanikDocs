@@ -1,0 +1,423 @@
+---
+title: Website form to CRM
+description: Turn each form submission, or any webhook, into a tagged CRM contact with a note and a deal, by asking Nova or by building it yourself.
+---
+
+A website form, or any system that can send JSON, can create a CRM contact for each
+submission, tag it, add a note with what the person asked for, open a deal, and
+text your team. This guide builds that from start to finish in two ways: by asking
+Nova in the console, and by building each piece yourself in the console or through
+the API. It then covers how to send from your server, what to do about repeated
+deliveries, and what is not guaranteed.
+
+The pieces are a [source](/docs/namespaces/sources), which receives the JSON and
+writes a row, and a [workflow](/docs/workflows), which runs its steps for each new
+row.
+
+## What you end up with
+
+```
+  your server                 HumanikOS
+  ───────────                 ─────────────────────────────────────────────────
+  form posted  ──JSON──▶  Live URL ─▶ key mapping ─▶ transform ─▶ row in a table
+                                                                       │
+                                                         new row starts the workflow
+                                                                       │
+                       ┌──────────────┬───────────┬──────────┬─────────┴────────┐
+                   Create Contact   Add Tag    Add Note   Create Opportunity  Notify User
+```
+
+| Piece | What it is for |
+| --- | --- |
+| **Namespace and table** | Where each submission is stored as a row. The row is your record of what arrived |
+| **Source** | Gives you two web addresses. The **Live URL** writes rows. The **Test URL** only captures a payload so you can build the mapping |
+| **Key mapping** | Says which field in the JSON fills which column. Nested fields are read with dots, such as `contact.email` |
+| **Transform** (optional) | One SQL `SELECT` that runs on each record before it is written. Used here to drop a repeated delivery |
+| **Pipeline and custom fields** | Where the deal goes in the CRM, and any extra contact fields you want to fill |
+| **Workflow** | A Data Source Trigger bound to the source, then the steps that act on the contact |
+
+## The example used on this page
+
+A renovation company's website has an estimate form. Its Next.js server sends this
+event when someone submits it:
+
+```json
+{
+  "event": "estimate.requested",
+  "event_id": "evt_7f3k2m9q",
+  "is_test": false,
+  "submitted_at": "2026-11-30T15:04:05Z",
+  "contact": {
+    "name": "Jordan Lee",
+    "email": "jordan@example.com",
+    "phone": "+14165550101"
+  },
+  "project": {
+    "service": "Kitchen remodel",
+    "budget": "25000",
+    "message": "Looking to start in the spring."
+  }
+}
+```
+
+Replace the field names with your own. Nothing on this page depends on these
+particular names.
+
+## Way 1: ask Nova
+
+Nova is the assistant in the console chat. It can build every piece in this guide
+except the namespace, and it works with your permissions, so it can only make what
+you could make yourself. See [When Nova acts for you](/docs/access-control/acting-for-you).
+
+### What to ask
+
+Open Nova in the workspace where the contacts should go. Describe the result you
+want, paste one real example of the JSON, and say what should happen to the
+contact. For example:
+
+```
+Our website's server will POST an "estimate.requested" event as JSON every time
+someone fills in the estimate form. Here is an example payload:
+
+{ ...paste the JSON from above... }
+
+For each one I want:
+- a contact, reusing the existing one when the person has been here before
+- tags "website-lead" and "estimate-request"
+- a note with the service, budget and message
+- an opportunity in our Sales pipeline, in the first stage, linked to the contact
+- a text to Sam saying a new estimate request came in
+Skip anything where is_test is true. The server may retry, so the same event_id
+must not create a second contact, note or deal.
+Store the raw submissions in our "website" namespace.
+Show me the plan before you build anything.
+```
+
+**Say what matters to you about repeats.** Without the last two lines Nova still
+builds a working flow, but it will not add the protection against retries unless
+you ask for it.
+
+### What Nova checks first
+
+Before it proposes anything, Nova reads what already exists, so it reuses your
+pipeline, fields and tags instead of making near copies:
+
+- Your workflows, in case one already does part of the job.
+- Your pipelines and their stages, your contact custom fields and your tags.
+- Your namespaces, and the tables and sources in the one you name.
+- The catalogue of workflow steps, with each step's fields and outputs.
+- These docs, for how sources and workflow steps behave.
+
+If a pipeline, field or person you named does not exist, or a name matches two
+people, Nova asks you instead of guessing.
+
+### What Nova builds
+
+| Piece | What Nova does |
+| --- | --- |
+| **Table** | Creates it in the namespace with a column per field, and can make `event_id` unique |
+| **Source** | Creates it on the table and turns on its two web addresses |
+| **Key mapping** | Builds it from the JSON you pasted, with dotted paths for nested fields. No test delivery is needed first |
+| **Transform** | Writes the SQL, tests it against payloads the source has received, and shows it to you on a card to save |
+| **Pipeline and custom fields** | Creates them when they do not exist yet |
+| **Workflow** | Builds the steps, reads the trigger fields from the source's real mapping, and saves it. Saving is refused if any step names a value that does not exist |
+
+**Nova cannot create a namespace.** If the workspace has none for this, create one
+in the console first (Namespaces, then **New namespace**), and tell Nova its name.
+
+### Checking with you before each change
+
+Nova is instructed to show you its plan and wait for your go-ahead before it
+creates anything, and to confirm the workflow with you before turning it on. Ask
+for this in your message, as in the example, and it lists each table, field and
+step before it writes. Every call Nova makes then appears in the chat as it runs.
+
+That is an instruction Nova follows, not a lock. Most of these writes run as soon
+as Nova makes them. One step always waits for you: **a transform is never saved
+until you choose its failure behaviour and press Save on the card.** The full list
+of what waits for approval is on
+[What Nova asks you to approve](/docs/nova/approvals).
+
+### What you still do yourself
+
+<Steps>
+
+<Step>
+**Approve the transform card**, if Nova proposed one.
+</Step>
+
+<Step>
+**Copy the Live URL into your server's environment**, for example as
+`ESTIMATE_WEBHOOK_URL`. Ask Nova for it, or open the source in the console. See
+[Sending from your server](#sending-from-your-server).
+</Step>
+
+<Step>
+**Send one real submission** and check the result: a row under the source's
+**Payloads → Live**, a run on the workflow, and the contact in the CRM. Nova can
+send a test delivery for you, but it is a real request that runs the live
+workflow, so it only does that when you ask.
+</Step>
+
+</Steps>
+
+## Way 2: build it yourself
+
+Every piece can be made in the console. Each is also in the
+[API reference](/docs/api-reference), so a script or another agent can build the
+same thing with a service account key.
+
+<Steps>
+
+<Step>
+**Create a namespace and a table.** Give the table one column per field you want
+to keep: `event_id`, `is_test`, `name`, `email`, `phone`, `service`, `budget`,
+`message`. If you plan to use a unique constraint against retries, add it to
+`event_id` in the namespace's SQL editor now (see
+[Retries and duplicates](#retries-and-duplicates)). Through
+the API: [Create a namespace](/docs/api-reference/namespaces/namespaces/createNamespace),
+and the table and source operations under [Namespaces](/docs/api-reference/namespaces).
+</Step>
+
+<Step>
+**Add a source to the table.** You get a Test URL and a Live URL.
+</Step>
+
+<Step>
+**Send the example payload to the Test URL, then set the key mapping** from it, as
+in [Mapping the payload](#mapping-the-payload). Nothing is written to the table by
+the Test URL.
+</Step>
+
+<Step>
+**Add a transform**, if you want repeated deliveries dropped. See
+[Retries and duplicates](#retries-and-duplicates).
+</Step>
+
+<Step>
+**Prepare the CRM side.** A pipeline with a first stage for new requests, and any
+custom contact field you want filled, such as `service_requested`. Through the
+API: [Create a pipeline](/docs/api-reference/crm/opportunities/createPipeline)
+and [Create a custom field](/docs/api-reference/crm/custom-fields/createCustomField).
+</Step>
+
+<Step>
+**Build the workflow** under Automations, then Workflows, with the steps in the
+next section. Through the API:
+[Create a workflow](/docs/api-reference/workflows/workflows/createWorkflow), then
+[Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow), whose
+reference page shows how a trigger names its source and has this workflow as a
+complete example.
+</Step>
+
+<Step>
+**Turn it on and test it** with one real submission to the Live URL. Through the
+API, the status and the graph are sent together in one request; setting the status
+on its own does not turn it on.
+</Step>
+
+</Steps>
+
+### The workflow's steps
+
+| Step | Settings |
+| --- | --- |
+| **Data Source Trigger** | Data source: the source from step 2. Event: Record created, the only choice |
+| **If / Else** | Condition: `{{trigger.is_test}}` is true. Leave the True exit unconnected, which ends the run for test submissions. Connect the False exit to the next step |
+| **Create Contact** | Email `{{trigger.email}}`, Phone `{{trigger.phone}}`, Display name `{{trigger.name}}`. Custom field `service_requested`: `{{trigger.service}}` |
+| **Add Tag** | Contact `{{contact.id}}`. Tags: `website-lead`, `estimate-request`. A tag the workspace does not have yet is created |
+| **Add Note** | Contact `{{contact.id}}`. Note: `{{trigger.service}}, budget {{trigger.budget}}: {{trigger.message}}` |
+| **Create Opportunity** | Name `Estimate: {{trigger.service}}`, your pipeline and its first stage, Contact `{{contact.id}}`, Value `{{trigger.budget}}` |
+| **Notify User** | The team members to text, a workspace number to send from, and a message such as `New estimate request from {{contact.full_name}}` |
+
+`{{trigger.<column>}}` reads the row the source wrote, by the **column names of the
+key mapping**, not by the paths in the JSON. `{{contact.id}}` is the contact the
+most recent contact step found or created. The full rules are on
+[What a record hands the workflow](/docs/workflows/steps#what-a-record-hands-the-workflow)
+and [Referring to earlier steps](/docs/workflows/authoring#referring-to-earlier-steps).
+
+**How Create Contact finds an existing person.** It looks the contact up by
+phone first, then by email, and creates a contact only when neither matches. So a
+customer who comes back with a new phone number but the same email is found, not
+created twice. A phone it cannot read as a full number fails the step instead of
+falling back to the email, and a 10 digit number is read as a North American
+number.
+
+A new contact gets both the phone and the email. A contact it finds is left as it
+is, except that it gains the phone or email it was missing, when no other contact
+already has that value. The name, company and custom fields are written only on a
+contact it creates. If one of those cannot be saved, for example a custom field
+value that is not one of the field's options, the step still succeeds and lists
+what was not saved in its `warnings` output. The tag, note and deal are still
+added to the person it found.
+
+<Callout>
+  **There is no step that creates a task.** To make sure someone follows up, open
+  the deal with Create Opportunity, which puts it in front of your team in the
+  pipeline, and text them with Notify User. Notify User messages your team at the
+  number in their settings, not the contact, and skips a member with no number.
+</Callout>
+
+## Mapping the payload
+
+Each mapping row reads one path in the JSON and fills one column. A dot reads into
+a nested object:
+
+| Path in the JSON | Column |
+| --- | --- |
+| `event_id` | `event_id` |
+| `is_test` | `is_test` |
+| `contact.name` | `name` |
+| `contact.email` | `email` |
+| `contact.phone` | `phone` |
+| `project.service` | `service` |
+| `project.budget` | `budget` |
+| `project.message` | `message` |
+
+The workflow then reads `{{trigger.email}}`, not `{{trigger.contact.email}}`,
+because it receives the mapped columns. A field in the JSON with no row in the
+mapping is kept in the stored raw payload but is not available to the workflow.
+
+**Do not name a column `event` or `eventKey`.** Those two names are already used by
+fields every Data Source Trigger run carries: `{{trigger.event}}` is always
+`webhook`, and `{{trigger.eventKey}}` is the source's id. Map the JSON's `event`
+field to a column such as `event_type` if you want to keep it.
+
+For more on how the mapping treats missing fields and wrong shapes, see
+[The key mapping](/docs/namespaces/sources#the-key-mapping).
+
+## Sending from your server
+
+**The Live URL is the only credential.** Anyone who has it can add rows to your
+table and start your workflow, and there is no second key or signature to check.
+So:
+
+- **Keep it in a server environment variable**, such as `ESTIMATE_WEBHOOK_URL`,
+  and send from server code: a route handler or server action in Next.js, or the
+  equivalent in your framework.
+- **Never put it in browser code.** In Next.js, a variable whose name starts with
+  `NEXT_PUBLIC_` is copied into the JavaScript every visitor downloads. Do not give
+  this one that prefix, and do not post to the Live URL from the browser.
+- **If it leaks, replace the source.** Add a new source to the same table and
+  give it the same key mapping, point the workflow's trigger at the new source,
+  update the variable, then delete the old source. Deleting a source removes its
+  addresses, so the leaked one stops working.
+
+Send the body as JSON with the `Content-Type: application/json` header:
+
+```bash
+curl -X POST "$ESTIMATE_WEBHOOK_URL" \
+  -H "Content-Type: application/json" \
+  -d '{ "event": "estimate.requested", "event_id": "evt_7f3k2m9q", "is_test": false, "contact": { "name": "Jordan Lee", "email": "jordan@example.com", "phone": "+14165550101" }, "project": { "service": "Kitchen remodel", "budget": "25000", "message": "Looking to start in the spring." } }'
+```
+
+A JSON body sent without that header is not read, and the Live URL answers `422`
+with the reason `not-an-object`.
+
+| Status | Meaning | What your server should do |
+| --- | --- | --- |
+| `200` | Received and queued. The row is written a moment later | Nothing. A `200` means received, not stored |
+| `422` | None of the mapped fields were found, the body was not read as JSON, or the source has no mapping | Fix the body or the mapping. Sending it again unchanged gets the same answer |
+| `404` | No source has this address | Check the variable |
+| `429` | Too many requests to this address | Wait the number of seconds in `Retry-After`, then send again |
+
+A payload can still fail after the `200`, for example when the transform drops it
+or the row cannot be written. Those outcomes are listed under the source's
+**Payloads → Live** for 30 days, not returned to your server. The full table is on
+[What the Live URL answers](/docs/namespaces/sources#what-the-live-url-answers).
+
+## Retries and duplicates
+
+**A source does not remove duplicates.** If your server sends the same event twice,
+for example after a timeout, the table gets two rows and the workflow runs twice.
+No request header changes this. Headers are kept with the payload in
+**Payloads → Live**, but none of them is read as an event id.
+
+The second run finds the same contact, so no second contact is created. It still
+adds a second note and opens a second deal. Two ways to stop that, using the
+`event_id` your server already sends:
+
+| | How | What a repeat becomes |
+| --- | --- | --- |
+| **A transform** | A `SELECT` that returns no row when the table already has that `event_id` (below) | **Filtered** under Payloads → Live. No row, no run |
+| **A unique constraint** on the `event_id` column | Added in the namespace's SQL editor, or set by Nova when it creates the table | **Failed** under Payloads → Live, because the row cannot be written. No row, no run |
+
+The transform, which lists every column it keeps:
+
+```sql
+SELECT r.payload->>'event_id' AS event_id,
+       (r.payload->>'is_test')::boolean AS is_test,
+       r.payload->>'name'     AS name,
+       r.payload->>'email'    AS email,
+       r.payload->>'phone'    AS phone,
+       r.payload->>'service'  AS service,
+       r.payload->>'budget'   AS budget,
+       r.payload->>'message'  AS message
+FROM record r
+WHERE NOT EXISTS (
+  SELECT 1 FROM estimate_requests e
+  WHERE e.event_id = r.payload->>'event_id'
+)
+```
+
+It reads the **mapped** record, so it uses the column names, and a column it does
+not return is not written. See [Transform on ingest](/docs/namespaces/transform)
+before writing one.
+
+**Which to use.** The transform is the clearer of the two to read later, because a
+repeat shows as Filtered rather than Failed. It checks the table when each record
+arrives, so two copies of one event arriving at the same moment can both pass. The
+unique constraint holds in that case too. You can use both.
+
+Either way, your server still gets `200` for the repeat. That is the right answer:
+the event was received, and the platform decided not to store it twice.
+
+## Test submissions
+
+Three ways to test, each with a different effect:
+
+| Send to | What happens |
+| --- | --- |
+| **The Test URL** | The payload is captured for building the mapping. No row is written and no workflow runs |
+| **The Live URL, with `is_test: true`** | A row is written, the workflow starts, and the If / Else ends the run before any CRM step |
+| **The Live URL, with `is_test: false`** | Everything runs for real: a real contact, deal and text |
+
+To run the workflow's steps without the source, use **Test workflow** in the
+workflow editor, or
+[Test fire a workflow](/docs/api-reference/workflows/runs/testWorkflow) through the
+API, with a record that uses the column names. That run is real too: it creates
+the contact and the deal, and sends the text.
+
+## What is not guaranteed
+
+- **A `200` is not a stored row.** Check **Payloads → Live** when a submission did
+  not produce a contact.
+- **Nothing alerts you when a run fails.** Each run's record shows which steps ran
+  and where it stopped. Reading it is something you do. See
+  [Reading what happened](/docs/workflows#reading-what-happened).
+- **Repeats are only dropped if you set it up**, as in
+  [Retries and duplicates](#retries-and-duplicates).
+- **Nova checking with you is an instruction, not a lock.** The transform card is
+  the only step in this guide that cannot happen without you.
+- **Editing an active workflow changes it at once**, including for runs that are
+  already part way through.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Sources"
+    href="/docs/namespaces/sources"
+    description="The two addresses, the key mapping, and what the Live URL answers."
+  />
+  <Card
+    title="The steps"
+    href="/docs/workflows/steps"
+    description="Every step a workflow can take, and what each one hands the next."
+  />
+  <Card
+    title="What Nova asks you to approve"
+    href="/docs/nova/approvals"
+    description="Which of Nova's actions wait for you, and which run straight away."
+  />
+</Cards>

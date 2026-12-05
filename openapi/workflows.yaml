@@ -188,7 +188,29 @@ components:
               additionalProperties: true
               description: |
                 Field values for this node, keyed by the `configFields[].key`
-                on its definition. Required fields are not enforced on save.
+                on its definition from
+                [Get a node definition](/docs/api-reference/workflows/node-definitions/getNodeDefinition).
+                Required fields are not enforced on save, but a required field
+                left empty makes the graph fail to compile, so it never fires.
+
+                **A text value can carry references** such as
+                `{{trigger.email}}` or `{{contact.id}}`, resolved just before
+                the step runs. The forms are listed on
+                *References between steps* on
+                [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow).
+                A required field holding only a reference counts as set.
+
+                **Custom contact fields** go in as extra keys named
+                `customFields.<key>`, on a node whose definition carries
+                `customFieldsObject: "contact"` (Create Contact and Update
+                Contact). The keys come from
+                [List custom fields](/docs/api-reference/crm/custom-fields/listCustomFields).
+
+                **Keys that start with `__` are editor state.** They are stored
+                with the canvas and removed from the compiled graph, so a step
+                never sees them. The one worth setting yourself is `__sample` on
+                a Data Source Trigger: see *Binding a trigger to a source* on
+                [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow).
           required: [nodeDefId, label, category, config]
       required: [id, type, position, data]
 
@@ -661,12 +683,62 @@ components:
           items:
             type: object
             properties:
-              key: { type: string }
+              key:
+                type: string
+                description: The property name to use in `data.config`.
               label: { type: string }
-              type: { type: string }
+              type:
+                type: string
+                description: |
+                  What kind of value the field holds. The ones you meet most:
+
+                  | `type` | Value in `data.config` |
+                  | --- | --- |
+                  | `text`, `textarea` | A string. References such as `{{trigger.email}}` are allowed |
+                  | `number` | A number, or a string holding one reference |
+                  | `boolean` | `true` or `false` |
+                  | `select` | One of `options[].value`, or a value from `loadOptions` |
+                  | `dataSource` | A source `id` (see *Binding a trigger to a source* on [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow)) |
+                  | `multiTag` | An array of tag names. A name the workspace does not have yet is created when the step runs |
+                  | `multiUser`, `user` | An array of workspace member user ids (one id for `user`) |
+                  | `condition` | `{ "combinator": "all" or "any", "conditions": [ { "left", "operator", "right" } ] }`. Operators: `eq`, `neq`, `contains`, `notContains`, `gt`, `gte`, `lt`, `lte`, `isTrue`, `isFalse`, `isEmpty`, `isNotEmpty` (the last four ignore `right`). Use these values, not the labels the editor shows (`equals` is not accepted): an unknown operator is a lint error, and a saved one fails the step when it runs |
+                  | `duration` | Seconds |
+
+                  Other values (`office`, `namespace`, `sql`, `splitPaths`,
+                  `emailTemplate`, `json`, `multiSelect`, `multiProtocol`) are
+                  described on the field itself.
+                examples: [text]
               required: { type: boolean }
               defaultValue: {}
               description: { type: string }
+              placeholder:
+                type: string
+                description: An example value. On text fields it often shows the reference to use, such as `{{trigger.phone}}`.
+              ref:
+                type: string
+                enum: [contact]
+                description: |
+                  `contact` means the field takes a **contact id**: write
+                  `{{contact.id}}` or `{{nodes.<nodeId>.contactId}}` from an
+                  earlier Create Contact or Find Contact step. A Data Source
+                  Trigger never provides one.
+              showWhen:
+                type: object
+                description: The field applies only while another field (`field`) holds the value `equals`. A hidden field is not required.
+                properties:
+                  field: { type: string }
+                  equals: {}
+              dependsOn:
+                type: object
+                description: |
+                  The choices depend on another field. Create Opportunity's
+                  `stageId` depends on `pipelineId`: the stage has to belong to
+                  that pipeline.
+                properties:
+                  field: { type: string }
+                  paramName: { type: string }
+              min: { type: number }
+              max: { type: number }
               options:
                 type: array
                 items:
@@ -685,9 +757,34 @@ components:
                   labelField: { type: string }
                   valueField: { type: string }
                   listField: { type: string }
+        agentGuidance:
+          type: object
+          description: |
+            Plain notes on using the node well, written for an agent building a
+            canvas and just as useful to you. `gotchas` lists the mistakes that
+            save without complaint and then fail or misbehave when the step
+            runs, such as which references resolve empty.
+          properties:
+            purpose: { type: string }
+            whenToUse: { type: string }
+            configNotes: { type: string }
+            outputNotes: { type: string }
+            gotchas:
+              type: array
+              items: { type: string }
         outputs:
           type: array
-          description: What this node emits to nodes downstream of it.
+          description: |
+            What this node emits to nodes downstream of it. A later step reads
+            one as `{{nodes.<nodeId>.<key>}}`, where `<nodeId>` is this node's
+            `id` on your canvas. On a trigger, read them as
+            `{{trigger.<key>}}` instead.
+
+            **A Data Source Trigger lists only `eventKey` and `event` here.**
+            The record's own fields are the columns of the source's key
+            mapping, which differ per source, so they cannot be listed. See
+            *Binding a trigger to a source* on
+            [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow).
           items:
             type: object
             properties:
@@ -755,6 +852,22 @@ paths:
         The workflow arrives with `status: "draft"`, no canvas, and no
         subscriptions, so it cannot fire yet. Give it a graph with
         [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow).
+
+        **Building one over the API takes four calls:**
+
+        1. Read the catalogue with
+           [List node definitions](/docs/api-reference/workflows/node-definitions/listNodeDefinitions)
+           to learn each step's `configFields` and `outputs`.
+        2. Create the draft here, and keep `workflow.id`.
+        3. Send the whole canvas, with `status: "active"` if it should go live,
+           to [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow).
+           Its description shows how a trigger names its source, the
+           reference forms, and a complete example. Read `validation` on the
+           response.
+        4. Fire it once with
+           [Test fire a workflow](/docs/api-reference/workflows/runs/testWorkflow)
+           and read the result with
+           [List runs](/docs/api-reference/workflows/runs/listWorkflowRuns).
 
         **Permission:** `workflow:manage` @ `workspace/{workspaceId}`
       requestBody:
@@ -934,6 +1047,131 @@ paths:
         [Get the compiled graph](/docs/api-reference/workflows/versions/getWorkflowIr)
         after any canvas save.
 
+        ## There is no separate publish step
+
+        A draft goes live the moment you save it with `status: "active"` and a
+        graph that compiles. There is no publish or deploy call after that, and
+        no staging copy: every later canvas save on an active workflow is live
+        at once, for new runs and for runs already waiting. To stop it firing,
+        send `status: "disabled"` (or `draft`) together with the canvas.
+
+        ## Binding a trigger to a source
+
+        A **Data Source Trigger** (`nodeDefId: "dataSourceTrigger"`) names
+        its source in `data.config`:
+
+        | Key | Value |
+        | --- | --- |
+        | `dataSourceId` | Required. The source's `id`. Not its name, its table, or its web address |
+        | `event` | `record.created`, the only value. A source only ever adds rows, so a run starts on a new row and never on an edit or a delete |
+        | `__sample` | Optional, and worth setting. See below |
+
+        Get the source `id` from
+        `GET /workspaces/{workspaceId}/sources/aggregate`, which lists every
+        source in the workspace, in every namespace, with its `namespaceId`
+        and `targetTableName`. Sources themselves are covered under
+        [Namespaces](/docs/api-reference/namespaces).
+
+        ```bash
+        curl "$HOS_API/workspaces/ws_a1b2c3/sources/aggregate" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        ```json
+        { "success": true, "dataSources": [ { "id": "3f6c1a2e-5b7d-4e19-9c0a-1d2e3f4a5b6c", "name": "Estimate requests", "namespaceId": "9b1d…", "targetTableName": "estimate_requests", "scope": "namespace", "status": "active" } ] }
+        ```
+
+        Saving the canvas is what binds the trigger: the platform subscribes
+        this workflow to new rows from that source. **Only the source's Live
+        URL starts runs.** A payload sent to its Test URL writes no row, so
+        it starts nothing. A source with no key mapping refuses live payloads,
+        so set the mapping before you expect runs.
+
+        **What `{{trigger.<field>}}` reads.** A run receives the row the
+        source just wrote, keyed by the **column names** of the source's key
+        mapping, not by the paths in the JSON that was sent. A mapping that
+        reads `customer.email` into a column `email` gives you
+        `{{trigger.email}}`. Two fixed fields come with every run:
+        `{{trigger.eventKey}}` is the source `id`, and `{{trigger.event}}` is
+        always `webhook`. `{{trigger.recordId}}`, `{{trigger.payload}}`,
+        `{{trigger.timestamp}}` and `{{trigger.contactId}}` resolve empty: they
+        are not handed to the run. A source with no table (workspace scope)
+        is the exception: its run receives the JSON body as sent.
+
+        **Set `__sample` so the check can read your trigger fields.** The
+        check that runs on every save cannot know a source's columns unless
+        the trigger carries them. Without `__sample`, any `{{trigger.<column>}}`
+        other than `event` and `eventKey` is reported as an error with the
+        code `trigger-no-schema`, and `validation.valid` is `false` even though
+        the graph compiles and will fire. List the mapping's columns, and the
+        check then reports a typo as `trigger-not-in-sample`:
+
+        ```json
+        "__sample": { "fields": [ { "path": "email", "label": "email", "type": "text" }, { "path": "phone", "label": "phone", "type": "text" } ] }
+        ```
+
+        `path` is the column name. The console and Nova write the same field
+        when they map a sample payload. It is removed before the graph
+        compiles, so it has no effect on a run.
+
+        ## References between steps
+
+        A text value in `data.config` can refer to data from the trigger or
+        from an earlier step. The reference is replaced just before the step
+        runs. A reference that is the whole value keeps its type (a number
+        stays a number); inside a sentence it becomes text.
+
+        | Reference | Resolves to |
+        | --- | --- |
+        | `{{trigger.<field>}}` | A field of the record that started the run. Dots walk into nested values |
+        | `{{nodes.<nodeId>.<key>}}` | An `outputs[].key` of an earlier step, by that step's `id` on your canvas. It must be upstream of this step |
+        | `{{contact.id}}` | The run's current contact: the most recent one produced by Create Contact, Find Contact, Update Contact, Send SMS or Send Email |
+        | `{{contact.<field>}}` | A field on the current contact: `first_name`, `last_name`, `full_name`, `email`, `phone`, `company`, `title`, or a custom field key |
+
+        `{{contact.*}}` resolves only after a step that produces a contact,
+        except on Send SMS and Send Email, which resolve it against the
+        recipient. Each node's `outputs` on
+        [List node definitions](/docs/api-reference/workflows/node-definitions/listNodeDefinitions)
+        are the keys you can read with `{{nodes.<nodeId>.<key>}}`.
+
+        ## A worked example: a webhook record becomes a CRM contact
+
+        The `webhookToCrm` request example below is a whole canvas. A row
+        from a source starts it; an If / Else ends test submissions where
+        the record's `is_test` column is true; Create Contact finds or creates
+        the person; Add Tag tags them; Create Opportunity opens a deal linked
+        to them through `{{contact.id}}`. Note the `sourceHandle: "false"` on
+        the edge leaving the If / Else, and that the `true` outlet is left
+        unwired, which ends that path.
+
+        The ids it names come from: the source `id` from the call above;
+        `pipelineId` from
+        [List pipelines](/docs/api-reference/crm/opportunities/listPipelines);
+        `stageId` from
+        [List stages](/docs/api-reference/crm/opportunities/listStages); the
+        `customFields.<key>` keys from
+        [List custom fields](/docs/api-reference/crm/custom-fields/listCustomFields).
+        Tag names are plain text, and a name the workspace does not have yet
+        is created when the step runs.
+
+        **How Create Contact matches.** It matches by phone first, then by
+        email, and creates a contact only when neither matches. A phone it
+        cannot read as a full number fails the step rather than falling back
+        to the email, and a 10 digit number is read as North American. A new
+        contact gets both the phone and the email; a matched contact gains
+        the one it was missing when no other contact holds it, and is
+        otherwise returned unchanged. The name, company and
+        `customFields.<key>` values are written only when the step creates
+        the contact; one that cannot be saved is listed in the step's
+        `warnings` output. The output `matchedBy` is `phone`, `email` or
+        `created`. Add Tag, Add Note and Create Opportunity still act on a
+        matched contact.
+
+        Send it with `status: "active"` to make it live in the same request.
+        Read `validation` on the response, then send a record with
+        [Test fire a workflow](/docs/api-reference/workflows/runs/testWorkflow)
+        to watch it run. A test run creates a real contact and a real deal.
+
         **Permission:** `workflow:manage` @ `workspace/{workspaceId}`
       requestBody:
         required: true
@@ -992,7 +1230,7 @@ paths:
                           label: New record
                           category: trigger
                           config:
-                            dataSourceId: ds_leads
+                            dataSourceId: 3f6c1a2e-5b7d-4e19-9c0a-1d2e3f4a5b6c
                             event: record.created
                       - id: n_prompt
                         type: registryNode
@@ -1008,6 +1246,93 @@ paths:
                       - id: e_1
                         source: n_trigger
                         target: n_prompt
+              webhookToCrm:
+                summary: A source record becomes a tagged contact with a deal
+                value:
+                  status: active
+                  canvas:
+                    viewport: { x: 0, y: 0, zoom: 1 }
+                    nodes:
+                      - id: n_trigger
+                        type: registryNode
+                        position: { x: 0, y: 0 }
+                        data:
+                          nodeDefId: dataSourceTrigger
+                          label: Estimate request received
+                          category: trigger
+                          config:
+                            dataSourceId: 3f6c1a2e-5b7d-4e19-9c0a-1d2e3f4a5b6c
+                            event: record.created
+                            __sample:
+                              fields:
+                                - { path: name, label: name, type: text }
+                                - { path: email, label: email, type: text }
+                                - { path: phone, label: phone, type: text }
+                                - { path: service, label: service, type: text }
+                                - { path: message, label: message, type: text }
+                                - { path: is_test, label: is_test, type: boolean }
+                      - id: n_skip_tests
+                        type: registryNode
+                        position: { x: 280, y: 0 }
+                        data:
+                          nodeDefId: ifElse
+                          label: Is it a test submission?
+                          category: action
+                          config:
+                            condition:
+                              combinator: all
+                              conditions:
+                                - left: '{{trigger.is_test}}'
+                                  operator: isTrue
+                      - id: n_contact
+                        type: registryNode
+                        position: { x: 560, y: 80 }
+                        data:
+                          nodeDefId: createContact
+                          label: Find or create the contact
+                          category: action
+                          config:
+                            email: '{{trigger.email}}'
+                            phone: '{{trigger.phone}}'
+                            displayName: '{{trigger.name}}'
+                            customFields.service_requested: '{{trigger.service}}'
+                      - id: n_tag
+                        type: registryNode
+                        position: { x: 840, y: 80 }
+                        data:
+                          nodeDefId: addTag
+                          label: Tag as website lead
+                          category: action
+                          config:
+                            contactId: '{{contact.id}}'
+                            tags: [website-lead, estimate-request]
+                      - id: n_deal
+                        type: registryNode
+                        position: { x: 1120, y: 80 }
+                        data:
+                          nodeDefId: createOpportunity
+                          label: Open a deal
+                          category: action
+                          config:
+                            name: 'Estimate: {{trigger.service}}'
+                            pipelineId: pl_3Hs9dQ
+                            stageId: stg_new_lead
+                            contactId: '{{contact.id}}'
+                            description: '{{trigger.message}}'
+                    edges:
+                      - id: e_1
+                        source: n_trigger
+                        target: n_skip_tests
+                      - id: e_2
+                        source: n_skip_tests
+                        sourceHandle: 'false'
+                        target: n_contact
+                      - id: e_3
+                        source: n_contact
+                        target: n_tag
+                      - id: e_4
+                        source: n_tag
+                        target: n_deal
               collect:
                 summary: Put this workflow in a collection
                 value:
@@ -1168,7 +1493,7 @@ paths:
                           label: New record
                           category: trigger
                           config:
-                            dataSourceId: ds_leads
+                            dataSourceId: 3f6c1a2e-5b7d-4e19-9c0a-1d2e3f4a5b6c
                             event: record.created
                     edges: []
               full:
@@ -1813,18 +2138,25 @@ paths:
         ## Prerequisites
 
         The workflow must have been saved with a canvas, that canvas must have
-        compiled successfully, and its trigger node must name a data source.
-        Each failure returns 400 with a distinct message, so the response says
-        which one you hit. Confirm with
+        compiled successfully, and its trigger node must name what it listens
+        to: a data source on a Data Source Trigger, a calendar on a calendar
+        trigger. Each failure returns 400 with a distinct message, so the
+        response says which one you hit. Confirm with
         [Get the compiled graph](/docs/api-reference/workflows/versions/getWorkflowIr)
         first.
 
-        > **Only data source triggers can be test fired.** The payload is routed
-        > using the data source named on the trigger node, so a workflow whose
-        > trigger is a calendar has nothing to route against and returns `The
-        > trigger has no data source configured`. That response means this
-        > workflow cannot be tested through this endpoint, not that it is
-        > misconfigured.
+        **Both kinds of trigger can be test fired.** A calendar test run has no
+        real booking behind it, so in `contact` mode it receives the contact
+        under the booking's own names (`bookerName`, `bookerEmail`,
+        `bookerPhone`) as well as the generic ones, and a step that needs a
+        real appointment, such as Appointment Wait, stops the run there with
+        a message saying so.
+
+        **A Data Source Trigger test does not go through the source.** The
+        record you send is handed to the workflow as the trigger record
+        directly: no key mapping, no transform, and no row is written. Send
+        the record with the column names of the source's key mapping, as a
+        live run would receive it.
 
         ## Choosing a mode
 
@@ -1934,10 +2266,10 @@ paths:
                     success: false
                     error: 'Workflow is not runnable: no trigger'
                 noSource:
-                  summary: The trigger names no data source
+                  summary: The Data Source Trigger names no source
                   value:
                     success: false
-                    error: The trigger has no data source configured
+                    error: The trigger has no a data source configured
                 needsContact:
                   summary: Contact mode without a contact
                   value:
@@ -2140,7 +2472,29 @@ paths:
 
         Some fields offer choices loaded live rather than fixed. Those carry a
         `loadOptions` block naming the endpoint to call and which properties to
-        read for the label and the value.
+        read for the label and the value. Fields whose type is a picker
+        (`dataSource`, `multiTag`, `multiUser`, `office`) carry no
+        `loadOptions`; their `type` description on the schema below says what
+        value to put in. To confirm every chosen value exists before saving,
+        send the canvas to
+        [Check a canvas](/docs/api-reference/workflows/workflows/validateWorkflow)
+        with `checkOptions: true`.
+
+        **How one step uses another's output.** Each entry in `outputs` is a
+        key a later step can read as `{{nodes.<nodeId>.<key>}}`, and a trigger's
+        as `{{trigger.<key>}}`. Create Contact's `contactId`, for example, is
+        `{{nodes.n_contact.contactId}}` when that step's `id` is `n_contact`,
+        and it also becomes the run's current contact, `{{contact.id}}`. The
+        full list of reference forms is on
+        [Update a workflow](/docs/api-reference/workflows/workflows/updateWorkflow).
+
+        **Read `agentGuidance` before using a node for the first time.** Its
+        `gotchas` name the values that save cleanly and then fail at run time.
+
+        **There is no step that creates a task.** The catalogue covers
+        messages, contacts, tags, notes, deals, SQL, handing work to an AI
+        employee, branching and waiting. To make sure a person follows up,
+        open a deal with Create Opportunity and text them with Notify User.
 
         **Permission:** `workflow:read` @ `workspace/{workspaceId}`
       parameters:

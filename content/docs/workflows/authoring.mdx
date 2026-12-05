@@ -158,6 +158,10 @@ the difference is what they do with the answer: a save reports and stores
 anyway, because you have to be able to leave a graph half drawn. Nova has no
 half drawn state, so for it the check is a wall.
 
+Nova can also build what the workflow starts from: the table, the source, its key
+mapping and a transform. [Website form to CRM](/docs/workflows/webhook-to-crm)
+walks through one request that builds all of it.
+
 <Callout type="warn">
   **Nova acts with your permissions, never its own.** It has no identity of its
   own and holds no credentials. Using Nova needs `nova:manage` on the workspace,

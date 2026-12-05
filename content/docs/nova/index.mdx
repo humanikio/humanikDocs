@@ -7,6 +7,11 @@ Nova is the assistant in your console and workspaces. You describe what you want
 and it operates HumanikOS: waking offices, handing them work, reading how
 something is configured, building an automation, changing access.
 
+Nova can also build data sources and workflows for you: the table, the source and
+its key mapping, a transform, and the workflow that acts on each new record.
+[Website form to CRM](/docs/workflows/webhook-to-crm) shows one request from start
+to finish.
+
 Nova knows which page you have open, so you can ask about what is in front of you
 without describing it. When you ask how HumanikOS works, it answers from these docs
 and links the page it used.
@@ -60,7 +65,9 @@ permission the matching API endpoint needs. See
 check with a diagram.
 
 When the trigger is a chat message you typed, your permissions come from your
-session. When it is a text message or a scheduled task, there is no session, so
+session. When it is a prompt sent with an API key, Nova acts as that key's
+[service account](/docs/access-control/service-accounts#using-nova-with-a-key),
+with that account's role assignments and its own model choice. When it is a text message or a scheduled task, there is no session, so
 they are reconstructed and checked before the work starts. That mechanism is
 described in
 [Running as a user](/docs/access-control/running-as-a-user).

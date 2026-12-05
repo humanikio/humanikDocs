@@ -425,8 +425,9 @@ paths:
 
         A turn is a loop, not a single call. Nova reads your message, decides
         whether to use a tool, uses it, reads the result, and repeats until it
-        has an answer. `toolCallCount` and `iterations` on the response tell you
-        how much of that happened.
+        has an answer. `toolCallCount` and `iterations` on the response are
+        not a reliable count of that and can be `0` even when Nova used tools.
+        The `response` text is the result to rely on.
 
         ## Nova acts as you
 
@@ -437,6 +438,12 @@ paths:
         Sending a prompt needs `nova:manage` on the workspace. Each action Nova
         then takes is also checked against the caller's permissions: the same
         permission the matching endpoint requires, on the item it acts on.
+        With an API key, the caller is the key's service account: its role
+        assignments, its own model choice (set with
+        [Set model preference](/docs/api-reference/nova/preferences/upsertNovaModelPreference))
+        and its own chats. See
+        [Using Nova with a key](/docs/access-control/service-accounts#using-nova-with-a-key).
+
         Holding `nova:manage` does not add to what the caller can do. A caller
         who can use Nova but not edit a namespace's files gets a refusal that
         names the missing permission, and nothing changes. See
@@ -463,6 +470,13 @@ paths:
         timeout is not a cancellation and not a failure. The work carries on and
         finishes. If you time out, do not retry the prompt, or you will run it
         twice.
+
+        **A turn still going when the answer is sent.** The request waits up to
+        about four minutes. If the turn has not finished by then, it returns
+        `200` with `status: running` and an empty `response`. The turn carries
+        on and its reply is saved to the chat. There is no endpoint that
+        returns a chat's messages, so for a long task, ask for a short answer
+        or split the work into smaller prompts.
 
         **Permission:** `nova:manage` @ `workspace/{workspaceId}`
       requestBody:
@@ -1697,6 +1711,9 @@ paths:
       tags: [Preferences]
       description: |
         Chooses which model Nova runs on for this caller in this workspace.
+        The choice belongs to the caller: sent with an API key, it sets the
+        key's service account's model, which the console does not show. See
+        [Using Nova with a key](/docs/access-control/service-accounts#using-nova-with-a-key).
 
         Pass `auto` to let the platform choose, which is the default and usually
         right. Auto picks a model for each request and bills the price of the

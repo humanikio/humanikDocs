@@ -13,9 +13,35 @@ info:
     `datasource:manage` are granted on a namespace, or on the workspace above
     it, and cover everything inside. There is no narrower grant.
 
-    This file covers the namespace itself: creating one, finding it, changing
-    its name and search settings, and deleting it. Buckets and files are in the
-    Files reference.
+    This file covers the namespace itself, its tables and rows, and the sources
+    that feed rows in: creating a source, mapping a payload to columns, an
+    optional SQL transform, the payload logs, and CSV imports. Buckets and files
+    are in the Files reference.
+
+    ## Build a table and a webhook source with a key
+
+    Every step below is an API call, so an agent holding a service account key
+    can do it without the console. The key needs `datasource:manage` on the
+    namespace or on its workspace.
+
+    1. [Create a table](/docs/api-reference/namespaces/tables/createTable).
+    2. [Create a source](/docs/api-reference/namespaces/sources/createSource)
+       that targets it. The response carries `testRouteId` and `routeId`.
+    3. [Send a payload](/docs/api-reference/namespaces/ingestion/sendSourcePayload)
+       to the Test URL. Nothing is written to the table.
+    4. [List test payloads](/docs/api-reference/namespaces/payloads/listSourceTestPayloads)
+       to get the captured payload's `id`.
+    5. [Save the key mapping](/docs/api-reference/namespaces/key-mapping/saveKeyMapping)
+       built from that payload.
+    6. Send payloads to the Live URL. Rows arrive.
+
+    **`workspaceId` on source calls.** A service account key carries no
+    workspace of its own, so every call under `/sources` needs `workspaceId`.
+    Send the namespace's own workspace, `workspaceId` from
+    [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).
+    The permission check resolves the workspace from the namespace and ignores
+    this value, but the source is filed and looked up under it, so a different
+    workspace finds nothing.
 
     Every fact in this document is resolved from `hos-api` source. Endpoints
     whose request or response shape has not been verified are absent rather
@@ -30,6 +56,28 @@ security:
 tags:
   - name: Namespaces
     description: Create, list, read, update, and delete a namespace.
+  - name: Tables
+    description: Create a table, read its columns, and drop it.
+  - name: Rows
+    description: Read, insert, update, and delete rows in a table.
+  - name: Duplicates
+    description: Find rows that share a key, and remove the extra copies.
+  - name: SQL
+    description: Run a SQL statement against the tables in a namespace.
+  - name: Search
+    description: Find rows by describing them rather than filtering on a column.
+  - name: Sources
+    description: Create, list, read, rename, and delete the sources that feed a table.
+  - name: Ingestion
+    description: The web addresses a source gives you, and the example body it expects.
+  - name: Key mapping
+    description: Which field in a payload feeds which column.
+  - name: Transform
+    description: The optional SQL statement that reshapes every record before it is written.
+  - name: Payloads
+    description: What a source has received, from its Test URL and its Live URL.
+  - name: Imports
+    description: Putting a CSV file or a batch of records through a source.
 
 components:
   securitySchemes:
@@ -53,6 +101,54 @@ components:
       schema:
         type: string
         format: uuid
+
+    TableName:
+      name: tableName
+      in: path
+      required: true
+      description: |
+        The table's name as you created it: `tableName` from
+        [List tables](/docs/api-reference/namespaces/tables/listTables), not
+        `actualTableName`. Matched exactly, including case.
+      schema:
+        type: string
+        examples: [orders]
+
+    SourceId:
+      name: sourceId
+      in: path
+      required: true
+      description: |
+        The source. From [List sources](/docs/api-reference/namespaces/sources/listSources),
+        or `dataSource.id` returned when you
+        [created it](/docs/api-reference/namespaces/sources/createSource).
+      schema:
+        type: string
+        format: uuid
+
+    UploadId:
+      name: uploadId
+      in: path
+      required: true
+      description: |
+        The upload. From [List uploads](/docs/api-reference/namespaces/imports/listSourceUploads),
+        or `upload.id` returned by
+        [Upload a CSV file](/docs/api-reference/namespaces/imports/createSourceUpload).
+      schema:
+        type: string
+
+    SourceWorkspaceId:
+      name: workspaceId
+      in: query
+      required: true
+      description: |
+        The workspace the namespace belongs to: `workspaceId` from
+        [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).
+        Required with a service account key, which has no workspace of its own.
+        Omitting it returns `400`. A workspace other than the namespace's own
+        finds nothing.
+      schema:
+        type: string
 
   schemas:
     Error:
@@ -131,6 +227,450 @@ components:
           format: date-time
       required: [id, workspaceId, name, embeddingsEnabled, objectEmbeddingsEnabled]
 
+    ColumnType:
+      type: string
+      description: A column type. Anything else is refused with `400`.
+      enum:
+        - text
+        - varchar
+        - integer
+        - bigint
+        - smallint
+        - decimal
+        - numeric
+        - real
+        - double precision
+        - boolean
+        - date
+        - time
+        - timestamp
+        - timestamptz
+        - uuid
+        - json
+        - jsonb
+        - bytea
+
+    ColumnDefinition:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+          description: |
+            Starts with a letter; letters, numbers and underscores only. `id`,
+            `created_at` and `updated_at` are reserved, because every table gets
+            them automatically.
+          examples: [email]
+        type:
+          $ref: '#/components/schemas/ColumnType'
+        nullable:
+          type: boolean
+          description: Default `true`. `false` makes the column `NOT NULL`.
+        defaultValue:
+          type: string
+          description: |
+            A literal (a number, a quoted string, `true`, `false`, `NULL`) or
+            `now()` or `gen_random_uuid()`. **A default that is none of these is
+            dropped without an error**, and the column is created without one.
+          examples: ['now()']
+
+    Column:
+      type: object
+      description: One column as the database reports it.
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          description: The database's type name, for example `timestamp with time zone`.
+        nullable:
+          type: boolean
+        defaultValue:
+          type: [string, 'null']
+        isPrimaryKey:
+          type: boolean
+          description: Present and `true` on the primary key only.
+        foreignKey:
+          type: object
+          description: Present when the column references another table.
+          properties:
+            table:
+              type: string
+            column:
+              type: string
+            actualTable:
+              type: string
+
+    TableSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tableName:
+          type: string
+          description: The name you use everywhere in this API, as `tableName`.
+          examples: [orders]
+        actualTableName:
+          type: string
+          description: The name the table has in the database. No call takes it, and SQL you send uses `tableName`.
+        columnCount:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    RowFilters:
+      type: object
+      description: |
+        Column name to value. Every pair must match (they are joined with AND).
+
+        | Value | Matches |
+        | --- | --- |
+        | A string, number or boolean | Rows where the column equals it |
+        | `null` | Rows where the column is empty (`IS NULL`) |
+        | An array | Rows where the column equals any item (`IN`) |
+      additionalProperties: true
+      examples:
+        - { status: open, region: [east, west] }
+
+    Source:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The source ID. Use it as `sourceId`.
+        tenantId:
+          type: string
+        workspaceId:
+          type: string
+        namespaceId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          examples: [Website orders]
+        mode:
+          type: string
+          enum: [source, pool]
+          description: |
+            Always `source` for a new source. `pool` appears only on older
+            sources, which have no web addresses.
+        status:
+          type: string
+          enum: [active, disabled]
+          description: A disabled source refuses payloads. No call in this reference changes it.
+        scope:
+          type: string
+          enum: [namespace]
+        targetTableName:
+          type: string
+          description: The table this source writes to, as `tableName`.
+        routeId:
+          type: string
+          description: |
+            The **Live URL**'s ID. The full address is
+            `https://hos-ingest-gateway.onrender.com/{routeId}`. Absent when the
+            addresses could not be created; see
+            [Create a source](/docs/api-reference/namespaces/sources/createSource).
+          examples: [abc123def456ghi78jklmn]
+        testRouteId:
+          type: string
+          description: The **Test URL**'s ID, in the same form.
+        createdBy:
+          type: string
+          description: The user or service account that created it.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, name, status, scope]
+
+    MappingEntry:
+      type: object
+      required: [sourcePath, targetColumn, type]
+      properties:
+        sourcePath:
+          type: string
+          description: |
+            Where the value is in the payload. A dot reaches into a nested
+            object (`metadata.phone`), and a number is a position in a list
+            (`items.0.sku`).
+          examples: [customer.email]
+        targetColumn:
+          type: string
+          description: The column it is written to.
+          examples: [email]
+        type:
+          type: string
+          description: |
+            How the value is converted before it is written.
+
+            | `type` | Conversion |
+            | --- | --- |
+            | `integer`, `bigint`, `smallint` | Read as a whole number. Not a number becomes empty |
+            | `decimal`, `numeric`, `real`, `double precision` | Read as a number. Not a number becomes empty |
+            | `boolean` | `true`, `"true"` or `"1"` is true. **Anything else is false** |
+            | `json`, `jsonb` | An object or list is kept; a string is parsed as JSON |
+            | anything else (`text`, `timestamp`, `date`, `uuid`) | Passed through unchanged |
+          examples: [text]
+
+    KeyMapping:
+      type: object
+      properties:
+        mappings:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingEntry'
+        sourcePayloadId:
+          type: string
+          description: The test payload the mapping was built from.
+        sourcePayloadSnapshot:
+          description: |
+            The payload the mapping was built from, as you saved it. It can hold
+            real customer data.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    SqlHook:
+      type: object
+      description: A source's transform.
+      properties:
+        enabled:
+          type: boolean
+        sql:
+          type: string
+          description: One `SELECT` that reads `record`. See [Transform on ingest](/docs/namespaces/transform).
+          examples: ["SELECT lower(payload->>'email') AS email, payload->>'name' AS name FROM record"]
+        onError:
+          type: string
+          enum: [reject, passthrough]
+          description: |
+            `reject` drops a record the statement fails on and reports it.
+            `passthrough` writes that record as the key mapping produced it.
+        verifiedAt:
+          type: [string, 'null']
+          format: date-time
+          description: When the server last saved it. A save that enables it runs the statement first.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TransformSample:
+      type: object
+      description: One stored payload, before and after the transform.
+      properties:
+        identity:
+          type: object
+          properties:
+            id:
+              type: string
+              description: A row ID for a live sample, a test payload ID for a test one.
+            receivedAt:
+              type: [string, 'null']
+              format: date-time
+            origin:
+              type: string
+              enum: [live, test, mapping-snapshot]
+        before:
+          type: object
+          description: The record as the key mapping produced it.
+        after:
+          type: object
+          description: The row the transform returned. Absent when it was dropped or failed.
+        status:
+          type: string
+          enum: [transformed, filtered, error]
+          description: '`filtered` means the statement returned no row, so the record would be dropped on purpose.'
+        message:
+          type: string
+
+    TransformProvenance:
+      type: object
+      description: What the test actually ran against, and how old it is.
+      properties:
+        count:
+          type: integer
+        origin:
+          type: string
+          enum: [live, test, mapping-snapshot, mixed]
+        fellBack:
+          type: boolean
+          description: True when live payloads were preferred and there were none.
+        handPicked:
+          type: boolean
+        newestAt:
+          type: string
+          format: date-time
+        oldestAt:
+          type: string
+          format: date-time
+        newestAgeDays:
+          type: integer
+        predatesMapping:
+          type: boolean
+          description: True when the newest sample is older than the key mapping's last change.
+
+    TestPayload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The test payload ID. Use it as `sourcePayloadId` when you save a key mapping.
+        payload:
+          description: The body exactly as it was received.
+        receivedAt:
+          type: string
+          format: date-time
+
+    PayloadLogSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The payload ID. A stored row's `_payload_id` holds the same value.
+        receivedAt:
+          type: string
+          format: date-time
+        expireAt:
+          type: string
+          format: date-time
+          description: 30 days after `receivedAt`. The entry is deleted after this.
+        mode:
+          type: string
+          enum: [live, test]
+        status:
+          type: string
+          enum: [stored, filtered, rejected, failed]
+          description: |
+            | Status | What happened |
+            | --- | --- |
+            | `stored` | It became a row; `recordId` is the row's `id` |
+            | `filtered` | The transform dropped it on purpose |
+            | `rejected` | It was not accepted, for example nothing in it matched the mapping |
+            | `failed` | It was accepted but could not be stored |
+        stage:
+          type: string
+          enum: [gateway, ingest, delivery]
+          description: Where the outcome was decided.
+        reason:
+          type: string
+          description: A short code for a rejection or failure, for example `no-mapped-values`.
+        message:
+          type: string
+        recordId:
+          type: string
+        httpStatus:
+          type: integer
+        attempts:
+          type: integer
+        routeId:
+          type: string
+        contentType:
+          type: string
+        size:
+          type: integer
+          description: Body size in bytes.
+        tooLarge:
+          type: boolean
+          description: True when the body was over 256 KB and was not kept.
+
+    PayloadLogEntry:
+      allOf:
+        - $ref: '#/components/schemas/PayloadLogSummary'
+        - type: object
+          properties:
+            headers:
+              type: object
+              additionalProperties:
+                type: string
+              description: |
+                The request headers, lowercased. Credentials such as
+                `authorization`, `cookie` and `x-api-key` are never kept.
+            body:
+              description: The body as received, or `null` when it was too large to keep.
+
+    Upload:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The upload ID. Use it as `uploadId`.
+        fileName:
+          type: string
+          examples: [orders-2026.csv]
+        storagePath:
+          type: string
+        headers:
+          type: array
+          items:
+            type: string
+          description: The CSV's header row.
+        sampleRow:
+          type: object
+          additionalProperties:
+            type: string
+        rowCount:
+          type: integer
+        fileSize:
+          type: integer
+        status:
+          type: string
+          enum: [pending_mapping, mapped, imported]
+        uploadedAt:
+          type: string
+          format: date-time
+        uploadedBy:
+          type: string
+
+    RejectedRecord:
+      type: object
+      properties:
+        index:
+          type: integer
+          description: Position of the record in what you sent, from 0.
+        reason:
+          type: string
+          enum: [not-an-object, no-mapped-values, sql-hook-error, sql-hook-filtered]
+        message:
+          type: string
+
+    DuplicatePreflight:
+      type: object
+      properties:
+        clean:
+          type: boolean
+          description: True when no two rows share a value for the columns checked.
+        groupCount:
+          type: integer
+          description: How many distinct values are held by more than one row.
+        excessRows:
+          type: integer
+          description: How many rows would have to be removed. Pass this as `confirmExcessRows` to remove them.
+        sample:
+          type: array
+          description: Up to 10 of the largest groups.
+          items:
+            type: object
+            properties:
+              values:
+                type: array
+                items: {}
+                description: The shared values, in the order of `columns`.
+              count:
+                type: integer
+
   responses:
     BadRequest:
       description: The request is malformed or a required field is missing.
@@ -157,6 +697,13 @@ components:
 
     ServerError:
       description: Server side failure.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: The thing named in the path does not exist in this namespace.
       content:
         application/json:
           schema:
@@ -441,3 +988,2906 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/tables:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+
+    get:
+      tags: [Tables]
+      summary: List tables
+      operationId: listTables
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Lists the tables in a namespace, oldest first. There is no paging.
+
+        Use `tableName` from each entry as the `tableName` in every other call.
+        `actualTableName` is the name in the database and no call takes it.
+
+        **A read failure returns `200` with `success: false`** and an `error`,
+        not an error status. Check `success`.
+      responses:
+        '200':
+          description: The tables.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  tables:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TableSummary'
+                  error:
+                    type: string
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    post:
+      tags: [Tables]
+      summary: Create a table
+      operationId: createTable
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Creates a table in a namespace. Every table also gets three columns you
+        do not declare: `id` (a UUID primary key), `created_at` and
+        `updated_at`.
+
+        **`workspaceId` goes in the query string**, not the body. A service
+        account key has no workspace of its own, and without it the call
+        returns `400`. Send the namespace's own workspace, from
+        [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace):
+
+        ```bash
+        curl "$HOS_API/namespaces/$NAMESPACE_ID" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        Then create the table:
+
+        ```bash
+        curl -X POST "$HOS_API/namespaces/$NAMESPACE_ID/tables?workspaceId=$WORKSPACE_ID" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{"tableName":"orders","columns":[{"name":"email","type":"text"},{"name":"total","type":"numeric"}]}'
+        ```
+
+        **Rules for `tableName`:** starts with a letter; letters, numbers and
+        underscores only; at most 40 characters; not `meta`; not already used
+        in this namespace. At most 50 columns in one call.
+
+        A table that a source writes to can gain columns later: saving a
+        [key mapping](/docs/api-reference/namespaces/key-mapping/saveKeyMapping)
+        adds any mapped column the table does not have.
+      parameters:
+        - name: workspaceId
+          in: query
+          required: true
+          description: 'The namespace''s workspace: `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace). Omitting it returns `400`.'
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tableName, columns]
+              properties:
+                tableName:
+                  type: string
+                  description: The name you will use for this table in every other call.
+                  examples: [orders]
+                columns:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    $ref: '#/components/schemas/ColumnDefinition'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  tableName:
+                    type: string
+                  actualTableName:
+                    type: string
+                  columns:
+                    type: array
+                    items:
+                      type: string
+                    description: Every column name, including `id`, `created_at` and `updated_at`.
+        '400':
+          description: |
+            `workspaceId`, `tableName` or `columns` missing; a name or type that
+            breaks the rules above; a table with that name already exists; or
+            the database refused the table.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/tables/{tableName}/schema:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/TableName'
+
+    get:
+      tags: [Tables]
+      summary: Get a table's columns
+      operationId: getTableSchema
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Lists a table's columns as the database has them, with the primary key
+        and any references to other tables. This includes columns added by a
+        source, such as `_raw_payload` and `_payload_id`.
+
+        Get the `tableName` first:
+
+        ```bash
+        curl "$HOS_API/namespaces/$NAMESPACE_ID/tables" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+      responses:
+        '200':
+          description: The columns.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  tableName:
+                    type: string
+                  columns:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Column'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No table with this name in the namespace, or the columns could not be read.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/tables/{tableName}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/TableName'
+
+    delete:
+      tags: [Tables]
+      summary: Drop a table
+      operationId: dropTable
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Drops a table and **every row in it**. This is not reversible.
+
+        `confirm=true` must be in the query string. Without it the call returns
+        `400` and nothing is dropped.
+
+        Sources that write to the table are not removed. Delete them with
+        [Delete a source](/docs/api-reference/namespaces/sources/deleteSource),
+        or payloads sent to them will fail to store.
+      parameters:
+        - name: confirm
+          in: query
+          required: true
+          description: Must be exactly `true`.
+          schema:
+            type: string
+            enum: ['true']
+      responses:
+        '200':
+          description: Dropped.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  tableName:
+                    type: string
+        '400':
+          description: '`confirm=true` missing, no table with this name, or the database refused.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/tables/{tableName}/rows:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/TableName'
+
+    get:
+      tags: [Rows]
+      summary: List rows
+      operationId: listRows
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Reads rows from a table, newest first by default, with `count` set to
+        the total number of rows that match.
+
+        Page with `offset` and `limit` until you have `count` rows. The database
+        can return fewer rows than `limit` asks for, so move `offset` by the
+        number of rows you received, not by `limit`.
+
+        Every column named in `orderBy`, `select` or `filters` must exist in the
+        table. An unknown one is refused.
+
+        **A refusal or read failure returns `200` with `success: false`** and an
+        `error`, not an error status. Check `success`.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Rows to return. Default `50`.
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          description: Rows to skip. Default `0`.
+          schema:
+            type: integer
+        - name: orderBy
+          in: query
+          required: false
+          description: Column to sort by. Default `created_at`.
+          schema:
+            type: string
+        - name: ascending
+          in: query
+          required: false
+          description: '`true` sorts oldest or smallest first. Any other value, or none, sorts newest first.'
+          schema:
+            type: string
+            enum: ['true', 'false']
+        - name: select
+          in: query
+          required: false
+          description: Columns to return, separated by commas, for example `email,total`. Default is every column.
+          schema:
+            type: string
+        - name: filters
+          in: query
+          required: false
+          description: |
+            A JSON object, URL encoded, in the shape described under
+            `RowFilters`: `{"status":"open"}`. JSON that does not parse returns `400`.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The rows, or `success:false` with an `error`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  count:
+                    type: integer
+                    description: Total rows matching `filters`, across all pages.
+                  error:
+                    type: string
+        '400':
+          description: '`filters` is not valid JSON.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    post:
+      tags: [Rows]
+      summary: Insert a row
+      operationId: insertRow
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Inserts one row and returns it as stored. `id`, `created_at` and
+        `updated_at` are set by the database; if you send them they are
+        removed without an error.
+
+        If the namespace has search by meaning turned on for rows, the row is
+        prepared for [Search rows](/docs/api-reference/namespaces/search/searchRecords)
+        a moment after it is written.
+
+        A row inserted here does not go through a source, so it does not start
+        workflows that wait for a source's records.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: object
+                  additionalProperties: true
+                  description: Column name to value.
+                  examples:
+                    - { email: ada@example.com, total: 42.5 }
+      responses:
+        '201':
+          description: Inserted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  row:
+                    type: object
+                    additionalProperties: true
+        '400':
+          description: '`data` missing, no table with this name, or the database refused the row (an unknown column, a type mismatch, a missing required value).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    patch:
+      tags: [Rows]
+      summary: Update rows that match a filter
+      operationId: updateRows
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Updates **every** row that matches `filters`, in one statement, and
+        returns them. `filters` must name at least one column, so a whole table
+        cannot be overwritten by mistake.
+
+        `id` and `created_at` in `data` are ignored. `updated_at` is set to now.
+
+        To change one row by its `id`, use
+        [Update a row](/docs/api-reference/namespaces/rows/updateRow).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filters, data]
+              properties:
+                filters:
+                  $ref: '#/components/schemas/RowFilters'
+                data:
+                  type: object
+                  additionalProperties: true
+                  description: Column name to new value. Must not be empty.
+                  examples:
+                    - { status: closed }
+      responses:
+        '200':
+          description: Updated. `updatedCount` can be `0`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  updatedCount:
+                    type: integer
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '400':
+          description: '`filters` or `data` missing or empty, no table with this name, or the database refused the change.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [Rows]
+      summary: Delete rows that match a filter
+      operationId: deleteRows
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Deletes **every** row that matches `filters`. This is not reversible.
+        `filters` must name at least one column, so a whole table cannot be
+        emptied by mistake.
+
+        The filter goes in the request body, so send `Content-Type: application/json`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filters]
+              properties:
+                filters:
+                  $ref: '#/components/schemas/RowFilters'
+      responses:
+        '200':
+          description: Deleted. `deletedCount` can be `0`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  deletedCount:
+                    type: integer
+        '400':
+          description: '`filters` missing or empty, no table with this name, or the database refused.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/tables/{tableName}/rows/bulk:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/TableName'
+
+    post:
+      tags: [Rows]
+      summary: Insert many rows
+      operationId: insertRows
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Inserts rows in batches of 1,000. **A batch that fails is skipped whole
+        and the others are still written**, so a failure can be partial. Read
+        `insertedCount` and `failedCount` on both `201` and `400`.
+
+        `ids` lists the new rows' IDs in the order you sent them. It is absent
+        when that order could not be confirmed; treat a missing `ids` as
+        unknown, not as zero rows.
+
+        `id`, `created_at` and `updated_at` are removed from each row.
+
+        **`sourceId` needs a matching column.** With `sourceId`, every row is
+        tagged with it in a `_hos_source_id` column, and a table without that
+        column refuses every batch. To push rows through a source, use
+        [Import rows through a source](/docs/api-reference/namespaces/imports/importSourceRows)
+        instead.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rows]
+              properties:
+                rows:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: true
+                sourceId:
+                  type: string
+                  description: 'Optional. A source ID to tag the rows with, from [List sources](/docs/api-reference/namespaces/sources/listSources). See above.'
+      responses:
+        '201':
+          description: Every row was inserted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  insertedCount:
+                    type: integer
+                  failedCount:
+                    type: integer
+                  ids:
+                    type: array
+                    items:
+                      type: string
+        '400':
+          description: |
+            `rows` missing or empty, no table with this name, or at least one
+            batch failed. On a batch failure the body still carries
+            `insertedCount`, `failedCount` and `errors`, one per failed batch.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: false
+                  error:
+                    type: string
+                  insertedCount:
+                    type: integer
+                  failedCount:
+                    type: integer
+                  errors:
+                    type: array
+                    items:
+                      type: string
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/tables/{tableName}/rows/{rowId}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/TableName'
+      - name: rowId
+        in: path
+        required: true
+        description: |
+          The row's `id`, from [List rows](/docs/api-reference/namespaces/rows/listRows)
+          or the `row.id` returned by [Insert a row](/docs/api-reference/namespaces/rows/insertRow).
+        schema:
+          type: string
+          format: uuid
+
+    patch:
+      tags: [Rows]
+      summary: Update a row
+      operationId: updateRow
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Updates the row with this `id`. `updated_at` is set to now; `id` and
+        `created_at` in `data` are ignored.
+
+        Get the row ID first:
+
+        ```bash
+        curl "$HOS_API/namespaces/$NAMESPACE_ID/tables/orders/rows?limit=10" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        **An ID that matches no row returns `200` with `updatedCount: 0`**, not
+        `404`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: object
+                  additionalProperties: true
+                  description: Column name to new value. Must not be empty.
+                  examples:
+                    - { total: 50 }
+      responses:
+        '200':
+          description: Updated, or nothing matched.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  updatedCount:
+                    type: integer
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+        '400':
+          description: '`data` missing or empty, no table with this name, or the database refused the change.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [Rows]
+      summary: Delete a row
+      operationId: deleteRow
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Deletes the row with this `id`. This is not reversible.
+
+        **An ID that matches no row returns `200` with `deletedCount: 0`**, not
+        `404`, so a repeated call is safe.
+      responses:
+        '200':
+          description: Deleted, or nothing matched.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  deletedCount:
+                    type: integer
+        '400':
+          description: No table with this name, or the database refused.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/tables/{tableName}/duplicates:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/TableName'
+
+    post:
+      tags: [Duplicates]
+      summary: Find duplicate rows
+      operationId: findDuplicates
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Reports which values of `columns` are held by more than one row. It
+        changes nothing. It is a `POST` only so the column list can go in the
+        body.
+
+        Use it before adding a unique rule to a table: the rule cannot be added
+        while duplicates exist. Rows with an empty value in any of the columns
+        are not counted, because empty values never collide.
+
+        To remove the extra copies, pass `preflight.excessRows` to
+        [Remove duplicate rows](/docs/api-reference/namespaces/duplicates/resolveDuplicates).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [columns]
+              properties:
+                columns:
+                  description: The columns that together should be unique. An array, or one string separated by commas.
+                  oneOf:
+                    - type: array
+                      items:
+                        type: string
+                    - type: string
+                  examples:
+                    - [email]
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  preflight:
+                    $ref: '#/components/schemas/DuplicatePreflight'
+        '400':
+          description: '`columns` missing, no table with this name, or a column that does not exist.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/tables/{tableName}/duplicates/resolve:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/TableName'
+
+    post:
+      tags: [Duplicates]
+      summary: Remove duplicate rows
+      operationId: resolveDuplicates
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Deletes the extra copies so that no two rows share a value for
+        `columns`. **The newest row of each group is kept** (by `created_at`)
+        and the rest are deleted. This is not reversible.
+
+        `confirmExcessRows` must equal the number the server counts at the
+        moment of the call. Get it from
+        [Find duplicate rows](/docs/api-reference/namespaces/duplicates/findDuplicates):
+
+        ```bash
+        curl -X POST "$HOS_API/namespaces/$NAMESPACE_ID/tables/orders/duplicates" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{"columns":["email"]}'
+        ```
+
+        If rows arrived in between and the count moved, the call returns `409`
+        with the new `preflight` and deletes nothing. Check again and resend.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [columns, confirmExcessRows]
+              properties:
+                columns:
+                  description: The same columns you checked. An array, or one string separated by commas.
+                  oneOf:
+                    - type: array
+                      items:
+                        type: string
+                    - type: string
+                  examples:
+                    - [email]
+                confirmExcessRows:
+                  type: integer
+                  description: '`preflight.excessRows` from the check.'
+                  examples: [12]
+      responses:
+        '200':
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  removed:
+                    type: integer
+        '400':
+          description: '`columns` or `confirmExcessRows` missing, no table with this name, or the database refused.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: The count changed since you checked. Nothing was deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: false
+                  error:
+                    type: string
+                  preflight:
+                    $ref: '#/components/schemas/DuplicatePreflight'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sql:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+
+    post:
+      tags: [SQL]
+      summary: Run a SQL statement
+      operationId: executeSql
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Runs one statement against this namespace's tables, named by
+        `tableName`. Every table you name must be in this namespace.
+
+        | Statement | What happens | Status |
+        | --- | --- | --- |
+        | `SELECT` | Runs as written; rows in `result.rows` | `200` |
+        | `CREATE TABLE` | Read into a column list and created as [Create a table](/docs/api-reference/namespaces/tables/createTable) does, with the same rules. Table level constraints are ignored | `201` |
+        | `INSERT` | One row, from `INSERT INTO t (a, b) VALUES (1, 'x')` | `201` |
+        | `UPDATE` | See below | `200` |
+        | `ALTER TABLE` | Not supported here | `501` |
+        | `DELETE`, `DROP`, `TRUNCATE` | Refused | `400` |
+
+        **`UPDATE` here understands only `column = value` conditions joined with
+        `AND`.** Any other condition in the `WHERE` clause (`>`, `LIKE`, `OR`,
+        `IN`) is left out of the filter without an error, so the update can
+        reach more rows than you meant. For anything beyond equality, use
+        [Run or test a SQL statement](/docs/api-reference/namespaces/sql/runSql),
+        which runs the statement as written.
+
+        A database error returns `500` with a generic message. See
+        [Running SQL](/docs/namespaces/sql) for what is refused and why.
+      parameters:
+        - name: workspaceId
+          in: query
+          required: false
+          description: 'Optional. When sent, it must be the namespace''s own workspace, from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).'
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sql]
+              properties:
+                sql:
+                  type: string
+                  description: One statement. Comments are removed before it is read.
+                  examples: ["SELECT email, total FROM orders WHERE total > 100"]
+      responses:
+        '200':
+          description: A `SELECT` or `UPDATE` ran.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  type:
+                    type: string
+                    enum: [query, dml]
+                  result:
+                    type: object
+                    properties:
+                      operation:
+                        type: string
+                        enum: [SELECT, UPDATE]
+                      rows:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: true
+                      rowCount:
+                        type: integer
+                      rowsAffected:
+                        type: integer
+                      tableName:
+                        type: string
+                      message:
+                        type: string
+        '201':
+          description: A `CREATE TABLE` or `INSERT` ran.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  type:
+                    type: string
+                    enum: [ddl, dml]
+                  result:
+                    type: object
+                    properties:
+                      operation:
+                        type: string
+                        enum: [INSERT]
+                      tableName:
+                        type: string
+                      rowsAffected:
+                        type: integer
+                      row:
+                        type: object
+                        additionalProperties: true
+                      message:
+                        type: string
+        '400':
+          description: '`sql` missing, a refused statement, a table that is not in this namespace, a statement that names no table, or a statement that could not be read.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+        '501':
+          description: A statement type this call does not run, such as `ALTER TABLE`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /namespaces/{namespaceId}/sql/run:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+
+    post:
+      tags: [SQL]
+      summary: Run or test a SQL statement
+      operationId: runSql
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Runs one `SELECT`, `INSERT` or `UPDATE` exactly as written, with the
+        full `WHERE` clause. Other statement types are refused with `400`.
+        `UPDATE` must have a `WHERE` clause.
+
+        **`dryRun: true` runs the statement for real and then undoes it**, so
+        you see the rows it would return or change without keeping the change.
+        Use it to check a statement before running it, or before saving it as a
+        [transform](/docs/api-reference/namespaces/transform/saveSourceTransform).
+        Still `datasource:manage`, because a dry run reads real data.
+
+        At most 200 rows are returned; `rowCount` and `truncated` say how many
+        there were.
+
+        Rows inserted here are not prepared for
+        [Search rows](/docs/api-reference/namespaces/search/searchRecords). Use
+        [Insert a row](/docs/api-reference/namespaces/rows/insertRow) when they
+        need to be found by meaning.
+      parameters:
+        - name: workspaceId
+          in: query
+          required: false
+          description: 'Optional. When sent, it must be the namespace''s own workspace, from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).'
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sql]
+              properties:
+                sql:
+                  type: string
+                  examples: ["UPDATE orders SET status = 'late' WHERE due_at < now() AND status = 'open'"]
+                dryRun:
+                  type: boolean
+                  description: '`true` undoes the statement after it runs. Default `false`.'
+      responses:
+        '200':
+          description: The statement ran (and was undone, for a dry run).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  dryRun:
+                    type: boolean
+                  operationType:
+                    type: string
+                    enum: [select, insert, update]
+                  tables:
+                    type: array
+                    items:
+                      type: string
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  rowCount:
+                    type: integer
+                  truncated:
+                    type: boolean
+                  rowsAffected:
+                    type: integer
+                  executedSQL:
+                    type: string
+                    description: The statement as it ran, with each table's database name in place of `tableName`.
+        '400':
+          description: '`sql` missing, a statement type other than `SELECT`, `INSERT` or `UPDATE`, a table outside this namespace, or the database refused it. Every failure here is the statement''s, so read `error`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/records/search:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+
+    post:
+      tags: [Search]
+      summary: Search rows
+      operationId: searchRecords
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Finds rows in one table by meaning: describe what you are looking for
+        in plain words. The query is first expanded by a model, and the
+        expanded text is returned as `expandedQuery`.
+
+        **Search by meaning over rows is off by default.** Turn it on with
+        `embeddingsEnabled` in
+        [Update a namespace](/docs/api-reference/namespaces/namespaces/updateNamespace).
+        Rows written while it was off are not searchable.
+
+        | Response | Meaning |
+        | --- | --- |
+        | `searchable: true`, `matches` | The search ran. An empty list is a real "nothing matched" |
+        | `searchable: false` | Nothing could have matched. `reason` says why (`embeddings_disabled`, `no_embedded_rows`), `remedy` says what to do, and `totalRows` / `embeddedRows` show coverage |
+        | `success: false` | The search failed, for example no table with this name. **Still `200`** |
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query, tableName]
+              properties:
+                query:
+                  type: string
+                  examples: [customers who asked about a refund]
+                tableName:
+                  type: string
+                  description: 'The table to search, as `tableName` from [List tables](/docs/api-reference/namespaces/tables/listTables).'
+                matchLimit:
+                  type: integer
+                  description: Most matches to return. Default `10`, kept between `1` and `100`.
+                similarityThreshold:
+                  type: number
+                  description: Lowest similarity to return, from `0` to `1`. Default `0.3`.
+      responses:
+        '200':
+          description: The result. Check `success` and `searchable`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  searchable:
+                    type: boolean
+                  matches:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        tableName:
+                          type: string
+                        payload:
+                          type: object
+                          additionalProperties: true
+                          description: The row.
+                        similarity:
+                          type: number
+                        createdAt:
+                          type: string
+                          format: date-time
+                  expandedQuery:
+                    type: string
+                  reason:
+                    type: string
+                  remedy:
+                    type: string
+                  totalRows:
+                    type: integer
+                  embeddedRows:
+                    type: integer
+                  error:
+                    type: string
+        '400':
+          description: '`query` or `tableName` missing.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+
+    get:
+      tags: [Sources]
+      summary: List sources
+      operationId: listSources
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Lists the sources in a namespace, oldest first. There is no paging.
+
+        **An empty list can also mean the read failed**, or that `workspaceId`
+        is not the namespace's own workspace: the call returns `200` with an
+        empty array rather than an error.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+        - name: mode
+          in: query
+          required: false
+          description: Only sources in this mode. Any other value returns `400`.
+          schema:
+            type: string
+            enum: [source, pool]
+      responses:
+        '200':
+          description: The sources.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  dataSources:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Source'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    post:
+      tags: [Sources]
+      summary: Create a source
+      operationId: createSource
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Creates a source that writes to one table, and gives it two web
+        addresses:
+
+        | | Address | What it does |
+        | --- | --- | --- |
+        | **Test URL** | `https://hos-ingest-gateway.onrender.com/{testRouteId}` | Captures the payload so you can build the key mapping. Writes nothing |
+        | **Live URL** | `https://hos-ingest-gateway.onrender.com/{routeId}` | Maps the payload and writes a row |
+
+        Both take a JSON `POST` with no API key. See
+        [Send a payload to a source](/docs/api-reference/namespaces/ingestion/sendSourcePayload).
+        **Treat both addresses as secrets**: anyone holding one can put rows in
+        your table.
+
+        The table must already exist. Create it with
+        [Create a table](/docs/api-reference/namespaces/tables/createTable), or
+        list what is there:
+
+        ```bash
+        curl "$HOS_API/namespaces/$NAMESPACE_ID/tables" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        Then create the source. `workspaceId` is the namespace's own workspace:
+
+        ```bash
+        curl -X POST "$HOS_API/namespaces/$NAMESPACE_ID/sources" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{"workspaceId":"'$WORKSPACE_ID'","name":"Website orders","targetTableName":"orders"}'
+        ```
+
+        **A source with no key mapping writes nothing.** The Live URL answers
+        `422` until you
+        [save a key mapping](/docs/api-reference/namespaces/key-mapping/saveKeyMapping).
+
+        **Check that `routeId` and `testRouteId` are present.** If the
+        addresses could not be created, the source is still created and
+        returned without them, with `201`. Delete it and create it again.
+
+        `workspaceId` is not checked against the namespace. A different
+        workspace creates a source that the other calls cannot find.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workspaceId, name, targetTableName]
+              properties:
+                workspaceId:
+                  type: string
+                  description: 'The namespace''s own workspace: `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).'
+                name:
+                  type: string
+                  description: A display name. Not unique.
+                  examples: [Website orders]
+                targetTableName:
+                  type: string
+                  description: 'The table to write to, as `tableName` from [List tables](/docs/api-reference/namespaces/tables/listTables).'
+                  examples: [orders]
+                mode:
+                  type: string
+                  enum: [source, pool]
+                  description: Leave it out. `pool` creates a source with no web addresses and is kept only for older clients.
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  dataSource:
+                    $ref: '#/components/schemas/Source'
+        '400':
+          description: '`workspaceId`, `name` or `targetTableName` missing, an unknown `mode`, or no table with that name in the namespace.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+
+    get:
+      tags: [Sources]
+      summary: Get a source
+      operationId: getSource
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Reads one source, including `routeId` and `testRouteId`.
+
+        Get the source ID first:
+
+        ```bash
+        curl "$HOS_API/namespaces/$NAMESPACE_ID/sources?workspaceId=$WORKSPACE_ID" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: The source.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  dataSource:
+                    $ref: '#/components/schemas/Source'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    patch:
+      tags: [Sources]
+      summary: Rename a source
+      operationId: updateSource
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Changes a source's name. The name is the only thing this call changes:
+        the table, the addresses and the status stay as they are.
+
+        **An unknown `sourceId` returns `400`**, not `404`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workspaceId, name]
+              properties:
+                workspaceId:
+                  type: string
+                  description: 'The namespace''s own workspace: `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).'
+                name:
+                  type: string
+                  examples: [Website orders 2026]
+      responses:
+        '200':
+          description: Renamed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  dataSource:
+                    $ref: '#/components/schemas/Source'
+        '400':
+          description: '`workspaceId` or `name` missing, or no such source.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [Sources]
+      summary: Delete a source
+      operationId: deleteSource
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Deletes a source. Its Test URL and Live URL stop working, and its test
+        payloads and payload log are deleted. **Rows it already wrote stay in
+        the table.**
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such source, or the delete failed. Read `error`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /{routeId}:
+    servers:
+      - url: https://hos-ingest-gateway.onrender.com
+        description: Source web addresses
+    parameters:
+      - name: routeId
+        in: path
+        required: true
+        description: |
+          `testRouteId` for the Test URL, or `routeId` for the Live URL, from
+          [Get a source](/docs/api-reference/namespaces/sources/getSource).
+        schema:
+          type: string
+          examples: [abc123def456ghi78jklmn]
+
+    post:
+      tags: [Ingestion]
+      summary: Send a payload to a source
+      operationId: sendSourcePayload
+      security: []
+      description: |
+        **No API key.** This is the address you give another system. It is on a
+        different host from the rest of the API:
+        `https://hos-ingest-gateway.onrender.com/{routeId}`. Prefer the full
+        address in `ingestUrls` from
+        [Get an example payload](/docs/api-reference/namespaces/ingestion/getSourceSamplePayload)
+        over building it yourself.
+
+        Get the two route IDs first:
+
+        ```bash
+        curl "$HOS_API/namespaces/$NAMESPACE_ID/sources/$SOURCE_ID?workspaceId=$WORKSPACE_ID" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        Then send JSON to the Test URL while you build the mapping:
+
+        ```bash
+        curl -X POST "https://hos-ingest-gateway.onrender.com/$TEST_ROUTE_ID" \
+          -H "Content-Type: application/json" \
+          -d '{"email":"ada@example.com","total":42.5}'
+        ```
+
+        | | Test URL (`testRouteId`) | Live URL (`routeId`) |
+        | --- | --- | --- |
+        | Writes a row | No | Yes, a moment after the `200` |
+        | Needs a key mapping | No | Yes; without one every payload gets `422` |
+        | Checks the shape | No | `422` when none of the mapped fields are present |
+        | Success response | The stored test payload, with its ID as `recordId` | `{}` |
+        | Starts workflows | No | Yes |
+
+        **Send `Content-Type: application/json`.** A JSON body sent as plain
+        text is not read, and the Live URL answers `422` with the reason
+        `not-an-object`.
+
+        **A `200` from the Live URL means received, not stored.** Storing
+        happens a moment later and can still fail, for example when the
+        transform rejects the record. Those outcomes are in
+        [List live payloads](/docs/api-reference/namespaces/payloads/listSourcePayloads),
+        not returned to the sender.
+
+        A payload that carries some of the mapped fields is accepted; the
+        columns it does not carry are left out of the row. See
+        [Sources](/docs/namespaces/sources) for the full behaviour.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+              description: Any JSON object. The key mapping decides which fields become columns.
+              examples:
+                - { email: ada@example.com, total: 42.5, metadata: { phone: '416 555 0101' } }
+      responses:
+        '200':
+          description: |
+            Received. From the Live URL the body is `{}`. From the Test URL it
+            describes the captured payload.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  mode:
+                    type: string
+                    enum: [test]
+                  namespaceId:
+                    type: string
+                  sourceId:
+                    type: string
+                  tableName:
+                    type: string
+                  recordId:
+                    type: string
+                    description: The test payload ID. Use it as `sourcePayloadId` when you save a key mapping.
+                  message:
+                    type: string
+        '403':
+          description: The source is turned off.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: No source has this address.
+        '422':
+          description: |
+            Live URL only. None of the mapped fields were found in the payload,
+            the source has no key mapping, or the body was not read as JSON.
+            Resending the same body gets the same answer.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    examples: [Payload not mappable]
+                  reason:
+                    type: string
+                    examples: [no-mapped-values]
+                  message:
+                    type: string
+                  routeId:
+                    type: string
+                  ingestId:
+                    type: string
+                  receivedKeys:
+                    type: array
+                    items:
+                      type: string
+                    description: The top level field names you sent, never their values.
+                  expectedKeys:
+                    type: array
+                    items:
+                      type: string
+                    description: The paths the key mapping reads.
+        '429':
+          description: Too many requests to this address. Wait the number of seconds in `Retry-After`, then resend.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+
+  /namespaces/{namespaceId}/sources/{sourceId}/sample-payload:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+
+    get:
+      tags: [Ingestion]
+      summary: Get an example payload
+      operationId: getSourceSamplePayload
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Builds the JSON body this source expects from its key mapping, and
+        returns it with the source's full Test and Live URLs and a ready to run
+        `curl` for each.
+
+        **The values are placeholders** chosen from each mapping's `type` so
+        the example maps and stores: `""` for text, `0` for numbers, `false`
+        for true or false, the current time for a timestamp, today for a date,
+        an all-zero UUID, and `[]` or `{}` for JSON. Replace them before sending
+        anything you want to keep.
+
+        `values=snapshot` fills in the values from the payload the mapping was
+        built from instead. That payload can hold real customer data.
+
+        A source with no key mapping returns `409`, and that response does not
+        carry the addresses. Before the mapping exists, build the Test URL from
+        `testRouteId` as shown in
+        [Send a payload to a source](/docs/api-reference/namespaces/ingestion/sendSourcePayload).
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+        - name: values
+          in: query
+          required: false
+          description: '`placeholder` (default) or `snapshot`. Any other value returns `400`.'
+          schema:
+            type: string
+            enum: [placeholder, snapshot]
+      responses:
+        '200':
+          description: The example.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  sourceId:
+                    type: string
+                  sourceName:
+                    type: string
+                  values:
+                    type: string
+                    enum: [placeholder, snapshot]
+                  payload:
+                    type: object
+                    additionalProperties: true
+                    description: 'The body to send, as JSON with `Content-Type: application/json`.'
+                  fieldCount:
+                    type: integer
+                  conflicts:
+                    type: array
+                    items:
+                      type: string
+                    description: Mapped paths that could not all be shown, for example `a` and `a.b` together. Empty when clean.
+                  ingestUrls:
+                    type: object
+                    properties:
+                      live:
+                        type: [string, 'null']
+                      test:
+                        type: [string, 'null']
+                  curl:
+                    type: object
+                    properties:
+                      live:
+                        type: [string, 'null']
+                      test:
+                        type: [string, 'null']
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such source.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: The source has no key mapping yet, so there is no payload shape to show. `code` is `no-key-mapping`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/key-mapping:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+
+    get:
+      tags: [Key mapping]
+      summary: Get a key mapping
+      operationId: getKeyMapping
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Reads a source's key mapping. `keyMapping` is `null` when none has been
+        saved.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: The mapping, or `null`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  keyMapping:
+                    oneOf:
+                      - $ref: '#/components/schemas/KeyMapping'
+                      - type: 'null'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    put:
+      tags: [Key mapping]
+      summary: Save a key mapping
+      operationId: saveKeyMapping
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Sets which path in a payload feeds which column. **It replaces the
+        whole list**, so send every pair each time. The Live URL checks
+        payloads against the new paths straight away.
+
+        Build it from a payload you sent to the Test URL. Get that payload's ID
+        and body first:
+
+        ```bash
+        curl "$HOS_API/namespaces/$NAMESPACE_ID/sources/$SOURCE_ID/test-payloads?workspaceId=$WORKSPACE_ID" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        Then save the mapping:
+
+        ```bash
+        curl -X PUT "$HOS_API/namespaces/$NAMESPACE_ID/sources/$SOURCE_ID/key-mapping" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{
+            "workspaceId": "'$WORKSPACE_ID'",
+            "sourcePayloadId": "'$TEST_PAYLOAD_ID'",
+            "mappings": [
+              { "sourcePath": "email", "targetColumn": "email", "type": "text" },
+              { "sourcePath": "total", "targetColumn": "total", "type": "numeric" }
+            ]
+          }'
+        ```
+
+        **Saving also changes the table**, so that a mapped payload can always
+        be written. Each change is listed in `reconcile`:
+
+        - `_raw_payload` and `_payload_id` columns are added. Every row keeps
+          the untouched payload it came from.
+        - A mapped `targetColumn` the table does not have is added, allowing
+          empty values. Its type follows the mapping's `type`; an unrecognised
+          type becomes `text`.
+        - Columns that are required and have no default stop being required
+          (`relaxedColumns`), because a payload that leaves a field out must
+          still be stored.
+
+        If the table could not be changed, the mapping is still saved and
+        `reconcile.warning` says why.
+
+        The source is not looked up first: check `sourceId` with
+        [Get a source](/docs/api-reference/namespaces/sources/getSource).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workspaceId, mappings, sourcePayloadId]
+              properties:
+                workspaceId:
+                  type: string
+                  description: 'The namespace''s own workspace: `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).'
+                mappings:
+                  type: array
+                  minItems: 1
+                  items:
+                    $ref: '#/components/schemas/MappingEntry'
+                sourcePayloadId:
+                  type: string
+                  description: 'The test payload the mapping was built from: `id` from [List test payloads](/docs/api-reference/namespaces/payloads/listSourceTestPayloads). Required.'
+                sourcePayloadSnapshot:
+                  description: |
+                    Optional. That payload's body. It is what `values=snapshot`
+                    and the transform test fall back to, so include it when the
+                    source has no other stored payloads.
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  keyMapping:
+                    $ref: '#/components/schemas/KeyMapping'
+                  reconcile:
+                    type: object
+                    properties:
+                      relaxedColumns:
+                        type: array
+                        items:
+                          type: string
+                      addedColumns:
+                        type: array
+                        items:
+                          type: string
+                      warning:
+                        type: string
+        '400':
+          description: '`workspaceId`, `mappings` or `sourcePayloadId` missing, an empty `mappings`, or an entry without `sourcePath`, `targetColumn` and `type`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [Key mapping]
+      summary: Clear a key mapping
+      operationId: clearKeyMapping
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Removes a source's key mapping. **From then on the Live URL answers
+        `422` to every payload** until a new mapping is saved. Columns the
+        mapping added to the table stay.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: Cleared.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/sql-hook:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+
+    get:
+      tags: [Transform]
+      summary: Get a transform
+      operationId: getSourceTransform
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Reads a source's transform: the one `SELECT` that runs on every record
+        after the key mapping and before the row is written. `sqlHook` is
+        `null` when there is none. See [Transform on ingest](/docs/namespaces/transform).
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: The transform, or `null`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  sqlHook:
+                    oneOf:
+                      - $ref: '#/components/schemas/SqlHook'
+                      - type: 'null'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    put:
+      tags: [Transform]
+      summary: Save a transform
+      operationId: saveSourceTransform
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Stores a source's transform and turns it on or off.
+
+        **Turning it on runs it first.** The server maps up to five payloads
+        the source has already received, runs the statement over them, undoes
+        the result, and refuses to save with `400` if any of them errors. The
+        `400` carries the per payload `samples` so you can see which one failed.
+        A record the statement drops on purpose does not block the save.
+
+        A source that has received nothing, and has no key mapping, cannot be
+        tested, so it cannot have a transform turned on. Send something to its
+        Test URL first.
+
+        Turning it off (`enabled: false`) is never blocked and is not tested.
+        It keeps the statement; [Remove a transform](/docs/api-reference/namespaces/transform/deleteSourceTransform)
+        deletes it.
+
+        **What you return is the whole row.** Columns your statement does not
+        return are not written. Test with
+        [Test a transform](/docs/api-reference/namespaces/transform/testSourceTransform)
+        and compare `mappedColumns` with what you return.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+                  description: Must be a JSON boolean.
+                sql:
+                  type: string
+                  description: One `SELECT` that reads `record`. Required when `enabled` is `true`.
+                  examples: ["SELECT lower(payload->>'email') AS email, payload->>'total' AS total FROM record"]
+                onError:
+                  type: string
+                  enum: [reject, passthrough]
+                  description: 'Default `reject`. Any value other than `passthrough` is stored as `reject`.'
+                origin:
+                  type: string
+                  enum: [auto, live, test]
+                  description: 'Which stored payloads to test against. `auto` (default) prefers payloads already written as rows, then test payloads, then the mapping''s snapshot.'
+                selected:
+                  type: array
+                  description: Optional. Test against these payloads instead of letting the server choose.
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: 'A row `id` for `live`, or a test payload `id` from [List test payloads](/docs/api-reference/namespaces/payloads/listSourceTestPayloads) for `test`.'
+                      origin:
+                        type: string
+                        enum: [live, test]
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  sqlHook:
+                    $ref: '#/components/schemas/SqlHook'
+        '400':
+          description: |
+            `enabled` missing or not a boolean, `sql` missing when enabling, or
+            the statement failed on at least one stored payload. The last case
+            also carries `samples`, `provenance` and `verifiedAgainst`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: false
+                  error:
+                    type: string
+                  samples:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TransformSample'
+                  provenance:
+                    $ref: '#/components/schemas/TransformProvenance'
+                  verifiedAgainst:
+                    type: string
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [Transform]
+      summary: Remove a transform
+      operationId: deleteSourceTransform
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Deletes a source's transform. The next record is written as the key
+        mapping produces it. Rows already written are not touched.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: Removed, or there was none.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/sql-hook/test:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+
+    post:
+      tags: [Transform]
+      summary: Test a transform
+      operationId: testSourceTransform
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Runs a statement over up to five payloads the source has already
+        received, mapped the way ingestion maps them, and undoes the result.
+        Nothing is saved. This is the same check
+        [Save a transform](/docs/api-reference/namespaces/transform/saveSourceTransform)
+        runs before it turns one on.
+
+        **A statement that fails still returns `200`**, with `success: false`
+        and the failure in `error` or in each sample's `message`. The question
+        was "what does this do", and that is the answer.
+
+        `provenance` says what the test ran against and how old it is.
+        `predatesMapping: true` means the newest sample is older than the
+        current key mapping, so the result may not match live traffic.
+
+        `mappedColumns` lists the columns the key mapping produces. A column in
+        it that your statement does not return will not be written.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sql]
+              properties:
+                sql:
+                  type: string
+                  examples: ["SELECT lower(payload->>'email') AS email FROM record WHERE payload->>'email' IS NOT NULL"]
+                origin:
+                  type: string
+                  enum: [auto, live, test]
+                  description: Which stored payloads to test against. Default `auto`.
+                selected:
+                  type: array
+                  description: Optional. Test against these payloads instead of letting the server choose.
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: 'A row `id` for `live`, or a test payload `id` from [List test payloads](/docs/api-reference/namespaces/payloads/listSourceTestPayloads) for `test`.'
+                      origin:
+                        type: string
+                        enum: [live, test]
+      responses:
+        '200':
+          description: The result. Check `success`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    description: True when no sample errored.
+                  samples:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TransformSample'
+                  preparedSQL:
+                    type: string
+                  provenance:
+                    $ref: '#/components/schemas/TransformProvenance'
+                  mappedColumns:
+                    type: array
+                    items:
+                      type: string
+                  verifiedAgainst:
+                    type: string
+                    description: One sentence describing what the test ran against.
+                  error:
+                    type: string
+                    description: Set when the statement itself failed, or there was nothing to test against.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/test-payloads:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+
+    get:
+      tags: [Payloads]
+      summary: List test payloads
+      operationId: listSourceTestPayloads
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Lists the payloads the source's Test URL captured, newest first. Use an
+        entry's `id` as `sourcePayloadId` and its `payload` to build a
+        [key mapping](/docs/api-reference/namespaces/key-mapping/saveKeyMapping).
+
+        Page with `offset` while `hasMore` is `true`.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+        - name: limit
+          in: query
+          required: false
+          description: Default `20`, kept between `1` and `100`.
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          description: Default `0`.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The test payloads.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  records:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TestPayload'
+                  hasMore:
+                    type: boolean
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/test-payloads/{recordId}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+      - name: recordId
+        in: path
+        required: true
+        description: 'The test payload: `id` from [List test payloads](/docs/api-reference/namespaces/payloads/listSourceTestPayloads), or `recordId` returned by the Test URL.'
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      tags: [Payloads]
+      summary: Get a test payload
+      operationId: getSourceTestPayload
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Reads one captured test payload.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: The test payload.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  record:
+                    $ref: '#/components/schemas/TestPayload'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [Payloads]
+      summary: Delete a test payload
+      operationId: deleteSourceTestPayload
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Deletes one captured test payload. An ID that does not exist also
+        returns `200`.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/payloads:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+
+    get:
+      tags: [Payloads]
+      summary: List live payloads
+      operationId: listSourcePayloads
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Lists every payload the source's Live URL received and what happened to
+        it, newest first, without the bodies. This is where to look when a
+        `200` from the Live URL did not become a row.
+
+        Entries are kept for 30 days. Page by passing the last `nextCursor` as
+        `cursor`; there are no more pages when `nextCursor` is absent.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+        - name: status
+          in: query
+          required: false
+          description: Only entries with this outcome. Any other value returns `400`.
+          schema:
+            type: string
+            enum: [stored, filtered, rejected, failed]
+        - name: mode
+          in: query
+          required: false
+          description: '`live` or `test`. Any other value returns `400`.'
+          schema:
+            type: string
+            enum: [live, test]
+        - name: limit
+          in: query
+          required: false
+          description: Default `50`, kept between `1` and `200`.
+          schema:
+            type: integer
+        - name: cursor
+          in: query
+          required: false
+          description: '`nextCursor` from the previous page.'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One page of entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  payloads:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PayloadLogSummary'
+                  nextCursor:
+                    type: string
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/payloads/{payloadId}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+      - name: payloadId
+        in: path
+        required: true
+        description: 'The entry: `id` from [List live payloads](/docs/api-reference/namespaces/payloads/listSourcePayloads), or a row''s `_payload_id`.'
+        schema:
+          type: string
+
+    get:
+      tags: [Payloads]
+      summary: Get a live payload
+      operationId: getSourcePayload
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Reads one entry with the headers and body it arrived with. An entry
+        past its 30 days returns `404`.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: The entry.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  payload:
+                    $ref: '#/components/schemas/PayloadLogEntry'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [Payloads]
+      summary: Delete a live payload
+      operationId: deleteSourcePayload
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Deletes one entry from the log. The row it became, if any, stays. An ID
+        that does not exist also returns `200`.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/raw-samples:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+
+    get:
+      tags: [Payloads]
+      summary: List stored payloads
+      operationId: listSourceRawSamples
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Lists the original payloads kept on the newest rows in the source's
+        table (`_raw_payload`), newest first. Unlike the live payload log these
+        do not expire, because they are part of the rows.
+
+        Use them to build or fix a key mapping from what the sending system
+        really sends. They can hold real customer data.
+
+        Page with `offset` while `hasMore` is `true`.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+        - name: limit
+          in: query
+          required: false
+          description: Default `20`, kept between `1` and `100`.
+          schema:
+            type: integer
+        - name: offset
+          in: query
+          required: false
+          description: Default `0`.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The payloads. Empty when the source has no table or no rows yet.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  samples:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: The row ID.
+                        payloadId:
+                          type: [string, 'null']
+                        receivedAt:
+                          type: [string, 'null']
+                          format: date-time
+                        payload:
+                          description: The payload as received.
+                  hasMore:
+                    type: boolean
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/import-rows:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+
+    post:
+      tags: [Imports]
+      summary: Import rows through a source
+      operationId: importSourceRows
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Sends one chunk of raw records through a source, exactly as if each had
+        arrived at the Live URL: the key mapping, the transform, and the write.
+        This is the way to import a large CSV: parse it yourself, send it in
+        chunks of a few hundred to a few thousand rows, keyed by the CSV header.
+
+        **Each chunk is processed once.** `importId` names the whole import and
+        `chunkIndex` the chunk. Sending the same pair again returns the first
+        result with `duplicate: true` and writes nothing, so a retry after a
+        timeout is safe. A chunk still in progress when the retry arrives also
+        returns `duplicate: true`, with zero counts; ask again after a few
+        seconds. Use a new `importId` for each file.
+
+        **Automations are off by default.** With `runAutomations: true`, every
+        stored row starts the workflows that wait for this source's records,
+        so ten thousand rows can start ten thousand runs.
+
+        The source needs a [key mapping](/docs/api-reference/namespaces/key-mapping/saveKeyMapping).
+        Without one every record is rejected with `no-mapped-values`.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rows, importId, chunkIndex]
+              properties:
+                rows:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: true
+                  description: Raw records, keyed the way the key mapping's `sourcePath` reads them.
+                  examples:
+                    - [{ email: ada@example.com, total: '42.50' }]
+                importId:
+                  type: string
+                  description: Your own ID for this import, the same on every chunk of one file.
+                  examples: [orders-2026-12-04]
+                chunkIndex:
+                  type: integer
+                  minimum: 0
+                  description: The chunk's position, from 0.
+                runAutomations:
+                  type: boolean
+                  description: Default `false`.
+      responses:
+        '200':
+          description: The chunk was processed, or was already processed.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  insertedCount:
+                    type: integer
+                  rejected:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RejectedRecord'
+                    description: Records that did not become rows. `index` is the position within this chunk.
+                  publishedCount:
+                    type: integer
+                    description: How many rows started automations. `0` unless `runAutomations` was `true`.
+                  duplicate:
+                    type: boolean
+        '400':
+          description: '`rows`, `importId` or `chunkIndex` missing; no such source; or the chunk failed. A failed chunk can be retried with the same `chunkIndex`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/import:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+
+    post:
+      tags: [Imports]
+      summary: Import mapped records
+      operationId: importSourceRecords
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Writes records that you have **already mapped**, keyed by column name,
+        into the source's table. The key mapping and the transform are not
+        applied. For raw records, use
+        [Import rows through a source](/docs/api-reference/namespaces/imports/importSourceRows).
+
+        Each row is tagged with the source in a `_hos_source_id` column. **A
+        table without that column refuses the import with `500`.**
+
+        It is not safe to retry: sending the same records twice writes them
+        twice.
+
+        **Automations are off by default.** With `runAutomations: true` the
+        workflows that wait for this source's records are started for each row,
+        shortly after the call returns.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [records]
+              properties:
+                records:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    additionalProperties: true
+                  description: Column name to value.
+                  examples:
+                    - [{ email: ada@example.com, total: 42.5 }]
+                runAutomations:
+                  type: boolean
+                  description: Default `false`.
+      responses:
+        '200':
+          description: Imported.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  insertedCount:
+                    type: integer
+                  failedCount:
+                    type: integer
+                  tableName:
+                    type: string
+                  automationsQueued:
+                    type: boolean
+                  queuedChunks:
+                    type: integer
+        '400':
+          description: '`records` missing or empty, or the source has no table.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500':
+          description: The insert failed. `errors` lists one message per failed batch of 1,000; other batches may have been written.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: false
+                  error:
+                    type: string
+                  errors:
+                    type: array
+                    items:
+                      type: string
+
+  /namespaces/{namespaceId}/sources/{sourceId}/uploads:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+
+    get:
+      tags: [Imports]
+      summary: List uploads
+      operationId: listSourceUploads
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Lists the CSV files uploaded to a source.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: The uploads.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  uploads:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Upload'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    post:
+      tags: [Imports]
+      summary: Upload a CSV file
+      operationId: createSourceUpload
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Stores a CSV file on a source. **Nothing is written to the table yet.**
+        Import it with
+        [Import an upload](/docs/api-reference/namespaces/imports/importSourceUpload).
+
+        Send `multipart/form-data` with the file in a field named `file`. The
+        file must end in `.csv` or be sent as `text/csv`, have a header row and
+        at least one data row, and be at most 10 MB. For larger files use
+        [Import rows through a source](/docs/api-reference/namespaces/imports/importSourceRows).
+
+        ```bash
+        curl -X POST "$HOS_API/namespaces/$NAMESPACE_ID/sources/$SOURCE_ID/uploads?workspaceId=$WORKSPACE_ID" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -F "file=@orders.csv;type=text/csv"
+        ```
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  upload:
+                    $ref: '#/components/schemas/Upload'
+        '400':
+          description: No `file`, not a CSV, a CSV that could not be read, or a CSV with no data rows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/uploads/{uploadId}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+      - $ref: '#/components/parameters/UploadId'
+
+    get:
+      tags: [Imports]
+      summary: Get an upload
+      operationId: getSourceUpload
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Reads one upload's details: its header row, one sample row, the row
+        count, and whether it has been imported.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: The upload.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  upload:
+                    $ref: '#/components/schemas/Upload'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [Imports]
+      summary: Delete an upload
+      operationId: deleteSourceUpload
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Deletes the stored file. Rows already imported from it stay in the
+        table.
+
+        **An unknown `uploadId` returns `500`**, not `404`.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/uploads/{uploadId}/data:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+      - $ref: '#/components/parameters/UploadId'
+
+    get:
+      tags: [Imports]
+      summary: Read an upload's rows
+      operationId: getSourceUploadData
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Returns every row of the stored file, keyed by the header row. There is
+        no paging. Every value is a string, as it was in the file.
+
+        **An unknown `uploadId` returns `500`**, not `404`.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      responses:
+        '200':
+          description: The rows.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  headers:
+                    type: array
+                    items:
+                      type: string
+                  rows:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties:
+                        type: string
+                  totalRows:
+                    type: integer
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/sources/{sourceId}/uploads/{uploadId}/import:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SourceId'
+      - $ref: '#/components/parameters/UploadId'
+
+    post:
+      tags: [Imports]
+      summary: Import an upload
+      operationId: importSourceUpload
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Puts every row of a stored CSV through the source: the key mapping, the
+        transform, and the write, the same way a payload to the Live URL goes.
+        Each CSV row is one payload keyed by the header row, so the mapping's
+        `sourcePath` values are the CSV's column headers.
+
+        Rows that do not map are listed in `rejected`, and the rest are still
+        written. The call returns `500` only when no row was written.
+
+        **It is not safe to retry.** Importing the same upload twice writes its
+        rows twice. The upload's `status` becomes `imported` after the first
+        import; check it with
+        [Get an upload](/docs/api-reference/namespaces/imports/getSourceUpload).
+
+        **Automations are off by default.** With `runAutomations: true` the
+        workflows that wait for this source's records are started for each row,
+        shortly after the call returns.
+      parameters:
+        - $ref: '#/components/parameters/SourceWorkspaceId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                runAutomations:
+                  type: boolean
+                  description: Default `false`.
+      responses:
+        '200':
+          description: Imported, possibly with some rows rejected.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  insertedCount:
+                    type: integer
+                  failedCount:
+                    type: integer
+                    description: The number of entries in `rejected`.
+                  rejected:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RejectedRecord'
+                  tableName:
+                    type: string
+                  automationsQueued:
+                    type: boolean
+                  queuedChunks:
+                    type: integer
+        '400':
+          description: '`workspaceId` missing, or the source has no table.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500':
+          description: The upload could not be read, or no row was written. `rejected` says why each row was refused.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: false
+                  error:
+                    type: string
+                  rejected:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RejectedRecord'

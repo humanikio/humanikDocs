@@ -127,7 +127,7 @@ handoffs such as telling a rep that a lead came in.
 
 | Step | Does |
 | --- | --- |
-| **Create Contact** | create one, reusing an existing match on the same phone or email |
+| **Create Contact** | create one, or reuse an existing match: by phone first, then by email. A match is left as it is, apart from gaining a missing phone or email |
 | **Find Contact** | look one up. Creates nothing |
 | **Update Contact** | change fields on a contact that already exists |
 | **Add Tag** | apply tags, creating any that are new to the workspace |
@@ -275,6 +275,14 @@ Both split the path. They are not alternatives to each other.
 
 **If / Else** decides using the data: the amount, the stage, a field on the
 contact. Give it the same input twice and it goes the same way twice.
+
+A check it cannot read is never treated as "no". A workflow whose If / Else has
+a check with an unknown comparison, or none at all, is not valid and is reported
+when you save it, and if one runs anyway the step fails with the reason instead
+of quietly taking the False path. When you write a workflow through the API, use
+the comparison values (`eq`, `neq`, `contains` and so on), not the labels the
+editor shows: the list is on
+[List node definitions](/docs/api-reference/workflows/node-definitions/listNodeDefinitions).
 
 **Random Split** decides by chance. You set the share each path receives, up to
 five paths totalling one hundred percent, and each contact is assigned to one.

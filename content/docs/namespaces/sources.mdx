@@ -252,7 +252,8 @@ what someone importing a backlog wants. Turn it on deliberately when it is.
 
 - **It does not deduplicate.** The same record sent twice becomes two rows.
   Clearing rows that block a unique constraint is done from the table's
-  Duplicates page.
+  Duplicates page. To drop a repeated delivery as it arrives, see
+  [Retries and duplicates](/docs/workflows/webhook-to-crm#retries-and-duplicates).
 - **It does not check values against your table.** Beyond refusing a payload
   with none of the mapped fields, types and formats are not checked. See the
   mapping note above.
@@ -261,18 +262,34 @@ what someone importing a backlog wants. Turn it on deliberately when it is.
   reached the Live URL but was not stored is listed under **Payloads → Live**
   with the reason; nothing re-sends it for you.
 
+## Ask Nova to set it up
+
+Nova, in the console chat, can build a source and what goes with it: the table,
+the source and its two addresses, the key mapping (from a JSON example you paste,
+with no delivery needed first), a transform, and a workflow that starts on each
+new row. It checks the tables and sources the namespace already has before it
+creates anything.
+
+Nova is instructed to show you its plan and check with you before each change. A
+transform is never saved until you approve it on a card. Nova cannot create a
+namespace, so create that in the console first.
+
+[Website form to CRM](/docs/workflows/webhook-to-crm) is a complete example: a
+form's JSON becomes a CRM contact with tags, a note and a deal, with protection
+against repeated deliveries.
+
 ## Next steps
 
 <Cards>
   <Card
+    title="Website form to CRM"
+    href="/docs/workflows/webhook-to-crm"
+    description="From a form's JSON to a tagged CRM contact, built by Nova or by hand."
+  />
+  <Card
     title="Transform on ingest"
     href="/docs/namespaces/transform"
     description="Run SQL on each record between the mapping and the write."
-  />
-  <Card
-    title="Running SQL"
-    href="/docs/namespaces/sql"
-    description="Query and change a namespace, and what is deliberately not allowed."
   />
   <Card
     title="Workflows"
