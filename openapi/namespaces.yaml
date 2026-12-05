@@ -461,7 +461,7 @@ components:
           type: string
           description: |
             The **Live URL**'s ID. The full address is
-            `https://hos-ingest-gateway.onrender.com/{routeId}`. Absent when the
+            `https://ingest.humanikcloud.com/{routeId}`. Absent when the
             addresses could not be created; see
             [Create a source](/docs/api-reference/namespaces/sources/createSource).
           examples: [abc123def456ghi78jklmn]
@@ -478,7 +478,7 @@ components:
             live:
               type: [string, 'null']
               description: The **Live URL**. Maps the payload and writes a row.
-              examples: ['https://hos-ingest-gateway.onrender.com/abc123def456ghi78jklmn']
+              examples: ['https://ingest.humanikcloud.com/abc123def456ghi78jklmn']
             test:
               type: [string, 'null']
               description: The **Test URL**. Captures the payload and writes nothing.
@@ -2481,10 +2481,12 @@ paths:
 
         | | Address | What it does |
         | --- | --- | --- |
-        | **Test URL** | `https://hos-ingest-gateway.onrender.com/{testRouteId}` | Captures the payload so you can build the key mapping. Writes nothing |
-        | **Live URL** | `https://hos-ingest-gateway.onrender.com/{routeId}` | Maps the payload and writes a row |
+        | **Test URL** | `https://ingest.humanikcloud.com/{testRouteId}` | Captures the payload so you can build the key mapping. Writes nothing |
+        | **Live URL** | `https://ingest.humanikcloud.com/{routeId}` | Maps the payload and writes a row |
 
-        Both take a JSON `POST` with no API key. See
+        Both take a JSON `POST` with no API key. Addresses on the older host
+        `hos-ingest-gateway.onrender.com` keep working, with the same route IDs.
+        See
         [Send a payload to a source](/docs/api-reference/namespaces/ingestion/sendSourcePayload).
         **Treat both addresses as secrets**: anyone holding one can put rows in
         your table.
@@ -2701,8 +2703,10 @@ paths:
 
   /{routeId}:
     servers:
-      - url: https://hos-ingest-gateway.onrender.com
+      - url: https://ingest.humanikcloud.com
         description: Source web addresses
+      - url: https://hos-ingest-gateway.onrender.com
+        description: Older host for the same addresses. Still works
     parameters:
       - name: routeId
         in: path
@@ -2722,7 +2726,9 @@ paths:
       description: |
         **No API key.** This is the address you give another system. It is on a
         different host from the rest of the API:
-        `https://hos-ingest-gateway.onrender.com/{routeId}`. Prefer the full
+        `https://ingest.humanikcloud.com/{routeId}`. Addresses already given out
+        on the older host, `hos-ingest-gateway.onrender.com`, keep working with
+        the same route IDs, so there is nothing to change. Prefer the full
         address in `ingestUrls` from
         [Get an example payload](/docs/api-reference/namespaces/ingestion/getSourceSamplePayload)
         over building it yourself.
@@ -2737,7 +2743,7 @@ paths:
         Then send JSON to the Test URL while you build the mapping:
 
         ```bash
-        curl -X POST "https://hos-ingest-gateway.onrender.com/$TEST_ROUTE_ID" \
+        curl -X POST "https://ingest.humanikcloud.com/$TEST_ROUTE_ID" \
           -H "Content-Type: application/json" \
           -d '{"email":"ada@example.com","total":42.5}'
         ```
