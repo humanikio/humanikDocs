@@ -262,6 +262,50 @@ what someone importing a backlog wants. Turn it on deliberately when it is.
   reached the Live URL but was not stored is listed under **Payloads → Live**
   with the reason; nothing re-sends it for you.
 
+## Workflows or AI subscriptions
+
+When a record arrives from a source, two kinds of automation can act on it: a
+[workflow](/docs/workflows) and an AI subscription. Both start from the same
+record, and neither knows about the other. Both are under **Automations** in the
+console.
+
+| | Workflow | AI subscription |
+| --- | --- | --- |
+| What happens | Fixed steps run in order | Your prompt and the record are sent to one or more offices, each in a new chat, and each office's AI employee decides what to do |
+| Same record twice | The same steps | May be handled differently |
+| Model cost per record | Only at a step that asks an employee, such as **Prompt Office** | One AI model run for every office in the subscription, on every match |
+| Listens to | The one source its trigger names | A namespace, a list of sources, or every source in the workspace |
+| Where to read what happened | The workflow's runs | The subscription's history, then each office's chat |
+
+**Use a workflow** when you could write the procedure down and expect it to be
+followed exactly: copy the fields into a CRM contact, tag it, send a set email.
+**Use an AI subscription** when each record needs judgement and the steps
+change from one record to the next. **Use a workflow with a Prompt Office
+step** when most of the work is fixed and one part needs judgement. That keeps
+the model cost to that one step.
+[Choosing between them](/docs/workflows#choosing-between-them) goes into this
+in more detail.
+
+<Callout type="warn">
+  **An AI subscription runs a model on every match.** A source that receives a
+  thousand records a day, with a subscription that sends to two offices, starts
+  two thousand runs a day, each billed like any other office run. An import with
+  automations turned on counts too. Narrow what a subscription listens to, and
+  turn it off with `enabled: false` when you do not need it.
+</Callout>
+
+A payload sent to a Test URL starts neither. Testing a subscription is not free:
+[Test an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/testPromptSubscription)
+sends the prompt for real, and every other enabled subscription that matches the
+test record fires with it.
+
+In the API, AI subscriptions are called prompt subscriptions. Start with
+[Create an AI subscription in a namespace](/docs/api-reference/namespaces/ai-subscriptions/createPromptSubscription),
+or [in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/createWorkspacePromptSubscription)
+for workspace-level webhooks. What each one sent, and whether each office took
+it, is in
+[List AI subscription history in a namespace](/docs/api-reference/namespaces/ai-subscription-history/listPromptSubscriptionHistory).
+
 ## Ask Nova to set it up
 
 Nova, in the console chat, can build a source and what goes with it: the table,

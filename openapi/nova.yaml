@@ -444,6 +444,14 @@ paths:
         and its own chats. See
         [Using Nova with a key](/docs/access-control/service-accounts#using-nova-with-a-key).
 
+        With an API key nothing waits for a person. An action that shows an
+        approval card in the app runs straight away, checked against the key's
+        roles, and the answer reports what happened. Actions that need a person
+        in the app, such as changing access, are refused in Nova's reply.
+        Nova cannot create scheduled tasks with a key yet: the answer is a
+        normal `200` whose `response` says so, and nothing is scheduled. See
+        [When a program calls Nova with an API key](/docs/nova/approvals#when-a-program-calls-nova-with-an-api-key).
+
         Holding `nova:manage` does not add to what the caller can do. A caller
         who can use Nova but not edit a namespace's files gets a refusal that
         names the missing permission, and nothing changes. See
@@ -521,11 +529,15 @@ paths:
                   additionalProperties: true
                   description: |
                     Your answer to something Nova asked for approval on, sent on
-                    the next turn to continue where it paused.
+                    the next turn to continue where it paused. Not accepted with
+                    an API key: a key's run approves its own actions, and a
+                    question is answered with a normal `message`.
                 secretsProvisionResponse:
                   type: object
                   additionalProperties: true
-                  description: Your answer to a request for credentials Nova needed.
+                  description: |
+                    Your answer to a request for credentials Nova needed. Not
+                    accepted with an API key.
               required: [workspaceId, message]
             examples:
               simple:
@@ -596,7 +608,9 @@ paths:
                     toolCallCount: 0
                     iterations: 1
         '400':
-          description: '`workspaceId` or `message` is missing.'
+          description: |
+            `workspaceId` or `message` is missing, or a request made with an API
+            key sent `userActionResponse` or `secretsProvisionResponse`.
           content:
             application/json:
               schema:
@@ -606,6 +620,10 @@ paths:
                   value:
                     success: false
                     error: message is required
+                keyAnsweringCard:
+                  value:
+                    success: false
+                    error: API keys do not answer approval cards. A run started with a key approves its own held actions, and a question is answered with a normal message.
         '401': { $ref: '#/components/responses/Unauthorized' }
         '402':
           description: |

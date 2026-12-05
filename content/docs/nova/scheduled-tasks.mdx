@@ -92,6 +92,11 @@ working on, and because the task fires with that person's full permissions.
   operational need. Seeing one does not allow editing or deleting it.
 </Callout>
 
+**A service account API key cannot create one.** When a program asks Nova for a
+scheduled task with a key, Nova replies that it cannot, and nothing is scheduled. See
+[Scheduled tasks and API keys](/docs/nova/approvals#scheduled-tasks-and-api-keys) for
+why, and what to do instead.
+
 ## How permissions are applied
 
 Nothing is stored at creation time and replayed later. Each time the task fires,

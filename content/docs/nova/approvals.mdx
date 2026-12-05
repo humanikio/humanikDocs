@@ -1,6 +1,6 @@
 ---
 title: What Nova asks you to approve
-description: Which of Nova's actions wait for your approval, how you give it in the app, by text, from a scheduled task and when an AI employee asks, and what Nova does without asking.
+description: Which of Nova's actions wait for your approval, how you give it in the app, by text, from a scheduled task, when an AI employee asks and when a program calls Nova with an API key, and what Nova does without asking.
 ---
 
 Nova acts as you. For most requests it does the work as soon as you ask: it sends
@@ -168,6 +168,64 @@ else:
 - **When you approve, it is checked as you, at that moment.** If you no longer have the
   permission, nothing changes. The employee is told the outcome in its chat with your
   Nova.
+
+## When a program calls Nova with an API key
+
+A program can send Nova a prompt with a
+[service account](/docs/access-control/service-accounts) API key, through
+[Send a prompt](/docs/api-reference/nova/running-nova/runNovaCycle). Nobody watches
+that chat, and nobody can tap a card in it. So a key works the way an API key works on
+other cloud platforms: the roles you give it decide what it can do, and nothing waits
+for a person.
+
+- **Actions that wait for a card elsewhere run straight away.** Deleting or duplicating
+  an office, deleting a draft workflow, sending a document for signing and changing a
+  Humanik Cloud service all happen at once. The card is still saved, marked as approved
+  automatically, so there is a record of what ran.
+- **The key's roles are the limit.** Each action is checked against the service
+  account's roles before it runs, and again when it runs. A key with read only roles
+  cannot delete anything. To keep a key away from an action, leave that permission out
+  of its roles.
+- **Some actions are not possible with a key.** Changing access, creating a website and
+  applying hierarchy changes need a person in the app.
+  So does anything with a secure form: plugin credentials, your own model provider key
+  and secret environment variables. Nova does not propose an ingest transform or a SQL
+  statement as a card either: save the transform with the source API, and Nova runs SQL
+  directly. In each case Nova says so in its reply and does nothing.
+- **A key cannot create scheduled tasks yet.** See the next section.
+- **A key cannot answer cards.** A request made with a key that tries to approve or
+  dismiss a card is refused. When Nova asks a question, the program answers it in its
+  next message.
+- **Nova does not stop to ask first.** In a run started with a key, Nova does what the
+  message asks and asks a question only when the request is unclear. Its reply ends with
+  what it created, changed or deleted, because the reply is all the program sees.
+
+### Scheduled tasks and API keys
+
+Nova cannot create a [scheduled task](/docs/nova/scheduled-tasks) in a run started with an
+API key. This is the current behavior, not a permission you can grant.
+
+**Why.** A scheduled task keeps running on its own after the chat ends. With a key there is
+no person behind it: nobody to approve what a run prepares, and nobody but the key that
+could stop the task. Until a key's tasks can run with the key's roles and be stopped by an
+admin, Nova does not create them.
+
+**What the program gets back.** The request still succeeds, and nothing is scheduled. Nova's
+reply says that scheduled tasks cannot be created with an API key yet, and suggests
+scheduling the call from your own system. To run Nova on a schedule, call
+[Send a prompt](/docs/api-reference/nova/running-nova/runNovaCycle) from your own scheduler
+at the times you need.
+
+```json
+{
+  "success": true,
+  "chatId": "cht_9Qm4",
+  "status": "completed",
+  "response": "I can't create a scheduled task in a run started with an API key, so nothing was scheduled. To run this every Monday at 9:00, call this endpoint from your own scheduler at that time."
+}
+```
+
+The exact wording of Nova's reply varies. Check that no task was created, not the wording.
 
 ## Next steps
 

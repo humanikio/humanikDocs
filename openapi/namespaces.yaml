@@ -18,6 +18,11 @@ info:
     optional SQL transform, the payload logs, and CSV imports. Buckets and files
     are in the Files reference.
 
+    It also covers AI subscriptions, which send a prompt to an office when a
+    record arrives. Their workspace-level calls, under
+    `/workspaces/{workspaceId}/prompt-subscriptions`, are here too, because
+    both paths read and change the same subscriptions.
+
     ## Build a table and a webhook source with a key
 
     Every step below is an API call, so an agent holding a service account key
@@ -78,6 +83,21 @@ tags:
     description: What a source has received, from its Test URL and its Live URL.
   - name: Imports
     description: Putting a CSV file or a batch of records through a source.
+  - name: AI subscriptions
+    description: |
+      Send a prompt to one or more offices each time a record arrives from a
+      source. The API calls them prompt subscriptions. Every match runs the
+      office's AI model, so every match costs money. To choose between this
+      and a workflow, see
+      [Workflows or AI subscriptions](/docs/namespaces/sources#workflows-or-ai-subscriptions).
+
+      A grant on one namespace is enough to read, change, delete and test any
+      AI subscription in its workspace through these paths, because
+      subscriptions are kept for the whole workspace.
+  - name: Workspace AI subscriptions
+    description: The same AI subscriptions, managed at the workspace, for workspace-level webhooks and for subscriptions that span namespaces.
+  - name: AI subscription history
+    description: What each AI subscription sent, to which offices, and whether each office took it.
 
 components:
   securitySchemes:
@@ -149,6 +169,76 @@ components:
         finds nothing.
       schema:
         type: string
+
+    SourceOptionalWorkspaceId:
+      name: workspaceId
+      in: query
+      required: false
+      description: |
+        Optional. The namespace decides its own workspace, so leave it out.
+        When sent, it must be the namespace's own `workspaceId` from
+        [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace);
+        any other value returns `400`.
+      schema:
+        type: string
+
+    SubscriptionId:
+      name: subscriptionId
+      in: path
+      required: true
+      description: |
+        The AI subscription. `id` from
+        [List AI subscriptions in a namespace](/docs/api-reference/namespaces/ai-subscriptions/listPromptSubscriptions)
+        or [List AI subscriptions in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/listWorkspacePromptSubscriptions),
+        or `subscription.id` returned when you
+        [created it](/docs/api-reference/namespaces/ai-subscriptions/createPromptSubscription).
+      schema:
+        type: string
+        format: uuid
+
+    SubscriptionHistoryRecordId:
+      name: recordId
+      in: path
+      required: true
+      description: |
+        One history entry. `id` from
+        [List AI subscription history in a namespace](/docs/api-reference/namespaces/ai-subscription-history/listPromptSubscriptionHistory)
+        or [in a workspace](/docs/api-reference/namespaces/ai-subscription-history/listWorkspacePromptSubscriptionHistory).
+      schema:
+        type: string
+
+    SubscriptionWorkspaceId:
+      name: workspaceId
+      in: query
+      required: false
+      description: |
+        Optional. Leave it out; the namespace decides the workspace. When sent,
+        it must be the namespace's own `workspaceId` from
+        [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace),
+        or the call returns `400`.
+      schema:
+        type: string
+
+    SubscriptionWorkspaceIdPath:
+      name: workspaceId
+      in: path
+      required: true
+      description: |
+        The workspace. IDs come from
+        [List workspaces](/docs/api-reference/workspaces/workspaces/listWorkspaces).
+      schema:
+        type: string
+        examples: [ws_a1b2c3]
+
+    SubscriptionHistoryLimit:
+      name: limit
+      in: query
+      required: false
+      description: How many entries to return. Default `50`. `0` or a value that is not a number also gives `50`.
+      schema:
+        type: integer
+        minimum: 1
+        default: 50
 
   schemas:
     Error:
@@ -378,6 +468,20 @@ components:
         testRouteId:
           type: string
           description: The **Test URL**'s ID, in the same form.
+        ingestUrls:
+          type: object
+          description: |
+            The two full web addresses, built from `routeId` and `testRouteId`.
+            Use these rather than building the address yourself. Returned by
+            create, get and list.
+          properties:
+            live:
+              type: [string, 'null']
+              description: The **Live URL**. Maps the payload and writes a row.
+              examples: ['https://hos-ingest-gateway.onrender.com/abc123def456ghi78jklmn']
+            test:
+              type: [string, 'null']
+              description: The **Test URL**. Captures the payload and writes nothing.
         createdBy:
           type: string
           description: The user or service account that created it.
@@ -458,7 +562,7 @@ components:
         verifiedAt:
           type: [string, 'null']
           format: date-time
-          description: When the server last saved it. A save that enables it runs the statement first.
+          description: When the server last ran this statement before saving it, which it does on every save that turns the hook on. Turning the hook off does not change it, and saving a different statement while off clears it to `null`.
         createdAt:
           type: string
           format: date-time
@@ -670,6 +774,188 @@ components:
                 description: The shared values, in the order of `columns`.
               count:
                 type: integer
+
+    SourceScope:
+      description: |
+        What the subscription listens to. `kind` decides which other field
+        applies:
+
+        | `kind` | Other field | Fires when a record arrives from |
+        | --- | --- | --- |
+        | `all` | None | Any source in the workspace, in a namespace or workspace-level |
+        | `scope` | `scope`: `namespace` or `workspace` | Any source of that level |
+        | `namespace` | `namespaceId` | Any source in that namespace, including sources added later |
+        | `sources` | `sourceIds` | One of these sources |
+      oneOf:
+        - type: object
+          title: All sources
+          required: [kind]
+          properties:
+            kind:
+              type: string
+              const: all
+          examples: [{ kind: all }]
+        - type: object
+          title: One level
+          required: [kind, scope]
+          properties:
+            kind:
+              type: string
+              const: scope
+            scope:
+              type: string
+              enum: [namespace, workspace]
+              description: '`namespace` for sources in any namespace, `workspace` for workspace-level webhooks.'
+          examples: [{ kind: scope, scope: workspace }]
+        - type: object
+          title: One namespace
+          required: [kind, namespaceId]
+          properties:
+            kind:
+              type: string
+              const: namespace
+            namespaceId:
+              type: string
+              description: 'The namespace, as `id` from [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces). Not checked.'
+          examples: [{ kind: namespace, namespaceId: 8a4f0c2e-1b7d-4e3a-9c55-6d2b1f0e7a93 }]
+        - type: object
+          title: Particular sources
+          required: [kind, sourceIds]
+          properties:
+            kind:
+              type: string
+              const: sources
+            sourceIds:
+              type: array
+              minItems: 1
+              description: 'Source IDs. A namespace source''s ID is `dataSource.id` from [List sources](/docs/api-reference/namespaces/sources/listSources); a workspace-level webhook''s ID comes from `GET /workspaces/{workspaceId}/sources`, which is not yet in this reference. Not checked.'
+              items:
+                type: string
+          examples: [{ kind: sources, sourceIds: [6f1c2b7e-4d1a-4b8e-9a51-2e0c5d7f3a10] }]
+
+    SourceScopeInput:
+      description: |
+        What the subscription listens to: an object described under
+        `SourceScope`, or one of two short forms.
+
+        | Sent | Saved as |
+        | --- | --- |
+        | A `SourceScope` object | As sent |
+        | An array of source IDs | `{"kind":"sources","sourceIds":[...]}` |
+        | `"*"` when creating in a namespace, or left out there | `{"kind":"namespace","namespaceId":"<that namespace>"}` |
+        | `"*"` in any other call, or left out when creating in a workspace | `{"kind":"all"}` |
+
+        Left out of an update, it is not changed. Anything else returns
+        `400`.
+      oneOf:
+        - $ref: '#/components/schemas/SourceScope'
+        - type: array
+          minItems: 1
+          description: 'Source IDs, as `dataSource.id` from [List sources](/docs/api-reference/namespaces/sources/listSources).'
+          items:
+            type: string
+        - type: string
+          const: '*'
+
+    PromptSubscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Use as `subscriptionId`.
+        scope:
+          type: string
+          enum: [workspace, namespace]
+          description: '`workspace` for every subscription created through this API. `namespace` appears only on older subscriptions kept inside one namespace.'
+        namespaceId:
+          type: string
+          description: 'Present only when `scope` is `namespace`. This is not what the subscription listens to; that is `sourceScope`.'
+        name:
+          type: string
+        prompt:
+          type: string
+        officeIds:
+          type: array
+          description: 'The offices that are sent the prompt. Each is `id` from [List offices](/docs/api-reference/offices/offices/listOffices).'
+          items:
+            type: string
+        sourceScope:
+          $ref: '#/components/schemas/SourceScope'
+        protocolIds:
+          type: array
+          description: 'Protocols put in front of each run, as `id` from [List protocols](/docs/api-reference/offices/protocols/listOfficeProtocols) on the first office. Empty when none.'
+          items:
+            type: string
+        enabled:
+          type: boolean
+          description: '`false` means it does not fire.'
+        createdBy:
+          type: string
+          description: The user or service account that created it. Each run it starts is made as this caller.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PromptSubscriptionDispatch:
+      type: object
+      description: What happened when the prompt was sent to one office.
+      properties:
+        officeId:
+          type: string
+          description: 'The office, as `id` from [List offices](/docs/api-reference/offices/offices/listOffices).'
+        success:
+          type: boolean
+          description: '`true` when the office took the prompt and started a run. It does not say how the run ended.'
+        runId:
+          type: string
+          description: 'The run the office started. Present when `success` is `true`.'
+        chatId:
+          type: string
+          description: 'The new chat the prompt was sent in. Present when `success` is `true`.'
+        error:
+          type: string
+          description: 'Why the office did not take the prompt, for example no credit left or a budget used up. Present when `success` is `false`.'
+
+    PromptSubscriptionHistoryRecord:
+      type: object
+      description: One AI subscription firing once. Never changed after it is written.
+      properties:
+        id:
+          type: string
+          description: Use as `recordId`.
+        subscriptionId:
+          type: string
+          description: 'The subscription that fired. Use with [Get an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/getPromptSubscription); it may since have been deleted.'
+        subscriptionName:
+          type: string
+          description: Its name when it fired.
+        namespaceId:
+          type: string
+          description: 'The namespace the record came from. Absent when it came from a workspace-level webhook.'
+        sourceId:
+          type: string
+          description: 'The source the record came from. `test-dispatch` for a test sent without a `sourceId`.'
+        tableName:
+          type: string
+          description: The table the record was written to. Absent when it came from a workspace-level webhook.
+        ingestedRecordId:
+          type: string
+          description: 'The row that was written, or for a workspace-level webhook the payload that was received. `test-record` for a test.'
+        promptSent:
+          type: string
+          description: The full prompt each office was sent, with the record added below your prompt.
+        dispatches:
+          type: array
+          description: One entry per office.
+          items:
+            $ref: '#/components/schemas/PromptSubscriptionDispatch'
+        triggeredAt:
+          type: string
+          format: date-time
 
   responses:
     BadRequest:
@@ -1005,8 +1291,8 @@ paths:
         Use `tableName` from each entry as the `tableName` in every other call.
         `actualTableName` is the name in the database and no call takes it.
 
-        **A read failure returns `200` with `success: false`** and an `error`,
-        not an error status. Check `success`.
+        A failure returns `404` when the namespace is not found and `400`
+        otherwise, with `success: false` and an `error`.
       responses:
         '200':
           description: The tables.
@@ -1025,6 +1311,8 @@ paths:
                     type: string
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/ServerError' }
 
     post:
@@ -1038,20 +1326,11 @@ paths:
         do not declare: `id` (a UUID primary key), `created_at` and
         `updated_at`.
 
-        **`workspaceId` goes in the query string**, not the body. A service
-        account key has no workspace of its own, and without it the call
-        returns `400`. Send the namespace's own workspace, from
-        [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace):
+        The table is filed under the namespace's own workspace, so no
+        `workspaceId` is needed:
 
         ```bash
-        curl "$HOS_API/namespaces/$NAMESPACE_ID" \
-          -H "Authorization: Bearer $HOS_KEY"
-        ```
-
-        Then create the table:
-
-        ```bash
-        curl -X POST "$HOS_API/namespaces/$NAMESPACE_ID/tables?workspaceId=$WORKSPACE_ID" \
+        curl -X POST "$HOS_API/namespaces/$NAMESPACE_ID/tables" \
           -H "Authorization: Bearer $HOS_KEY" \
           -H "Content-Type: application/json" \
           -d '{"tableName":"orders","columns":[{"name":"email","type":"text"},{"name":"total","type":"numeric"}]}'
@@ -1067,8 +1346,8 @@ paths:
       parameters:
         - name: workspaceId
           in: query
-          required: true
-          description: 'The namespace''s workspace: `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace). Omitting it returns `400`.'
+          required: false
+          description: 'Optional. When sent, it must be the namespace''s own `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).'
           schema:
             type: string
       requestBody:
@@ -1111,7 +1390,7 @@ paths:
                     description: Every column name, including `id`, `created_at` and `updated_at`.
         '400':
           description: |
-            `workspaceId`, `tableName` or `columns` missing; a name or type that
+            `tableName` or `columns` missing; a name or type that
             breaks the rules above; a table with that name already exists; or
             the database refused the table.
           content:
@@ -1244,8 +1523,8 @@ paths:
         Every column named in `orderBy`, `select` or `filters` must exist in the
         table. An unknown one is refused.
 
-        **A refusal or read failure returns `200` with `success: false`** and an
-        `error`, not an error status. Check `success`.
+        A refusal or read failure returns `404` when the table is not found and
+        `400` otherwise, with `success: false` and an `error`.
       parameters:
         - name: limit
           in: query
@@ -1314,6 +1593,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/ServerError' }
 
     post:
@@ -1497,9 +1777,10 @@ paths:
 
         `id`, `created_at` and `updated_at` are removed from each row.
 
-        **`sourceId` needs a matching column.** With `sourceId`, every row is
-        tagged with it in a `_hos_source_id` column, and a table without that
-        column refuses every batch. To push rows through a source, use
+        With `sourceId`, every row is tagged with it in a `_hos_source_id`
+        column, which is added to the table the first time it is needed. The
+        rows are written as sent, with no key mapping. To push rows through a
+        source's mapping, use
         [Import rows through a source](/docs/api-reference/namespaces/imports/importSourceRows)
         instead.
       requestBody:
@@ -1846,11 +2127,13 @@ paths:
         | `ALTER TABLE` | Not supported here | `501` |
         | `DELETE`, `DROP`, `TRUNCATE` | Refused | `400` |
 
-        **`UPDATE` here understands only `column = value` conditions joined with
-        `AND`.** Any other condition in the `WHERE` clause (`>`, `LIKE`, `OR`,
-        `IN`) is left out of the filter without an error, so the update can
-        reach more rows than you meant. For anything beyond equality, use
-        [Run or test a SQL statement](/docs/api-reference/namespaces/sql/runSql),
+        **`UPDATE` here accepts only `column = value` pairs.** `SET` takes
+        `column = value` pairs separated by commas, and `WHERE` takes
+        `column = value` pairs joined with `AND`. A value is quoted text
+        (`'O''Brien'`), a number, `true`, `false` or `null`. Anything else
+        (`>`, `!=`, `LIKE`, `OR`, `IN`, `IS NULL`, brackets, a function, or a
+        column on the right side) returns `400` and updates nothing. For those,
+        use [Run or test a SQL statement](/docs/api-reference/namespaces/sql/runSql),
         which runs the statement as written.
 
         A database error returns `500` with a generic message. See
@@ -2068,7 +2351,7 @@ paths:
         | --- | --- |
         | `searchable: true`, `matches` | The search ran. An empty list is a real "nothing matched" |
         | `searchable: false` | Nothing could have matched. `reason` says why (`embeddings_disabled`, `no_embedded_rows`), `remedy` says what to do, and `totalRows` / `embeddedRows` show coverage |
-        | `success: false` | The search failed, for example no table with this name. **Still `200`** |
+        | `success: false` | The search failed. `404` when there is no table with this name, `400` otherwise |
       requestBody:
         required: true
         content:
@@ -2139,6 +2422,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/ServerError' }
 
   /namespaces/{namespaceId}/sources:
@@ -2154,11 +2438,10 @@ paths:
 
         Lists the sources in a namespace, oldest first. There is no paging.
 
-        **An empty list can also mean the read failed**, or that `workspaceId`
-        is not the namespace's own workspace: the call returns `200` with an
-        empty array rather than an error.
+        **An empty list can also mean the read failed**: the call returns `200`
+        with an empty array rather than an error.
       parameters:
-        - $ref: '#/components/parameters/SourceWorkspaceId'
+        - $ref: '#/components/parameters/SourceOptionalWorkspaceId'
         - name: mode
           in: query
           required: false
@@ -2215,36 +2498,37 @@ paths:
           -H "Authorization: Bearer $HOS_KEY"
         ```
 
-        Then create the source. `workspaceId` is the namespace's own workspace:
+        Then create the source:
 
         ```bash
         curl -X POST "$HOS_API/namespaces/$NAMESPACE_ID/sources" \
           -H "Authorization: Bearer $HOS_KEY" \
           -H "Content-Type: application/json" \
-          -d '{"workspaceId":"'$WORKSPACE_ID'","name":"Website orders","targetTableName":"orders"}'
+          -d '{"name":"Website orders","targetTableName":"orders"}'
         ```
+
+        The answer's `dataSource.ingestUrls` holds both full addresses.
 
         **A source with no key mapping writes nothing.** The Live URL answers
         `422` until you
         [save a key mapping](/docs/api-reference/namespaces/key-mapping/saveKeyMapping).
 
-        **Check that `routeId` and `testRouteId` are present.** If the
-        addresses could not be created, the source is still created and
-        returned without them, with `201`. Delete it and create it again.
+        If the addresses could not be created, nothing is saved and the call
+        returns `500`. Try again.
 
-        `workspaceId` is not checked against the namespace. A different
-        workspace creates a source that the other calls cannot find.
+        The namespace decides the workspace. Leave `workspaceId` out; a value
+        that is not the namespace's own workspace returns `400`.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [workspaceId, name, targetTableName]
+              required: [name, targetTableName]
               properties:
                 workspaceId:
                   type: string
-                  description: 'The namespace''s own workspace: `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).'
+                  description: 'Optional. Leave it out. When sent, it must be the namespace''s own `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).'
                 name:
                   type: string
                   description: A display name. Not unique.
@@ -2271,14 +2555,25 @@ paths:
                   dataSource:
                     $ref: '#/components/schemas/Source'
         '400':
-          description: '`workspaceId`, `name` or `targetTableName` missing, an unknown `mode`, or no table with that name in the namespace.'
+          description: '`name` or `targetTableName` missing, an unknown `mode`, no table with that name in the namespace, or a `workspaceId` that is not the namespace''s own.'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/ServerError' }
+        '404':
+          description: No such namespace.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: 'The source''s web addresses could not be created. Nothing was saved; try again.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 
   /namespaces/{namespaceId}/sources/{sourceId}:
     parameters:
@@ -2292,16 +2587,16 @@ paths:
       description: |
         **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
-        Reads one source, including `routeId` and `testRouteId`.
+        Reads one source, including its two web addresses in `ingestUrls`.
 
         Get the source ID first:
 
         ```bash
-        curl "$HOS_API/namespaces/$NAMESPACE_ID/sources?workspaceId=$WORKSPACE_ID" \
+        curl "$HOS_API/namespaces/$NAMESPACE_ID/sources" \
           -H "Authorization: Bearer $HOS_KEY"
         ```
       parameters:
-        - $ref: '#/components/parameters/SourceWorkspaceId'
+        - $ref: '#/components/parameters/SourceOptionalWorkspaceId'
       responses:
         '200':
           description: The source.
@@ -2331,18 +2626,17 @@ paths:
         Changes a source's name. The name is the only thing this call changes:
         the table, the addresses and the status stay as they are.
 
-        **An unknown `sourceId` returns `400`**, not `404`.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [workspaceId, name]
+              required: [name]
               properties:
                 workspaceId:
                   type: string
-                  description: 'The namespace''s own workspace: `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).'
+                  description: 'Optional. Leave it out. When sent, it must be the namespace''s own `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace).'
                 name:
                   type: string
                   examples: [Website orders 2026]
@@ -2360,13 +2654,14 @@ paths:
                   dataSource:
                     $ref: '#/components/schemas/Source'
         '400':
-          description: '`workspaceId` or `name` missing, or no such source.'
+          description: '`name` missing, or a `workspaceId` that is not the namespace''s own.'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/ServerError' }
 
     delete:
@@ -2376,11 +2671,12 @@ paths:
       description: |
         **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
 
-        Deletes a source. Its Test URL and Live URL stop working, and its test
-        payloads and payload log are deleted. **Rows it already wrote stay in
-        the table.**
+        Deletes a source. Its Test URL and Live URL stop working, and
+        everything it holds is deleted: test payloads, the payload log, the key
+        mapping, the SQL hook, uploads (with their files) and import records.
+        **Rows it already wrote stay in the table.**
       parameters:
-        - $ref: '#/components/parameters/SourceWorkspaceId'
+        - $ref: '#/components/parameters/SourceOptionalWorkspaceId'
       responses:
         '200':
           description: Deleted.
@@ -2734,8 +3030,7 @@ paths:
         If the table could not be changed, the mapping is still saved and
         `reconcile.warning` says why.
 
-        The source is not looked up first: check `sourceId` with
-        [Get a source](/docs/api-reference/namespaces/sources/getSource).
+        An unknown `sourceId` returns `404` and saves nothing.
       requestBody:
         required: true
         content:
@@ -2794,6 +3089,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/ServerError' }
 
     delete:
@@ -3432,8 +3728,9 @@ paths:
         seconds. Use a new `importId` for each file.
 
         **Automations are off by default.** With `runAutomations: true`, every
-        stored row starts the workflows that wait for this source's records,
-        so ten thousand rows can start ten thousand runs.
+        stored row starts the workflows that wait for this source's records and
+        fires the matching [AI subscriptions](/docs/api-reference/namespaces/ai-subscriptions/listPromptSubscriptions), so ten thousand rows can start ten thousand
+        runs. Each AI subscription that fires runs a model, which is billed.
 
         The source needs a [key mapping](/docs/api-reference/namespaces/key-mapping/saveKeyMapping).
         Without one every record is rejected with `no-mapped-values`.
@@ -3523,8 +3820,9 @@ paths:
         twice.
 
         **Automations are off by default.** With `runAutomations: true` the
-        workflows that wait for this source's records are started for each row,
-        shortly after the call returns.
+        workflows that wait for this source's records are started, and the
+        matching [AI subscriptions](/docs/api-reference/namespaces/ai-subscriptions/listPromptSubscriptions) fire, for each row, shortly after the call returns.
+        Each AI subscription that fires runs a model, which is billed.
       parameters:
         - $ref: '#/components/parameters/SourceWorkspaceId'
       requestBody:
@@ -3733,7 +4031,7 @@ paths:
         Deletes the stored file. Rows already imported from it stay in the
         table.
 
-        **An unknown `uploadId` returns `500`**, not `404`.
+        An unknown `uploadId` returns `404`.
       parameters:
         - $ref: '#/components/parameters/SourceWorkspaceId'
       responses:
@@ -3750,6 +4048,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/ServerError' }
 
   /namespaces/{namespaceId}/sources/{sourceId}/uploads/{uploadId}/data:
@@ -3768,7 +4067,7 @@ paths:
         Returns every row of the stored file, keyed by the header row. There is
         no paging. Every value is a string, as it was in the file.
 
-        **An unknown `uploadId` returns `500`**, not `404`.
+        An unknown `uploadId` returns `404`.
       parameters:
         - $ref: '#/components/parameters/SourceWorkspaceId'
       responses:
@@ -3797,6 +4096,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '500': { $ref: '#/components/responses/ServerError' }
 
   /namespaces/{namespaceId}/sources/{sourceId}/uploads/{uploadId}/import:
@@ -3826,8 +4126,9 @@ paths:
         [Get an upload](/docs/api-reference/namespaces/imports/getSourceUpload).
 
         **Automations are off by default.** With `runAutomations: true` the
-        workflows that wait for this source's records are started for each row,
-        shortly after the call returns.
+        workflows that wait for this source's records are started, and the
+        matching [AI subscriptions](/docs/api-reference/namespaces/ai-subscriptions/listPromptSubscriptions) fire, for each row, shortly after the call returns.
+        Each AI subscription that fires runs a model, which is billed.
       parameters:
         - $ref: '#/components/parameters/SourceWorkspaceId'
       requestBody:
@@ -3891,3 +4192,1012 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/RejectedRecord'
+
+  /namespaces/{namespaceId}/prompt-subscriptions:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+
+    post:
+      tags: [AI subscriptions]
+      summary: Create an AI subscription in a namespace
+      operationId: createPromptSubscription
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Creates an AI subscription: each time a record arrives from a source it
+        listens to, every office in `officeIds` is sent `prompt` with the
+        record attached, in a new chat. **Each match runs the office's AI
+        model**, billed like any other office run, so a busy source with a
+        subscription on it costs money on every record. The subscription is
+        on as soon as it is created.
+
+        You need the IDs of the offices to send the prompt to:
+
+        ```bash
+        curl "$HOS_API/offices?workspaceId=$WORKSPACE_ID" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        Then create the subscription:
+
+        ```bash
+        curl -X POST "$HOS_API/namespaces/$NAMESPACE_ID/prompt-subscriptions" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{"name":"Qualify new leads","prompt":"A new lead arrived. Check the company and reply with a score from 1 to 5.","officeIds":["off_9c1e7d"]}'
+        ```
+
+        **`sourceScope` decides what it listens to.** Leave it out, or send
+        `"*"`, and it listens to every source in this namespace, including
+        sources added later. The other forms:
+
+        | `sourceScope` | Fires when a record arrives from |
+        | --- | --- |
+        | `{"kind":"namespace","namespaceId":"..."}` | Any source in that namespace |
+        | `{"kind":"sources","sourceIds":["..."]}` | One of these sources. A plain array of source IDs means the same |
+        | `{"kind":"scope","scope":"namespace"}` | Any source in any namespace of the workspace |
+        | `{"kind":"scope","scope":"workspace"}` | Any workspace-level webhook in the workspace |
+        | `{"kind":"all"}` | Any source at all in the workspace |
+
+        The value is not limited to this namespace. A subscription created
+        here with `{"kind":"all"}` fires on records from the whole workspace.
+
+        **What counts as a record arriving:** a payload stored from a source's
+        Live URL, or a payload received at a workspace-level webhook's live
+        address. A
+        payload sent to a Test URL starts nothing, and an import starts
+        subscriptions only when it is sent with `runAutomations: true`, as in
+        [Import rows](/docs/api-reference/namespaces/imports/importSourceRows).
+        A row written with [Insert a row](/docs/api-reference/namespaces/rows/insertRow)
+        starts nothing.
+
+        **Nothing in the body is checked against what exists.** Office IDs,
+        source IDs, a namespace ID in `sourceScope` and protocol IDs are saved
+        as sent. An office ID that is wrong shows up only later, as a failed
+        entry in the subscription's
+        [history](/docs/api-reference/namespaces/ai-subscription-history/listPromptSubscriptionHistory).
+
+        The subscription is stored for the whole workspace, not inside this
+        namespace. It also appears in
+        [List AI subscriptions in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/listWorkspacePromptSubscriptions).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, prompt, officeIds]
+              properties:
+                workspaceId:
+                  type: string
+                  description: 'Optional. Leave it out; the namespace decides the workspace. When sent, it must be the namespace''s own `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace), or the call returns `400`.'
+                  examples: [ws_a1b2c3]
+                name:
+                  type: string
+                  description: A display name. Not unique.
+                  examples: [Qualify new leads]
+                prompt:
+                  type: string
+                  description: What each office is asked to do. The record that arrived, its source and the time are added below it.
+                officeIds:
+                  type: array
+                  minItems: 1
+                  description: 'The offices to send the prompt to, as `id` from [List offices](/docs/api-reference/offices/offices/listOffices). Each one is sent the prompt separately. At least one is required.'
+                  items:
+                    type: string
+                  examples: [[off_9c1e7d]]
+                sourceScope:
+                  $ref: '#/components/schemas/SourceScopeInput'
+                protocolIds:
+                  type: array
+                  description: 'Protocols to put in front of each run, as `id` from [List protocols](/docs/api-reference/offices/protocols/listOfficeProtocols). They are looked up on the **first** office in `officeIds` and applied to every office. An ID that is not an active protocol on that office is skipped without an error.'
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Created, and on.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  subscription:
+                    $ref: '#/components/schemas/PromptSubscription'
+        '400':
+          description: '`name` or `prompt` missing, `officeIds` empty, `sourceScope` malformed, or a `workspaceId` that is not the namespace''s own. The `error` says which.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such namespace, or no such subscription.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    get:
+      tags: [AI subscriptions]
+      summary: List AI subscriptions in a namespace
+      operationId: listPromptSubscriptions
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Lists the AI subscriptions in the workspace that can fire on this
+        namespace's sources. There is no paging.
+
+        | `sourceScope.kind` | Included |
+        | --- | --- |
+        | `namespace` | Only when it names this namespace |
+        | `scope` | Only when `scope` is `namespace` |
+        | `all` | Always |
+        | `sources` | Always, even when none of its sources are in this namespace |
+
+        To see every subscription in the workspace, use
+        [List every AI subscription in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/listAllWorkspacePromptSubscriptions).
+
+        **An empty list can also mean the read failed**: the call returns `200`
+        with an empty array rather than an error.
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionWorkspaceId'
+      responses:
+        '200':
+          description: The subscriptions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  subscriptions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PromptSubscription'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such namespace, or no such subscription.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/prompt-subscriptions/{subscriptionId}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SubscriptionId'
+
+    get:
+      tags: [AI subscriptions]
+      summary: Get an AI subscription
+      operationId: getPromptSubscription
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Reads one AI subscription. It is looked up in the workspace, not in
+        this namespace, so any subscription in the workspace can be read
+        through any of its namespaces.
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionWorkspaceId'
+      responses:
+        '200':
+          description: The subscription.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  subscription:
+                    $ref: '#/components/schemas/PromptSubscription'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`Subscription not found`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    patch:
+      tags: [AI subscriptions]
+      summary: Update an AI subscription
+      operationId: updatePromptSubscription
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Changes the fields you send and leaves the rest. Send
+        `"enabled": false` to stop a subscription firing without deleting it,
+        and `"enabled": true` to start it again. Like reads, the subscription
+        is looked up in the workspace, not in this namespace.
+
+        **`"*"` means something different here.** On create in a namespace,
+        `sourceScope: "*"` means every source in that namespace. Here it
+        means `{"kind":"all"}`: every source in the workspace. Send
+        `{"kind":"namespace","namespaceId":"..."}` to keep it to one
+        namespace.
+
+        Only the empty list is refused for `officeIds`. `name` and `prompt`
+        are not checked, so an empty `prompt` is saved as empty.
+
+        A subscription that is not found returns `404`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workspaceId:
+                  type: string
+                  description: 'Optional. Leave it out; the namespace decides the workspace. When sent, it must be the namespace''s own `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace), or the call returns `400`.'
+                name:
+                  type: string
+                prompt:
+                  type: string
+                officeIds:
+                  type: array
+                  minItems: 1
+                  description: 'Replaces the whole list. Office IDs from [List offices](/docs/api-reference/offices/offices/listOffices). An empty list returns `400`.'
+                  items:
+                    type: string
+                sourceScope:
+                  $ref: '#/components/schemas/SourceScopeInput'
+                protocolIds:
+                  type: array
+                  description: 'Replaces the whole list. Protocol IDs from [List protocols](/docs/api-reference/offices/protocols/listOfficeProtocols) for the first office in `officeIds`.'
+                  items:
+                    type: string
+                enabled:
+                  type: boolean
+                  description: '`false` stops it firing. Send a JSON boolean; the value is stored as sent.'
+            examples:
+              pause:
+                summary: Stop it firing
+                value: { enabled: false }
+      responses:
+        '200':
+          description: The subscription as it is now.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  subscription:
+                    $ref: '#/components/schemas/PromptSubscription'
+        '400':
+          description: '`officeIds` empty, `sourceScope` malformed, or a `workspaceId` that is not the namespace''s own.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such namespace, or no such subscription.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [AI subscriptions]
+      summary: Delete an AI subscription
+      operationId: deletePromptSubscription
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Deletes the subscription. Its history is kept. Runs it already
+        started are not stopped. To stop it firing but keep it, use
+        [Update an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/updatePromptSubscription)
+        with `"enabled": false`.
+
+        The subscription is looked up in the workspace, not in this namespace.
+        A subscription that is not found returns `404`.
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionWorkspaceId'
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        '400':
+          description: 'A `workspaceId` that is not the namespace''s own.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such namespace, or no such subscription.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/prompt-subscriptions/{subscriptionId}/test:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SubscriptionId'
+
+    post:
+      tags: [AI subscriptions]
+      summary: Test an AI subscription
+      operationId: testPromptSubscription
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Pretends a record arrived from a source in this namespace, and sends
+        the prompt for real.
+
+        **This is not a dry run, and it costs money.** Each office that is
+        sent the prompt wakes and runs its AI model, billed like any other
+        office run. A test costs the same as a real record.
+
+        **It can start more than this subscription.** The test sends one
+        pretend record from a source in this namespace through the same
+        matching a real record goes through. Every enabled subscription in
+        the workspace that matches it fires, and the subscription in the path
+        fires only if it matches too:
+
+        | The subscription's `sourceScope` | Fires on the test |
+        | --- | --- |
+        | `{"kind":"all"}` | Yes |
+        | `{"kind":"scope","scope":"namespace"}` | Yes |
+        | `{"kind":"namespace"}` naming this namespace | Yes |
+        | `{"kind":"sources"}` | Only when `sourceId` in the body is in its list |
+        | `{"kind":"scope","scope":"workspace"}` | Never |
+
+        Before testing, list what else would fire with
+        [List AI subscriptions in a namespace](/docs/api-reference/namespaces/ai-subscriptions/listPromptSubscriptions).
+        To test a subscription that listens to particular sources, send one of
+        its `sourceIds` as `sourceId`.
+
+        **`success: true` means the test ran, not that an office was reached.**
+        An office can still refuse the prompt, for example when the account
+        is out of credit or a budget is used up. Each fire writes a history
+        entry with the result for every office: read it with
+        [List AI subscription history in a namespace](/docs/api-reference/namespaces/ai-subscription-history/listPromptSubscriptionHistory).
+        A test entry has `ingestedRecordId` `test-record`.
+
+        The subscription must be enabled. A disabled one returns `400` and
+        sends nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workspaceId:
+                  type: string
+                  description: 'Optional. Leave it out; the namespace decides the workspace. When sent, it must be the namespace''s own `workspaceId` from [Get a namespace](/docs/api-reference/namespaces/namespaces/getNamespace), or the call returns `400`.'
+                sourceId:
+                  type: string
+                  description: 'The source the pretend record comes from, as `dataSource.id` from [List sources](/docs/api-reference/namespaces/sources/listSources). Used for matching and shown in the prompt. Default `test-dispatch`, which matches no `sources` subscription.'
+                sourceName:
+                  type: string
+                  description: The source name shown in the prompt. Default `Test Dispatch`.
+                tableName:
+                  type: string
+                  description: 'The table name shown in the prompt, as `tableName` from [List tables](/docs/api-reference/namespaces/tables/listTables). Not checked. Default `test`.'
+                record:
+                  type: object
+                  description: The record shown in the prompt. Default a small placeholder object with `_test` set to `true`.
+                  additionalProperties: true
+            examples:
+              withRecord:
+                summary: Test with a realistic record
+                value:
+                  sourceId: 6f1c2b7e-4d1a-4b8e-9a51-2e0c5d7f3a10
+                  tableName: leads
+                  record: { name: Ada Lovelace, email: ada@example.com, company: Analytical Engines }
+      responses:
+        '200':
+          description: The test ran. Read the history for what each office did.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  subscriptionName:
+                    type: string
+                    description: The name of the subscription in the path.
+        '400':
+          description: 'A `workspaceId` that is not the namespace''s own, `Subscription {subscriptionId} not found`, or `Subscription "{name}" is disabled. Enable it first.`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such namespace, or no such subscription.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/prompt-subscriptions/history:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+
+    get:
+      tags: [AI subscription history]
+      summary: List AI subscription history in a namespace
+      operationId: listPromptSubscriptionHistory
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Lists what AI subscriptions did when records from this namespace's
+        sources arrived, newest first: one entry per subscription per fire,
+        with the prompt that was sent and the result for each office. Fires
+        from workspace-level webhooks are not included; list those with
+        [List AI subscription history in a workspace](/docs/api-reference/namespaces/ai-subscription-history/listWorkspacePromptSubscriptionHistory).
+
+        Entries are never changed or deleted, including when their
+        subscription is deleted. There is no paging beyond `limit`.
+
+        **An empty list can also mean the read failed**: the call returns `200`
+        with an empty array rather than an error.
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionWorkspaceId'
+        - $ref: '#/components/parameters/SubscriptionHistoryLimit'
+      responses:
+        '200':
+          description: The history entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  records:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PromptSubscriptionHistoryRecord'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: No such namespace, or no such subscription.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /namespaces/{namespaceId}/prompt-subscriptions/history/{recordId}:
+    parameters:
+      - $ref: '#/components/parameters/NamespaceId'
+      - $ref: '#/components/parameters/SubscriptionHistoryRecordId'
+
+    get:
+      tags: [AI subscription history]
+      summary: Get an AI subscription history entry
+      operationId: getPromptSubscriptionHistoryRecord
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}/namespace/{namespaceId}`
+
+        Reads one history entry, including the full prompt that was sent. It
+        is looked up in the workspace, so an entry from any namespace in the
+        workspace, or from a workspace-level webhook, can be read here.
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionWorkspaceId'
+      responses:
+        '200':
+          description: The entry.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  record:
+                    $ref: '#/components/schemas/PromptSubscriptionHistoryRecord'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`History record not found`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /workspaces/{workspaceId}/prompt-subscriptions:
+    parameters:
+      - $ref: '#/components/parameters/SubscriptionWorkspaceIdPath'
+
+    post:
+      tags: [Workspace AI subscriptions]
+      summary: Create an AI subscription in a workspace
+      operationId: createWorkspacePromptSubscription
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}`
+
+        Creates an AI subscription that is not tied to a namespace. Use it for
+        workspace-level webhooks, or for a subscription that spans several
+        namespaces. The body and the result are the same as
+        [Create an AI subscription in a namespace](/docs/api-reference/namespaces/ai-subscriptions/createPromptSubscription),
+        and so is the cost: **each match runs the office's AI model**.
+
+        **The default is different.** Leave `sourceScope` out, or send `"*"`,
+        and it becomes `{"kind":"all"}`: it fires on every record from every
+        source in the workspace. Send a narrower `sourceScope` unless that is
+        what you want. To listen to one workspace-level webhook, send its ID
+        in `sourceIds`. Workspace-level webhook IDs come from
+        `GET /workspaces/{workspaceId}/sources`, which is not yet in this
+        reference.
+
+        ```bash
+        curl -X POST "$HOS_API/workspaces/$WORKSPACE_ID/prompt-subscriptions" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{"name":"Triage support email","prompt":"Read this message and open a ticket if it needs one.","officeIds":["off_9c1e7d"],"sourceScope":{"kind":"sources","sourceIds":["3b9e7a10-5c2d-4f8e-8a61-0d4c2e9f7b15"]}}'
+        ```
+
+        Office IDs come from [List offices](/docs/api-reference/offices/offices/listOffices).
+        None of the IDs in the body are checked when it is saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, prompt, officeIds]
+              properties:
+                name:
+                  type: string
+                  description: A display name. Not unique.
+                prompt:
+                  type: string
+                  description: What each office is asked to do. The payload that arrived, its source and the time are added below it.
+                officeIds:
+                  type: array
+                  minItems: 1
+                  description: 'The offices to send the prompt to, as `id` from [List offices](/docs/api-reference/offices/offices/listOffices). At least one is required.'
+                  items:
+                    type: string
+                sourceScope:
+                  $ref: '#/components/schemas/SourceScopeInput'
+                protocolIds:
+                  type: array
+                  description: 'Protocols to put in front of each run, as `id` from [List protocols](/docs/api-reference/offices/protocols/listOfficeProtocols), looked up on the first office in `officeIds`. An ID that is not an active protocol there is skipped without an error.'
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Created, and on.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  subscription:
+                    $ref: '#/components/schemas/PromptSubscription'
+        '400':
+          description: '`name` or `prompt` missing, `officeIds` empty, or `sourceScope` malformed. The `error` says which.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    get:
+      tags: [Workspace AI subscriptions]
+      summary: List AI subscriptions in a workspace
+      operationId: listWorkspacePromptSubscriptions
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}`
+
+        Lists the AI subscriptions in the workspace, newest first, whichever
+        path created them. There is no paging.
+
+        **An empty list can also mean the read failed**: the call returns `200`
+        with an empty array rather than an error.
+      responses:
+        '200':
+          description: The subscriptions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  subscriptions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PromptSubscription'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /workspaces/{workspaceId}/prompt-subscriptions/aggregate:
+    parameters:
+      - $ref: '#/components/parameters/SubscriptionWorkspaceIdPath'
+
+    get:
+      tags: [Workspace AI subscriptions]
+      summary: List every AI subscription in a workspace
+      operationId: listAllWorkspacePromptSubscriptions
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}`
+
+        Lists every AI subscription in the workspace, newest first, then by
+        name. This is the list the console's AI Subscriptions page shows.
+
+        It returns what
+        [List AI subscriptions in a workspace](/docs/api-reference/namespaces/workspace-ai-subscriptions/listWorkspacePromptSubscriptions)
+        returns, plus any subscription still saved inside a namespace from
+        before subscriptions were kept for the whole workspace. Those carry
+        `scope: "namespace"` and `namespaceId`.
+
+        **An empty list can also mean the read failed**: the call returns `200`
+        with an empty array rather than an error.
+      responses:
+        '200':
+          description: The subscriptions.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  subscriptions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PromptSubscription'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /workspaces/{workspaceId}/prompt-subscriptions/{subscriptionId}:
+    parameters:
+      - $ref: '#/components/parameters/SubscriptionWorkspaceIdPath'
+      - $ref: '#/components/parameters/SubscriptionId'
+
+    get:
+      tags: [Workspace AI subscriptions]
+      summary: Get an AI subscription in a workspace
+      operationId: getWorkspacePromptSubscription
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}`
+
+        Reads one AI subscription.
+      responses:
+        '200':
+          description: The subscription.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  subscription:
+                    $ref: '#/components/schemas/PromptSubscription'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`Subscription not found`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    patch:
+      tags: [Workspace AI subscriptions]
+      summary: Update an AI subscription in a workspace
+      operationId: updateWorkspacePromptSubscription
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}`
+
+        Changes the fields you send and leaves the rest. Send
+        `"enabled": false` to stop it firing without deleting it. `"*"` as
+        `sourceScope` means `{"kind":"all"}`.
+
+        Only the empty list is refused for `officeIds`. `name` and `prompt`
+        are not checked, so an empty `prompt` is saved as empty.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                prompt:
+                  type: string
+                officeIds:
+                  type: array
+                  minItems: 1
+                  description: 'Replaces the whole list. Office IDs from [List offices](/docs/api-reference/offices/offices/listOffices). An empty list returns `400`.'
+                  items:
+                    type: string
+                sourceScope:
+                  $ref: '#/components/schemas/SourceScopeInput'
+                protocolIds:
+                  type: array
+                  description: 'Replaces the whole list. Protocol IDs from [List protocols](/docs/api-reference/offices/protocols/listOfficeProtocols) for the first office in `officeIds`.'
+                  items:
+                    type: string
+                enabled:
+                  type: boolean
+                  description: '`false` stops it firing. Send a JSON boolean; the value is stored as sent.'
+            examples:
+              resume:
+                summary: Start it firing again
+                value: { enabled: true }
+      responses:
+        '200':
+          description: The subscription as it is now.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  subscription:
+                    $ref: '#/components/schemas/PromptSubscription'
+        '400':
+          description: '`officeIds` empty, or `sourceScope` malformed.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`Subscription not found`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [Workspace AI subscriptions]
+      summary: Delete an AI subscription in a workspace
+      operationId: deleteWorkspacePromptSubscription
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}`
+
+        Deletes the subscription. Its history is kept, and runs it already
+        started are not stopped.
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`Subscription not found`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /workspaces/{workspaceId}/prompt-subscriptions/{subscriptionId}/test:
+    parameters:
+      - $ref: '#/components/parameters/SubscriptionWorkspaceIdPath'
+      - $ref: '#/components/parameters/SubscriptionId'
+
+    post:
+      tags: [Workspace AI subscriptions]
+      summary: Test an AI subscription in a workspace
+      operationId: testWorkspacePromptSubscription
+      description: |
+        **Permission:** `datasource:manage` @ `workspace/{workspaceId}`
+
+        Pretends a record arrived from a source in a namespace, and sends the
+        prompt for real. It behaves as
+        [Test an AI subscription](/docs/api-reference/namespaces/ai-subscriptions/testPromptSubscription)
+        does, with the namespace taken from `namespaceId` in the body.
+
+        **This is not a dry run, and it costs money.** Each office that is
+        sent the prompt wakes and runs its AI model, billed like any other
+        office run. Every enabled subscription in the workspace that matches
+        the pretend record fires, not only this one.
+
+        The pretend record always comes from a namespace source, so:
+
+        - A subscription with `{"kind":"scope","scope":"workspace"}` never
+          fires on a test.
+        - A subscription with `{"kind":"namespace"}` fires only when
+          `namespaceId` in the body names that namespace.
+        - A subscription with `{"kind":"sources"}` fires only when `sourceId`
+          in the body is in its list.
+
+        `success: true` means the test ran, not that an office was reached.
+        Read the result in
+        [List AI subscription history in a workspace](/docs/api-reference/namespaces/ai-subscription-history/listWorkspacePromptSubscriptionHistory).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                namespaceId:
+                  type: string
+                  description: 'The namespace the pretend record comes from, as `id` from [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces). Left out, no `namespace` subscription matches.'
+                sourceId:
+                  type: string
+                  description: 'The source the pretend record comes from: `dataSource.id` from [List sources](/docs/api-reference/namespaces/sources/listSources). Default `test-dispatch`, which matches no `sources` subscription.'
+                sourceName:
+                  type: string
+                  description: The source name shown in the prompt. Default `Test Dispatch`.
+                tableName:
+                  type: string
+                  description: 'The table name shown in the prompt, as `tableName` from [List tables](/docs/api-reference/namespaces/tables/listTables). Not checked. Default `test`.'
+                record:
+                  type: object
+                  description: The record shown in the prompt. Default a small placeholder object with `_test` set to `true`.
+                  additionalProperties: true
+      responses:
+        '200':
+          description: The test ran. Read the history for what each office did.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  subscriptionName:
+                    type: string
+        '400':
+          description: '`Subscription {subscriptionId} not found`, or `Subscription "{name}" is disabled. Enable it first.`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /workspaces/{workspaceId}/prompt-subscriptions/history:
+    parameters:
+      - $ref: '#/components/parameters/SubscriptionWorkspaceIdPath'
+
+    get:
+      tags: [AI subscription history]
+      summary: List AI subscription history in a workspace
+      operationId: listWorkspacePromptSubscriptionHistory
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}`
+
+        Lists what AI subscriptions did in the workspace, newest first, from
+        namespace sources and workspace-level webhooks alike. Send
+        `namespaceId` to keep only fires from that namespace's sources.
+
+        **An empty list can also mean the read failed**: the call returns `200`
+        with an empty array rather than an error.
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionHistoryLimit'
+        - name: namespaceId
+          in: query
+          required: false
+          description: 'Only fires from this namespace''s sources. `id` from [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces).'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The history entries.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  records:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PromptSubscriptionHistoryRecord'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /workspaces/{workspaceId}/prompt-subscriptions/history/{recordId}:
+    parameters:
+      - $ref: '#/components/parameters/SubscriptionWorkspaceIdPath'
+      - $ref: '#/components/parameters/SubscriptionHistoryRecordId'
+
+    get:
+      tags: [AI subscription history]
+      summary: Get an AI subscription history entry in a workspace
+      operationId: getWorkspacePromptSubscriptionHistoryRecord
+      description: |
+        **Permission:** `datasource:read` @ `workspace/{workspaceId}`
+
+        Reads one history entry, including the full prompt that was sent.
+      parameters:
+        - name: namespaceId
+          in: query
+          required: false
+          description: 'Leave it out. It is used only to find entries saved inside a namespace in an older format. `id` from [List namespaces](/docs/api-reference/namespaces/namespaces/listNamespaces).'
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The entry.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  record:
+                    $ref: '#/components/schemas/PromptSubscriptionHistoryRecord'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: '`History record not found`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500': { $ref: '#/components/responses/ServerError' }
