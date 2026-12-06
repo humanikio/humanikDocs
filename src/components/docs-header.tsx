@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, PanelLeft } from 'lucide-react';
+import { ChevronsUpDown, PanelLeft } from 'lucide-react';
 import { useNotebookLayout } from 'fumadocs-ui/layouts/notebook';
 import { cn } from '@/lib/cn';
 import { REFERENCE, SECTIONS, SectionIcon, activeSectionUrl } from '@/components/section-nav';
@@ -20,9 +20,17 @@ import { REFERENCE, SECTIONS, SectionIcon, activeSectionUrl } from '@/components
  *   "where am I, which section, what can I do" instead of starting halfway across the page.
  * - Sections are pills with a filled active state, never wrapped. "Access Control (IAM)" used
  *   to break onto two lines.
- * - Between `md` and `2xl` the pills do not fit next to search and the right-hand links, so they
- *   become one dropdown showing the current section. (`xl` until 2026-11-28: the fourth section,
- *   Humanik Cloud with its mark, puts the row at about 1370px, past xl's 1280.)
+ * - Search is an icon button that opens the command dialog, not an inline field (2026-12-05).
+ *   The field used to sit here and cost ~220px; readers kept missing that "Devices" with a
+ *   chevron was a switcher for every other section (Humanik IAM, Humanik Cloud, HumanikOS), not
+ *   a label, so that width goes to keeping the sections themselves on screen instead.
+ * - Below `xl` the pills do not fit next to the right-hand links, so they become one dropdown
+ *   showing the current section. (Checked 2026-12-05 with the icon search: four pills plus every
+ *   right-hand item fits from 1100px; `xl` (1280) is the nearest Tailwind step with headroom,
+ *   same breakpoint this row used before Humanik Cloud, with its mark, became the fourth section
+ *   on 2026-11-28 and pushed it to `2xl`.) The dropdown itself is styled as a visible button
+ *   (border, not just a tint) for the same reason: it must read as "click to switch", not as a
+ *   page title.
  * - On phones the row is title, search and the menu button. Sections, the API reference and
  *   Main site are in the drawer (MobileSectionMenu).
  *
@@ -45,8 +53,8 @@ export function DocsHeader() {
           <slots.navTitle className="inline-flex shrink-0 items-center gap-2.5 font-semibold" />
         )}
 
-        {/* Sections: pills from 2xl, one dropdown from md to 2xl, drawer below md */}
-        <nav aria-label="Documentation sections" className="ms-4 hidden items-center gap-1 2xl:flex">
+        {/* Sections: pills from xl, one dropdown from md to xl, drawer below md */}
+        <nav aria-label="Documentation sections" className="ms-4 hidden items-center gap-1 xl:flex">
           {SECTIONS.map((s) => (
             <SectionPill key={s.url} href={s.url} active={s.url === activeUrl}>
               <SectionIcon section={s} />
@@ -54,14 +62,14 @@ export function DocsHeader() {
             </SectionPill>
           ))}
         </nav>
-        <SectionDropdown activeUrl={activeUrl} className="ms-2 hidden md:flex 2xl:hidden" />
+        <SectionDropdown activeUrl={activeUrl} className="ms-2 hidden md:flex xl:hidden" />
 
         <div className="flex-1" />
 
-        {/* Search: full field from md, icon below */}
-        {slots.searchTrigger && (
-          <slots.searchTrigger.full hideIfDisabled className="hidden w-56 rounded-xl ps-2.5 md:flex lg:w-64" />
-        )}
+        {/* Search: an icon button everywhere from md up, same as phones. It opens the same
+            dialog (⌘K still works); the full field this used to be cost ~220px that the
+            sections need more. */}
+        {slots.searchTrigger && <slots.searchTrigger.sm hideIfDisabled className="hidden md:inline-flex" />}
 
         <Link
           href={REFERENCE.url}
@@ -163,11 +171,12 @@ function SectionDropdown({ activeUrl, className }: { activeUrl?: string; classNa
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-fd-accent px-3 text-sm font-medium text-fd-foreground"
+        aria-label={`Documentation sections. Showing ${current?.text ?? 'HumanikOS'}.`}
+        className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-fd-border bg-fd-card px-3 text-sm font-medium text-fd-foreground transition-colors hover:bg-fd-accent"
       >
         {current && <SectionIcon section={current} />}
         {current?.text ?? 'Sections'}
-        <ChevronDown className={cn('size-3.5 opacity-70 transition-transform', open && 'rotate-180')} aria-hidden />
+        <ChevronsUpDown className="size-3.5 shrink-0 opacity-60" aria-hidden />
       </button>
       {open && (
         <div
