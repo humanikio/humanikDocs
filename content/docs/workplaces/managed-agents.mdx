@@ -1,79 +1,230 @@
 ---
 title: Managed agents
-description: Humanik Cloud runs the huma for you, on the Humanik Nova Framework, with no machine of its own to start, stop or size.
+description: Humanik Cloud runs the huma for you, with no machine of its own. How the parts are split so no secret is ever in the agent's reach, what every tool call is checked against, and how far a tricked agent can get.
 ---
 
-**Managed agents** is the simplest workplace: Humanik Cloud runs the huma
-directly, on Humanik's own servers, under the **Humanik Nova Framework**. There
-is no machine of its own — nothing to size, nothing to sleep, nothing to pay for
-by the hour.
+**Managed agents** is the workplace where Humanik Cloud runs the huma directly,
+on Humanik's own servers, with no machine of its own to start, stop, size or pay
+for by the hour. It is the default place a huma runs.
 
-A huma on managed agents is still a complete huma. Its identity, skills,
-plugins and vault are exactly what they would be in an office — see
-[Humi](/docs/humi) for what never changes — the difference is entirely in
-where the work runs.
+This page explains how a managed agent is built: the parts it is split into and
+what each one holds, what happens during one turn, where every secret lives, what
+each tool call is checked against, and how far the worst case can reach. What a
+huma is, and everything about it that does not change with the workplace, is on
+[Humi](/docs/humi). The other two workplaces are
+[an office](/docs/workplaces/offices) and
+[your own machine](/docs/workplaces/machines).
 
-## When to choose managed agents
+## The parts, and what each one holds
 
-| Choose managed agents when | Because |
-| --- | --- |
-| The huma does not need a persistent filesystem of its own | There is no machine to keep one on |
-| You want the simplest workplace to run | Nothing to size, sleep, resize or pay machine time for |
-| The huma is new, or its workload is light or occasional | Starting here costs nothing until it does model work |
+A managed agent is not one program. It is split into parts so that no part holds
+both a secret and the ability to run something the agent chose.
 
-Move it to [an office](/docs/workplaces/offices) later if it grows into needing
-one — see [Moving a huma](/docs/workplaces/moving-a-huma).
+```
+ ┌───────────────────────────────────────────────────────────────────┐
+ │ Humanik's servers                                                 │
+ │                                                                   │
+ │   Model  ◀────────────  Agent loop  ────────▶  Humanik API        │
+ │   text in,              holds one run's        your permissions,  │
+ │   a tool choice out     session token          our credentials,   │
+ │                              │                 approvals          │
+ │                   ┌──────────┴──────────┐                         │
+ │                   ▼                     ▼                         │
+ │             LLM gateway            Tool run layer                 │
+ │             holds model keys       one plugin call's secrets,     │
+ │                   │                for that one call              │
+ │                   │                     │                         │
+ └───────────────────┼─────────────────────┼─────────────────────────┘
+                     ▼                     ▼
+               model provider        your own system
+```
 
-## What's different from an office
+| Part | Holds | Cannot |
+| --- | --- | --- |
+| **The model** | Nothing. Text in, a tool name and its inputs out | See any key or secret. Run anything itself |
+| **Agent loop** | One run's session token: 15 minutes, revocable | Use that token on its own. Every request also carries the agent service's signature. Run code the agent writes |
+| **LLM gateway** | The platform's model keys, and your own model key for the length of one run | Hand a key back to anything. Platform keys are taken out of the service's environment when it starts, so nothing it launches can inherit them |
+| **Humanik API** | Our own credentials, your vault, your permission rules | Be reached by the agent except through a signed, checked tool call |
+| **Tool run layer** | One plugin call's secrets, for that one call | Keep anything after the call. Reach private or internal addresses. Send inputs the plugin did not declare |
 
-| | Managed agents |
-| --- | --- |
-| **Has its own machine** | No |
-| **Sleeps when idle** | Not applicable — there is no machine to sleep |
-| **Framework** | Humanik Nova Framework, fixed |
-| **Where plugins run** | On Humanik's servers |
-| **Billed as** | Model use only — no machine-time charge |
+**The agent has no permissions of its own.** Its session token carries no roles.
+Every tool call is checked against what the person who started the run may do, in
+the [Humanik IAM layer](/docs/access-control), read at the moment of the call
+rather than when the run started.
+
+## One turn, from a message to an answer
+
+1. **A message starts a run.** The Humanik API opens it and issues a session
+   token for that run only.
+2. **The loop calls the model.** The request goes out through the LLM gateway,
+   which adds the model key as the request leaves. The key is never in the prompt
+   and never in the loop's own environment.
+3. **The model answers with a tool choice**, which is a tool name and some
+   inputs, or with the final text.
+4. **The tool runs in the layer built for it.** A Humanik tool runs on the
+   Humanik API with our credentials. A [plugin](/docs/plugins) tool runs in the
+   tool run layer with your credential, for that one call.
+5. **The result goes back to the model**, with any secret value already removed,
+   and the loop goes back to step 2.
+6. **The turn ends** with the model's answer, or after **10 passes**, whichever
+   comes first. A turn that hits the limit returns what it has with a note that
+   it stopped early.
+
+## Where every secret lives
+
+The rule the whole design follows: **no key or secret is ever in a process that
+runs text or code the agent chose.** The model does one job, which is to read
+text and pick a tool. It never holds a credential, so no instruction hidden in a
+web page or a document can make it reveal one.
+
+### Model keys: the LLM gateway
+
+Every model call leaves through a gateway that holds the keys and adds the auth
+header as the request goes out. This is the same pattern an office uses, so your
+choice of model does not change where keys live.
+
+- The platform's model keys are **removed from the agent service's environment
+  when it starts**, so no process the service launches can inherit them.
+- Inside the service, a route carries a **stand-in** that holds no key. Routes,
+  logs and run events therefore cannot leak one.
+- If you bring your own model key, it is held for **that one run** and dropped
+  when the run is done. Two runs never share one, even for the same workspace.
+
+### Your own secrets: the tool run layer
+
+A plugin stores a **pointer** to a secret in your [vault](/docs/plugins), not the
+secret itself. A plugin call is the only path by which that secret is ever read,
+and only the tool run layer reads it.
+
+Each plugin call runs in **its own fresh process, which takes one call and
+exits**. A process is never reused for a second call: a reused one would carry
+the first call's secrets into the next, possibly for a different customer. When
+the call is over, the process that held the secret no longer exists.
 
 <Callout>
-  **Plugins run the same way, on Humanik's servers instead of an office's
-  machine.** A huma's plugins, their tools and their vault work identically on
-  managed agents. A failed plugin call is reported and stamped on the huma the
-  same way it is for an office — the one difference today is where you go to
-  look: an office has a logs page filtered to the call; managed agents does not
-  yet, so a failure notification opens the plugin itself, which shows the last
-  failure. See [Plugins and secrets](/docs/plugins).
+  **This is why we tell you to connect your systems as plugins.** A secret typed
+  into a chat, a file or a message skips both layers and is ordinary content from
+  then on. Using a plugin is a security measure, not only a convenience.
 </Callout>
+
+## One plugin call, step by step
+
+| Step | What happens |
+| --- | --- |
+| 1 | The model picks a plugin tool and its inputs. That is all it produces |
+| 2 | The loop hands the call to a fresh process. The call arrives on its input stream, never as an environment variable or on the command line, so it is not in any process listing |
+| 3 | The process asks for only the secrets this plugin needs, using a request the parent signed. It cannot sign another or change this one |
+| 4 | The request is refused unless the person may use that plugin, the plugin is active, and every name asked for is one of that plugin's own. Humanik's internal secrets are always refused |
+| 5 | The process makes **one** request to the address the plugin declares, with only the inputs the plugin declares |
+| 6 | Every secret value is removed from the result and from any error text before the model sees it |
+| 7 | The process exits. Nothing is kept |
+
+**Calls into private networks are blocked.** The address is checked after it is
+looked up, not just as written, and loopback, private, link-local, carrier-grade
+NAT and multicast addresses are all refused. The check runs again on every
+redirect, and a redirect to a different site drops the credential rather than
+forwarding it.
+
+## Every request that leaves for the internet
+
+There are only three, and the model sends none of them.
+
+| Request | Sent by | Credential | Checked on the way out |
+| --- | --- | --- | --- |
+| **A model call** | LLM gateway | A model key, added as the request leaves | Goes only to the model provider the route chose |
+| **A Humanik tool call** | Humanik API | Ours, and it never leaves our servers | A signed request with a live session token, your roles checked for that call, and an approval held where the rules require one |
+| **A plugin call** | Tool run layer | Your secret, read from the vault for this call | The plugin's declared inputs only, the limits below, and private addresses refused |
+
+## What a tool call is checked against
+
+| Check | What it means |
+| --- | --- |
+| **The session token** | Issued for one run, valid **15 minutes**, and renewed only while the run is live. It is refused on every other route, and it is useless on its own: the request must also carry the agent service's own signature |
+| **The run is still live** | Every call re-reads the run's record. Cancelling or ending a run makes its token useless at once |
+| **Your roles** | Read at the time of the call, not the start of the run. Removing access takes effect on the agent's very next call |
+| **Approvals** | A change the rules hold for a person waits for that person. See [Approvals](/docs/nova/approvals) |
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Passes in one turn | 10 |
+| One plugin call | 30 seconds |
+| Reading a plugin's secrets | 10 seconds |
+| Response read back from a plugin | 100,000 characters |
+| Session token | 15 minutes, renewed while the run is live |
+
+## Blast radius: how far a tricked agent gets
+
+A managed agent reads web pages, documents and messages. Any of them can carry
+hidden instructions. That content reaches the agent **as text in its
+conversation**, and at worst it can talk the model into choosing different tools.
+
+**Within reach:** the tools this run may call, each one checked separately
+against the person's roles; the plugins attached to this huma, each called only
+at its declared address with its declared inputs; and results that already have
+secret values removed.
+
+**Out of reach:** model keys, which are in the gateway; your plugin secrets,
+which exist only inside one call; our credentials and business logic, which run
+behind permission checks; anything waiting on an approval; private networks; and
+other runs and other customers.
+
+The worst case is **one run, for up to 15 minutes, doing what that person is
+already allowed to do, with changes still held for approval.** Narrow the
+person's roles, or give a plugin a read-only credential, and it is narrower
+again.
 
 ## What is not guaranteed
 
-- **No per-call log view yet.** An office's logs page reads a stream scoped to
-  that office's own machine. Managed agents has no machine of its own to read a
-  log from, so there is no equivalent view today — only the last failure,
-  surfaced on the plugin.
-- **No filesystem of its own.** An office keeps a working folder between turns.
-  Managed agents has no machine to keep one on.
+- **This does not stop prompt injection.** A model can still be talked into the
+  wrong choice. What the design limits is how far that choice can reach.
+- **A plugin's credential is as powerful as you make it.** A tricked agent can
+  still call a plugin it has. Give each one only the access that huma needs.
+- **A secret pasted into a conversation is not protected by any of this.** It is
+  ordinary content from then on.
+- **No per-call log view yet.** An office has a logs page for its own machine.
+  Managed agents has no machine of its own, so a failed plugin call is reported
+  on the plugin itself, which shows the last failure, rather than in a log.
+- **No filesystem of its own.** An office keeps a working folder between turns. A
+  managed agent does not. If a huma needs one, move it to
+  [an office](/docs/workplaces/offices).
 
-## Where to go next
+## Which models you can use
+
+Where a key is held changes; which models you can pick does not. Every path works
+the same as in an office.
+
+| Path | What it is | Billed |
+| --- | --- | --- |
+| **Auto** | A router picks the model, with one retry on the platform default | Platform |
+| **A platform model** | Claude and others on Humanik's key | Platform |
+| **Your own OpenRouter key** | Any OpenRouter model, on your key | Your key |
+| **Your own Anthropic key** | Claude direct from Anthropic, on your key | Your key |
+| **Tether Model** | Your own machine answers the model call | No charge |
+| **Tether Runtime** | Your machine runs the whole turn, and Humanik tools come back to our servers to run | No charge |
+
+A Tether run with nobody waiting on it, such as a scheduled job or a text
+message, falls back to the platform default if the machine does not answer, and
+is billed to the platform. More on both Tether paths is on
+[your own machines](/docs/workplaces/machines).
+
+## Next steps
 
 <Cards>
   <Card
-    title="Workplaces"
-    href="/docs/workplaces"
-    description="The three places, and what changes between them."
+    title="Moving a huma"
+    href="/docs/workplaces/moving-a-huma"
+    description="Moving a huma onto managed agents, and what changes when you do."
   />
   <Card
-    title="Humi"
-    href="/docs/humi"
-    description="What a huma is, and what stays the same no matter where it runs."
+    title="An office"
+    href="/docs/workplaces/offices"
+    description="The workplace with a machine of its own, a filesystem and a terminal."
   />
   <Card
     title="Plugins and secrets"
     href="/docs/plugins"
-    description="Connecting software an employee can use, and where credentials live."
-  />
-  <Card
-    title="Moving a huma"
-    href="/docs/workplaces/moving-a-huma"
-    description="Moving a huma onto or off of managed agents."
+    description="Connecting your own systems, and where their credentials live."
   />
 </Cards>
