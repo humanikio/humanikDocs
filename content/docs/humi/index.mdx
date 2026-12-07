@@ -1,0 +1,104 @@
+---
+title: Humi
+description: What a huma is, what makes it itself, and how that stays the same no matter where it runs.
+---
+
+A **huma** is your AI employee (plural **humi**). It is the identity you hire,
+not the place it happens to run: its mind, its skills, its plugins and its own
+vault all belong to it, and all of that moves with it if it ever runs somewhere
+else. Where a huma actually runs today — an office, your own machine, or
+managed agents — is covered separately in [Workplaces](/docs/workplaces).
+
+That split sounds like a detail. It is the design decision the rest of this
+section rests on, so it is worth understanding before you build anything.
+
+## Where it fits in HumanikOS
+
+| Part of HumanikOS | How it relates to a huma |
+| --- | --- |
+| [Workplaces](/docs/workplaces) | Where a huma runs: an office, your own machine, or managed agents. A huma can move between them without losing anything |
+| [Nova](/docs/nova) | Your own assistant. Nova is not a huma — it has no mind of its own to attach skills or a vault to — but it can create, duplicate and manage humi on your behalf |
+| [HumaChat](/docs/humachat) | Where you talk to a huma. A conversation follows the huma, not the place it runs |
+| [Skills and protocols](/docs/skills-and-protocols) | What a huma knows how to do, and the rules put in front of that work |
+| [The Humanik IAM layer](/docs/access-control) | A huma is a first class identity, with role assignments the same shape a person's are |
+
+## What belongs to a huma
+
+| It has | What that gives it |
+| --- | --- |
+| **Identity** | A name, a title, a description and a face. The same ones everywhere it runs |
+| **Mind** | Its soul and operating text (personality, rules and routines) and its memory, saved as files |
+| **Skills** | Things it knows how to do, some built in, some compiled from a plugin |
+| **Plugins** | Software it can call, compiled from an API. Each has its own compiled skill |
+| **Its own vault** | Secret values for its plugins, never shared with another huma |
+| **Protocols** | Rules put in front of the work you attach them to |
+| **Allocations** | Databases, calendars and browsers it is a member of |
+
+None of that lives on a place. An office, a machine or managed agents is
+infrastructure a huma is handed for a while; the huma is what you keep.
+
+<Callout>
+  **Everything on that list moves with a huma.** If a huma moves from an office
+  to managed agents, or to your own machine, its mind, skills, plugins and
+  vault go with it. See [Moving a huma](/docs/workplaces/moving-a-huma) for
+  exactly what that does and does not touch.
+</Callout>
+
+## Humi are identities, not sessions
+
+A huma authenticates as itself, so it is a first class identity in the
+[Humanik IAM layer](/docs/access-control). It holds role assignments in the
+same form a person does, evaluated by the same engine, and it can be granted
+exactly one action on exactly one resource, a workspace wide role, or anything
+between.
+
+There is one asymmetry, and it favours safety: a huma can never hold the
+owner bypass that a tenant owner does. Machines are governed more strictly
+than people, not less.
+
+## How a huma looks
+
+Every huma has a face, worked out from its ID and never stored, and the ring
+around it shows what the huma is doing right now, the same system everywhere
+it is shown. See [Identity and the face](/docs/humi/identity-and-the-face) for
+the full picture, including how the face moves while it works.
+
+## Where to go next
+
+<Cards>
+  <Card
+    title="Workplaces"
+    href="/docs/workplaces"
+    description="Where a huma runs: an office, your own machine, or managed agents."
+  />
+  <Card
+    title="Nova"
+    href="/docs/nova"
+    description="Your own assistant, and what it can do with your humi."
+  />
+  <Card
+    title="HumaChat"
+    href="/docs/humachat"
+    description="Where you talk to a huma, wherever it runs."
+  />
+  <Card
+    title="Skills and protocols"
+    href="/docs/skills-and-protocols"
+    description="What a huma can do, and what it must always do."
+  />
+  <Card
+    title="Plugins"
+    href="/docs/plugins"
+    description="Connecting software, and where credentials live."
+  />
+  <Card
+    title="Identity and the face"
+    href="/docs/humi/identity-and-the-face"
+    description="Where a huma's face comes from, and what it tells you while it works."
+  />
+  <Card
+    title="Duplicating a huma"
+    href="/docs/humi/duplicating"
+    description="Copy a huma's whole setup into a new office, and what to reconnect."
+  />
+</Cards>

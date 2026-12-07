@@ -1,16 +1,15 @@
 ---
 title: Offices and employees
-description: What a huma is, the office it works in, and what lives inside that office.
+description: The office a huma works in, what attaches to it, and how it is set up.
 ---
 
 An **AI employee** is the one you hire. In Humanik it is called a **huma**
-(plural **humi**). An **office** is the computer the huma works in, with the
-tools, logins, files and secrets its job needs. The office is not the employee.
-Today each office hosts one huma, and you set up the huma together with its
-office.
-
-That sounds like a detail. It is the design decision the rest of the platform
-rests on, so it is worth understanding before you build anything.
+(plural **humi**). An **office** is one of the places a huma can run: a
+computer of its own, with the tools, logins, files and secrets its job needs.
+The office is not the employee — see [Humi](/docs/humi) for what a huma is
+independent of where it runs, and [Workplaces](/docs/workplaces) for the other
+two places. This page is about setting one up: what an office is for, what
+attaches to it, and how.
 
 ## Why an employee gets a whole machine
 
@@ -27,48 +26,11 @@ authenticates as itself, holds its own permissions, and everything it does is
 attributable to it.
 
 <Callout>
-  Each huma has its own office, and each office is a separate computer with its
-  own files, terminal and vault. What you attach to one office is not given to any
-  other office.
+  Each office is a separate computer with its own files, terminal and vault.
+  What you attach to one office is not given to any other office. For a
+  huma's face and what it tells you while it works, see
+  [Identity and the face](/docs/humi/identity-and-the-face).
 </Callout>
-
-## How an employee looks
-
-Every employee has a face. You see it in HumaChat, on the Board and in the office
-view, and it is the same face in all of them. People and workspaces are drawn too,
-each in its own way, so you can tell the three apart without reading a name.
-
-<WhoIsWho />
-
-An employee's face is worked out from its ID: a shape, two neighbouring colours
-from the Humanik logo gradient, and round or oval eyes. Nothing is stored, so the
-face never changes, and two employees in one workspace rarely look alike.
-
-<EmployeeShapes />
-
-### What the face tells you
-
-The ring around the face, and the words next to it, show what the employee is
-doing right now. A person who is offline is drawn asleep in the same way.
-
-<EmployeeStates />
-
-While an employee works, its face also moves with what it is doing:
-
-| It is | The face |
-| --- | --- |
-| Searching the web | The eyes scan from side to side |
-| Reading something | The eyes move line by line |
-| Using a browser | The eyes jump between points |
-| Writing or changing something | The body bobs, as if typing |
-| Sending a message, an email or a text | It leans in, then hops |
-| Calling a connected app | The ring pulses |
-| Handing work to helpers | Two small copies circle it |
-| Hitting a failed step | A short shake, and the ring flashes red |
-
-The chat says the same thing in words beside the face, for example "Searching the
-web" or "Updating the CRM". If motion is turned off on your device, the faces stay
-still and the words still change.
 
 ## What is attached to an office
 
@@ -135,16 +97,16 @@ An AI employee can ask your Nova to create an office or a copy of itself, and th
 your approval too. It cannot ask Nova to rename or delete one. See
 [Nova and your AI employees](/docs/nova/employees).
 
-## Duplicating an office
+## Duplicating
 
-You can make a copy of an AI employee in the same workspace, when you want a second one set up
-the same way: one per region, one per client, or a new job that starts from a working setup. The
-copy is a new office with its own machine and its own identity. It gets the original's identity
+You can make a copy of a huma in the same workspace, when you want a second one set up the same
+way: one per region, one per client, or a new job that starts from a working setup. The copy
+lands in a new office with its own machine and its own identity. It gets the original's identity
 files, skills, memory, plugins and credentials, and its scheduled tasks arrive paused. It does not
 get the original's HumaChat conversations, phone numbers, email addresses or channels.
 
-[Duplicating an office](/docs/offices-and-employees/duplicating) covers what is copied, what is
-not, and how to follow the copy as it is made.
+[Duplicating a huma](/docs/humi/duplicating) covers what is copied, what is not, and how to
+follow the copy as it is made.
 
 ## You choose how long an office stays awake
 
@@ -224,28 +186,24 @@ runtime.
 
 ## Employees are identities, not sessions
 
-Because an office authenticates as itself, an AI employee is a first class
-identity in the [Humanik IAM layer](/docs/access-control). It holds role assignments in the same form a
-person does, evaluated by the same engine.
-
-An employee can therefore be granted exactly one action on exactly one resource,
-or a workspace wide role, or anything between. It is the same model you use for
-your team.
-
-There is one asymmetry, and it favours safety: an employee can never hold the
-owner bypass that a tenant owner does. Machines are governed more strictly than
-people, not less.
-
-See [the Humanik IAM layer](/docs/access-control). How an employee uses those identities to find
-the right colleague and hand work over is on [Delegation](/docs/delegation).
+Because an office authenticates as itself, a huma is a first class identity.
+See [Humi](/docs/humi#humi-are-identities-not-sessions) for what that means and
+how it is governed in the [Humanik IAM layer](/docs/access-control). How a huma
+uses those identities to find the right colleague and hand work over is on
+[Delegation](/docs/delegation).
 
 ## Where to go next
 
 <Cards>
   <Card
-    title="Duplicating an office"
-    href="/docs/offices-and-employees/duplicating"
-    description="Copy an employee's setup into a new office, and what to reconnect."
+    title="Humi"
+    href="/docs/humi"
+    description="What a huma is, and what stays the same no matter where it runs."
+  />
+  <Card
+    title="Duplicating a huma"
+    href="/docs/humi/duplicating"
+    description="Copy a huma's setup into a new office, and what to reconnect."
   />
   <Card
     title="Frameworks and models"
@@ -253,14 +211,9 @@ the right colleague and hand work over is on [Delegation](/docs/delegation).
     description="What runs inside an office, and what survives a change."
   />
   <Card
-    title="Models"
-    href="/docs/models"
-    description="What an employee thinks on, and who pays for it."
-  />
-  <Card
     title="Skills and protocols"
     href="/docs/skills-and-protocols"
-    description="What an employee can do, and what it must always do."
+    description="What a huma can do, and what it must always do."
   />
   <Card
     title="Plugins and secrets"

@@ -1,0 +1,14 @@
+{
+  "title": "Workplaces",
+  "root": true,
+  "pages": [
+    "---Start here---",
+    "index",
+    "---The three places---",
+    "offices",
+    "machines",
+    "managed-agents",
+    "---Moving a huma---",
+    "moving-a-huma"
+  ]
+}

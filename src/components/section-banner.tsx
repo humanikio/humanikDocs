@@ -3,13 +3,16 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { SECTIONS, SectionIcon, activeSectionUrl } from '@/components/section-nav';
+import { SIDEBAR_SECTIONS, SectionIcon, activeSectionUrl } from '@/components/section-nav';
 import { useLeaveSection } from '@/components/section-drill';
 
 /**
  * A banner at the top of the sidebar for a section that is its own product (2026-11-28).
  *
- * Only sections with a brand mark (`icon` in section-nav.tsx) get one; today that is Humanik Cloud.
+ * Only sections with a brand mark (`icon` or `mark` in section-nav.tsx, SIDEBAR_SECTIONS) get one:
+ * Humanik Cloud, Humi and Workplaces (2026-12-07). Humi and Workplaces are not header pills
+ * (SECTIONS), so this is the one place readers see they are "their own product": the banner and
+ * "Back to HumanikOS docs" link still apply, same as Cloud.
  * It says which product the reader is in and its role in one line. Every width: it sits in the
  * sidebar header, which stays put while the pages below scroll, and on phones is the drawer, under
  * MobileSectionMenu.
@@ -22,7 +25,7 @@ export function SectionBanner() {
   const pathname = usePathname();
   const leave = useLeaveSection();
   const activeUrl = activeSectionUrl(pathname);
-  const section = SECTIONS.find((s) => s.url === activeUrl && s.icon);
+  const section = SIDEBAR_SECTIONS.find((s) => s.url === activeUrl && (s.icon || s.mark));
   if (!section) return null;
 
   return (
@@ -37,7 +40,7 @@ export function SectionBanner() {
       </Link>
       <div className="rounded-xl border bg-fd-card p-3">
         <Link href={section.url} className="flex items-center gap-2.5">
-          <SectionIcon section={section} className="size-8 shrink-0 object-contain" />
+          <SectionIcon section={section} className="size-8 shrink-0" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-semibold text-fd-foreground">{section.text}</span>
             <span className="block text-xs text-fd-muted-foreground">Part of HumanikOS</span>

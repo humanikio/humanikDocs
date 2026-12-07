@@ -6,7 +6,14 @@ import type * as PageTree from 'fumadocs-core/page-tree';
 import { SidebarItem as BaseSidebarItem, useFolderDepth } from 'fumadocs-ui/components/sidebar/base';
 import { ChevronRight, Layers } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { SectionIcon, activeSectionUrl, drillSectionFor, type Section } from '@/components/section-nav';
+import {
+  SectionIcon,
+  activeSectionUrl,
+  drillSectionFor,
+  sectionOwning,
+  stripSectionSuffix,
+  type Section,
+} from '@/components/section-nav';
 
 /**
  * Moving into and out of a section that is its own product (Humanik Cloud), 2026-12-01.
@@ -114,10 +121,27 @@ function normalize(url: string) {
   return url.length > 1 && url.endsWith('/') ? url.slice(0, -1) : url;
 }
 
-/** The sidebar item for every page in the tree (passed as `sidebar.components.Item`). */
+/**
+ * The sidebar item for every page in the tree (passed as `sidebar.components.Item`).
+ *
+ * The glossy "opens a layer deeper" card is only for a link that leaves the section you are
+ * currently reading. Once you are inside Humi (or Cloud, or Workplaces), that section's own first
+ * page shows up again as the "Start here" row — same url as the section itself — and without this
+ * check it kept the stacked-card look there too: a card that claims to open a layer you are
+ * already standing in. The back button at the top of the banner is the only way in or out; this
+ * row is just the current section's own page list (2026-12-07).
+ */
 export function SidebarTreeItem({ item }: { item: PageTree.Item }) {
-  const section = item.external ? undefined : drillSectionFor(item.url);
-  if (section) return <SectionEntryItem item={item} section={section} />;
+  const pathname = usePathname();
+  const here = activeSectionUrl(pathname);
+  if (!item.external) {
+    const section = drillSectionFor(item.url);
+    if (section && section.url !== here) return <SectionEntryItem item={item} section={section} />;
+
+    // A page listed from inside another section's tree: draw it as that section's child.
+    const owner = sectionOwning(item.url);
+    if (owner && owner.url !== here) return <SectionChildItem item={item} section={owner} />;
+  }
   return <PageItem item={item} />;
 }
 
@@ -177,6 +201,51 @@ function SectionEntryItem({ item, section }: { item: PageTree.Item; section: Sec
         <Layers className="size-3.5!" />
         <ChevronRight className="size-3.5! transition-transform group-hover:translate-x-0.5" />
       </span>
+    </BaseSidebarItem>
+  );
+}
+
+/**
+ * One of a section's own pages, listed under its card in the HumanikOS sidebar (2026-12-07).
+ *
+ * Why these exist at all: Workplaces and Humi are read from inside HumanikOS, and when the only
+ * row was the section card, nothing on screen said that Offices and Managed agents were in there.
+ * Both are top-level ideas, not details, so the sidebar names them where a reader is already
+ * looking. Clicking one goes straight to that page and drills into the section, the same as
+ * clicking the card, so the card stays the way in and these are shortcuts past it.
+ *
+ * Drawn as children, not peers: indented under the card, on the same hairline rule Fumadocs uses
+ * inside a folder, and a size down. The card above keeps the layers mark, so the group still reads
+ * as "another layer, and here is some of what is in it".
+ */
+function SectionChildItem({ item, section }: { item: PageTree.Item; section: Section }) {
+  const router = useRouter();
+  const href = stripSectionSuffix(item.url);
+
+  function onClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    leaveSection(event.currentTarget, href, (to) => router.push(to));
+  }
+
+  return (
+    <BaseSidebarItem
+      href={href}
+      active={false}
+      onClick={onClick}
+      onPointerEnter={() => router.prefetch(href)}
+      title={`${item.name}, in the ${section.text} docs`}
+      data-sidebar-row=""
+      data-depth={0}
+      className={cn(
+        ITEM,
+        'py-1.5 text-[0.8125rem]',
+        // The rule down the left, matching SidebarFolderContent inside an open folder.
+        "before:content-[''] before:absolute before:w-px before:inset-y-0 before:start-2.5 before:bg-fd-border",
+      )}
+      style={{ paddingInlineStart: offset(1) }}
+    >
+      {item.name}
     </BaseSidebarItem>
   );
 }

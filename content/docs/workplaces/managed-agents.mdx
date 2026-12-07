@@ -1,0 +1,79 @@
+---
+title: Managed agents
+description: Humanik Cloud runs the huma for you, on the Humanik Nova Framework, with no machine of its own to start, stop or size.
+---
+
+**Managed agents** is the simplest workplace: Humanik Cloud runs the huma
+directly, on Humanik's own servers, under the **Humanik Nova Framework**. There
+is no machine of its own — nothing to size, nothing to sleep, nothing to pay for
+by the hour.
+
+A huma on managed agents is still a complete huma. Its identity, skills,
+plugins and vault are exactly what they would be in an office — see
+[Humi](/docs/humi) for what never changes — the difference is entirely in
+where the work runs.
+
+## When to choose managed agents
+
+| Choose managed agents when | Because |
+| --- | --- |
+| The huma does not need a persistent filesystem of its own | There is no machine to keep one on |
+| You want the simplest workplace to run | Nothing to size, sleep, resize or pay machine time for |
+| The huma is new, or its workload is light or occasional | Starting here costs nothing until it does model work |
+
+Move it to [an office](/docs/workplaces/offices) later if it grows into needing
+one — see [Moving a huma](/docs/workplaces/moving-a-huma).
+
+## What's different from an office
+
+| | Managed agents |
+| --- | --- |
+| **Has its own machine** | No |
+| **Sleeps when idle** | Not applicable — there is no machine to sleep |
+| **Framework** | Humanik Nova Framework, fixed |
+| **Where plugins run** | On Humanik's servers |
+| **Billed as** | Model use only — no machine-time charge |
+
+<Callout>
+  **Plugins run the same way, on Humanik's servers instead of an office's
+  machine.** A huma's plugins, their tools and their vault work identically on
+  managed agents. A failed plugin call is reported and stamped on the huma the
+  same way it is for an office — the one difference today is where you go to
+  look: an office has a logs page filtered to the call; managed agents does not
+  yet, so a failure notification opens the plugin itself, which shows the last
+  failure. See [Plugins and secrets](/docs/plugins).
+</Callout>
+
+## What is not guaranteed
+
+- **No per-call log view yet.** An office's logs page reads a stream scoped to
+  that office's own machine. Managed agents has no machine of its own to read a
+  log from, so there is no equivalent view today — only the last failure,
+  surfaced on the plugin.
+- **No filesystem of its own.** An office keeps a working folder between turns.
+  Managed agents has no machine to keep one on.
+
+## Where to go next
+
+<Cards>
+  <Card
+    title="Workplaces"
+    href="/docs/workplaces"
+    description="The three places, and what changes between them."
+  />
+  <Card
+    title="Humi"
+    href="/docs/humi"
+    description="What a huma is, and what stays the same no matter where it runs."
+  />
+  <Card
+    title="Plugins and secrets"
+    href="/docs/plugins"
+    description="Connecting software an employee can use, and where credentials live."
+  />
+  <Card
+    title="Moving a huma"
+    href="/docs/workplaces/moving-a-huma"
+    description="Moving a huma onto or off of managed agents."
+  />
+</Cards>

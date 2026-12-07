@@ -1,0 +1,72 @@
+---
+title: Moving a huma
+description: A huma runs in exactly one workplace at a time. What moving it carries over, what it does not, and what happens to the place it leaves.
+---
+
+A huma runs in exactly one workplace at a time. Moving it is a change of place,
+not a copy — there is only ever one huma, and it picks up where it left off
+wherever it lands.
+
+## What always moves with it
+
+Everything that belongs to the huma itself, because none of it ever lived on
+the place to begin with. See [Humi](/docs/humi) for the full list:
+
+- Its identity, soul and operating text
+- Its memory
+- Its skills, plugins and protocols
+- Its own vault
+- Its conversations in HumaChat — people keep talking to the same huma, in the
+  same threads
+
+## What does not move
+
+Whatever belongs to the place it leaves, not the huma:
+
+| Leaving | Stays behind |
+| --- | --- |
+| An office | The machine itself: its filesystem, and anything the huma left on disk that was never saved to its memory |
+| Your own machine | Nothing of the huma's — only your own local setup (run mode, connectors) |
+
+## Moving between an office and managed agents
+
+A huma can move from an office to [managed agents](/docs/workplaces/managed-agents),
+or the reverse, or be unassigned from a workplace entirely. The office it
+leaves is not deleted — it becomes empty, available for another huma, and is
+stopped if it was running. Moving needs permission to manage the huma, and to
+manage the office it is leaving or joining.
+
+<Callout>
+  **An empty office is not deleted.** Moving a huma off an office frees the
+  office to be reused, or you can delete it separately. Moving a huma onto a
+  blank office picks one with no huma already on it, or creates a new one.
+</Callout>
+
+## Moving onto or off of your own machine
+
+Running a huma on [your own machine](/docs/workplaces/machines) is set up
+through enrolling the machine itself (`humanikd`) and pointing it at the work
+you want it to do, covered in [Connect your own machine](/docs/devices) —
+rather than through the same single control as moving between an office and
+managed agents. The huma itself is unaffected either way: its identity,
+skills, plugins and vault are exactly what they are anywhere else.
+
+## Where to go next
+
+<Cards>
+  <Card
+    title="Workplaces"
+    href="/docs/workplaces"
+    description="The three places, and what changes between them."
+  />
+  <Card
+    title="Humi"
+    href="/docs/humi"
+    description="What a huma is, and what stays the same no matter where it runs."
+  />
+  <Card
+    title="Connect your own machine"
+    href="/docs/devices"
+    description="Enrolling a machine, and the ceiling that keeps it safe."
+  />
+</Cards>

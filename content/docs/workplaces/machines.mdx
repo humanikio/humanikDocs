@@ -1,0 +1,77 @@
+---
+title: Your own machine
+description: Running a huma on hardware you own, over Tether — when to choose it, and where the full detail lives.
+---
+
+A huma can run on a computer you own instead of one of Humanik's. This is
+**Tether**: the huma still lives in Humanik Cloud — its identity, skills,
+plugins and vault are exactly where they always are — but its model calls run
+on a machine you enrol, through the daemon `humanikd`.
+
+This page is the short version. Tether has its own section, linked below,
+because there is a lot to it: run modes, the ceiling that keeps your machine
+safe, and exactly where an agent can and cannot reach.
+
+## When to choose your own machine
+
+| Choose your own machine when | Because |
+| --- | --- |
+| You already pay for capable hardware | Inference runs there instead of on a vendor's machine |
+| You want a local model, such as one served by Ollama | Tether can point a huma at a model running on your own computer |
+| The huma should act with your own local tools and connectors | Claude Code run mode inherits your machine's own MCP connectors |
+
+If the huma does not need your own hardware or your own local tools, an
+[office](/docs/workplaces/offices) or [managed agents](/docs/workplaces/managed-agents)
+both avoid enrolling a machine at all.
+
+## What's different from the other two places
+
+| | Your own machine (Tether) |
+| --- | --- |
+| **Has its own machine** | No — your own computer does the thinking |
+| **Sleeps when idle** | Not applicable: your machine is yours to turn off |
+| **Framework** | Whichever run mode your machine serves: Ollama, Claude Code, or OpenClaw |
+| **Where plugins run** | On Humanik's servers, same as managed agents — never on your machine |
+| **Billed as** | Model use only, and only for calls that don't run on your own hardware |
+
+<Callout>
+  **Your machine never gets a credential it shouldn't.** The office's plugins
+  become tools the huma calls through its office, not through your machine, so
+  your Stripe key or CRM token is never written to, or readable from, hardware
+  you enrolled. See [Tools your machine does not hold](/docs/devices/office-tools).
+</Callout>
+
+## Where the detail lives
+
+<Cards>
+  <Card
+    title="Connect your own machine"
+    href="/docs/devices"
+    description="humanikd, the three run modes, and the ceiling that keeps your machine safe."
+  />
+  <Card
+    title="Run modes"
+    href="/docs/devices/run-modes"
+    description="Ollama, Claude Code or OpenClaw — what each needs, and when to choose it."
+  />
+  <Card
+    title="How work reaches your machine"
+    href="/docs/devices/how-work-reaches-it"
+    description="The connection, the queue, and why a closed laptop is not an error."
+  />
+</Cards>
+
+## Where to go next
+
+<Cards>
+  <Card
+    title="Workplaces"
+    href="/docs/workplaces"
+    description="The three places, and what changes between them."
+  />
+  <Card
+    title="Moving a huma"
+    href="/docs/workplaces/moving-a-huma"
+    description="What happens when a huma moves onto or off of your own machine."
+  />
+</Cards>
