@@ -28,6 +28,7 @@ import {
   WebServiceJourney,
 } from '@/components/cloud-figures';
 import { ExplainerVideo } from '@/components/explainer-video';
+import { PebbleMark } from '@/components/pebble-mark';
 import type { MDXComponents } from 'mdx/types';
 
 // Components available in every MDX file without an import. Anything used in
@@ -70,6 +71,7 @@ export function getMDXComponents(components?: MDXComponents) {
     RequestPath,
     EnvSources,
     ConsoleFrame,
+    PebbleMark,
     ...components,
   } satisfies MDXComponents;
 }

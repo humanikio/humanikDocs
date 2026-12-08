@@ -4,10 +4,10 @@
   "pages": [
     "---Start here---",
     "index",
-    "---The three places---",
+    "---The places---",
+    "managed-agents",
     "offices",
     "machines",
-    "managed-agents",
     "---Moving a huma---",
     "moving-a-huma"
   ]

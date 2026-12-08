@@ -1,33 +1,36 @@
 ---
 title: Tools your machine does not hold
-description: Turning an office into an execution environment for the credentialed half of the work.
+description: Where the credentialed half of a turn runs, on Humanik's servers and never on your machine.
 ---
 
 An employee running on your machine can do two kinds of thing in one breath: work
 on your computer, and work that needs a company credential your computer has no
 business holding.
 
-It does the first here and the second in its office, and it does not experience
-them as different. That split is the point of this page, and it is what makes it
+It does the first here and the second in Humanik Cloud: on managed agents for a
+huma that runs there, or in its office for a huma on an office. It does not
+experience them as different. That split is the point of this page, and it is what makes it
 reasonable to run real work on a laptop.
 
 The split exists because a machine in **Claude Code run mode** runs a **capable
 agent** rather than serving pure inference. It has tools of its own, on your
 computer, so a turn spans two places at once. This page assumes that run mode
-throughout. What runs on the office side, and how its tools are served, is on
-[Inside an office](/docs/cloud/inside-an-office).
+throughout. What runs on the Humanik Cloud side, and how its tools are served,
+is on [Inside an office](/docs/cloud/inside-an-office) for an office, and on
+[Managed agents](/docs/workplaces/managed-agents) for managed agents.
 
 <ToolSplit />
 
-## The office is the place credentials already are
+## Credentials stay in Humanik Cloud
 
-An office is a machine of its own with its own vault. Everything you connect to
-it, along with everything it ships with, is available to the employee as tools
-with names.
+A huma's plugin credentials are kept in the huma's own vault, and they are used
+only where the huma runs: on managed agents, or in its office. Everything you
+connect to the huma, along with every tool HumanikOS ships, is available to the
+employee as tools with names.
 
 **Your machine never learns any of it.** No key is written to it, sent to it, or
-readable from it. When the employee needs one, the call is made in the office and
-only the answer comes back.
+readable from it. When the employee needs one, the call is made in Humanik Cloud
+and only the answer comes back.
 
 That holds even for a machine you trust completely, and it matters more the less
 you own the machine: a contractor's laptop can run work against your billing
@@ -52,7 +55,7 @@ can drift.
 
 ### The ones you connect
 
-Everything else comes from an [plugin](/docs/plugins). Each endpoint
+Everything else comes from a [plugin](/docs/plugins). Each endpoint
 you declare and enable becomes a tool the employee can call by name, with its own
 parameter schema, and the credential stays where you put it. See
 [Plugin skills](/docs/plugins/skills) for how the employee is taught to
@@ -79,13 +82,14 @@ of one call, and the services it passes through, is on
 <Tab value="Claude Code run mode, an agent">
 
 The agent on your machine calls the tool and waits. The call travels up the same
-connection your machine already holds, HumanikOS routes it to that office's
-machine, the office runs it with its own credentials, and the result comes back
-down. The agent picks up in the same turn, exactly where it stopped.
+connection your machine already holds, and HumanikOS routes it to where the
+huma runs. On managed agents it runs in a fresh process that holds the huma's
+credential for that one call. On an office, the office runs it with the
+credential it holds. The result comes back down. The agent picks up in the same turn, exactly where it stopped.
 
 This is what makes a single instruction like "reconcile this local file against
 last month's payouts" work: the reading and the writing happen on your disk, the
-payout lookup happens in the office, and there is no round trip through a person
+payout lookup happens in Humanik Cloud, and there is no round trip through a person
 in between.
 
 **The office's tools are offered on every turn.** Your machine receives the list
@@ -108,16 +112,16 @@ with the tool's text. Very large pictures are left out and the text says so.
 <Tab value="Ollama run mode, a model">
 
 A local model is a model, so it ends its turn by saying which tool it wants and
-stopping. The office runs the tool and starts the next turn with the result
-already in hand.
+stopping. Humanik Cloud runs the tool, where the huma runs, and starts the next
+turn with the result already in hand.
 
-The tool still runs in the office, with the office's credentials, and your
+The tool still runs in Humanik Cloud, with the huma's credentials, and your
 machine still never sees them.
 
 <Callout>
   **On a machine in Ollama run mode there is no local half.** The machine has no
   tools, no working directory, and no connectors, because a model has nothing to
-  apply them to. Every tool in the turn is an office tool. The page you are
+  apply them to. Every tool in the turn runs in Humanik Cloud. The page you are
   reading still applies, it is just that the split it describes has only one
   side.
 
@@ -137,8 +141,7 @@ machine still never sees them.
 
 ## A worked example
 
-Say you have a Stripe plugin on the office and the employee is running on
-your laptop:
+Say the huma has a Stripe plugin and thinks with your laptop:
 
 > *"Reconcile yesterday's payouts against the ledger in `~/finance/2026-08.csv`
 > and write me a summary."*
@@ -151,9 +154,9 @@ leaves it, and no copy is uploaded.
 </Step>
 
 <Step>
-**It calls `stripe_list_payouts`.** That call does not run here. It goes up to the
-office, which holds the Stripe key, makes the request, and sends back only the
-response.
+**It calls `stripe_list_payouts`.** That call does not run here. It goes up to
+Humanik Cloud, which uses the Stripe key from the huma's vault, makes the
+request, and sends back only the response.
 </Step>
 
 <Step>
@@ -162,11 +165,11 @@ response.
 
 </Steps>
 
-Steps 1 and 3 happen on your hardware under your ceiling. Step 2 happens in the
-office under the office's permissions. The employee does not distinguish between
+Steps 1 and 3 happen on your hardware under your ceiling. Step 2 happens in
+Humanik Cloud under the huma's permissions. The employee does not distinguish between
 them, because from where it sits they are all just tools.
 
-**Local files stay local.** The office never sees `~/finance/2026-08.csv`. It
+**Local files stay local.** Humanik Cloud never sees `~/finance/2026-08.csv`. It
 sees a request for a list of payouts, and answers it.
 
 ## The credential never enters the conversation
@@ -174,13 +177,13 @@ sees a request for a list of payouts, and answers it.
 This is worth stating on its own, because the obvious implementation gets it
 wrong.
 
-The employee supplies arguments. The office attaches the credential to the
+The employee supplies arguments. Humanik Cloud attaches the credential to the
 outgoing request. At no point is a key placed in the employee's context, which
 means it is not in the transcript, not in any log that captures one, and not in
 anything that travels to your machine.
 
-The office reads the value from its vault when the call is made, not from
-anything the model said, and holds it briefly rather than keeping it around.
+The value is read from the huma's vault for the call, not from anything the
+model said.
 
 **Arguments the endpoint did not declare are dropped rather than forwarded.** If
 a model invents a parameter, it does not reach the third party. An unfilled
@@ -191,8 +194,8 @@ placeholder in a path is refused rather than sent literally.
 <Steps>
 
 <Step>
-**Connect what the office needs.** Create the [plugins](/docs/plugins)
-on the office, declare each endpoint you want callable with every parameter given
+**Connect what the huma needs.** Create the [plugins](/docs/plugins)
+on the huma's Plugins page, declare each endpoint you want callable with every parameter given
 a location, and point them at a secret group. A tenant vault group is the right
 home for anything shared across employees.
 </Step>
@@ -216,9 +219,9 @@ computer and has no effect on what the office may do.
 </Step>
 
 <Step>
-**Allocate the machine to the workspace**, then point the office at it. Both
-steps, and the request that does the second one, are on
-[Bring your own compute](/docs/models/your-own-compute).
+**Choose the machine for the huma.** Set the huma's **Thinks with** to
+**Tether by Humanik** and pick the machine. See
+[Your own machines](/docs/workplaces/machines#setting-it-up).
 </Step>
 
 <Step>
@@ -239,17 +242,19 @@ humanikd status     # what this machine is advertising right now
 ## The rules that keep the two halves apart
 
 **Your ceiling governs your machine, and only your machine.** Widening it does
-not widen what the office may do, and narrowing it does not restrict the office.
+not widen what the huma may do in Humanik Cloud, and narrowing it does not
+restrict that.
 The ceiling exists to protect your computer, not to bound the employee.
 
-**The office's permissions govern the office, and only the office.** A
-plugin reaching an API is doing so with what that office was granted. It has
-no route back onto your machine.
+**The huma's permissions govern what runs in Humanik Cloud.** A plugin
+reaching an API is doing so with the credential the huma was given, and every
+call is checked against the huma's roles. It has no route back onto your
+machine.
 
 **Nothing upstream can widen your tools.** HumanikOS never sends a working
 directory or a permission mode. Local tools a job asks for are cut down to your
-ceiling, never widened. The office's own tools are listed for the turn, but they
-run in the office, not on your machine.
+ceiling, never widened. Humanik's tools are listed for the turn, but they run
+in Humanik Cloud, not on your machine.
 
 **The employee is told which is which.** It is briefed explicitly on the two
 trust domains rather than left to work out from a name whether a tool runs on

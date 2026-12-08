@@ -1,26 +1,28 @@
 ---
 title: Humi
-description: What a huma is, what makes it itself, and how that stays the same no matter where it runs.
+description: What a huma is, what belongs to it, how it acts with its own permissions and keeps its own secrets, and how all of that stays the same wherever it runs.
 ---
 
 A **huma** is your AI employee (plural **humi**). It is the identity you hire,
 not the place it happens to run: its mind, its skills, its plugins and its own
-vault all belong to it, and all of that moves with it if it ever runs somewhere
-else. Where a huma actually runs today — an office, your own machine, or
-managed agents — is covered separately in [Workplaces](/docs/workplaces).
+vault all belong to it, and all of that goes with it if it moves. A huma runs on
+**managed agents** or on **an office**, and it can think with a machine you own.
+The places are covered in [Workplaces](/docs/workplaces).
 
-That split sounds like a detail. It is the design decision the rest of this
-section rests on, so it is worth understanding before you build anything.
+This section covers what belongs to a huma, how it acts with its own
+permissions, how it keeps its secrets, and how it looks. The split between a
+huma and its place is the design decision the rest of the section rests on, so
+it is worth understanding before you build anything.
 
 ## Where it fits in HumanikOS
 
 | Part of HumanikOS | How it relates to a huma |
 | --- | --- |
-| [Workplaces](/docs/workplaces) | Where a huma runs: an office, your own machine, or managed agents. A huma can move between them without losing anything |
-| [Nova](/docs/nova) | Your own assistant. Nova is not a huma — it has no mind of its own to attach skills or a vault to — but it can create, duplicate and manage humi on your behalf |
+| [Workplaces](/docs/workplaces) | Where a huma runs: managed agents or an office. A huma can move between them without losing anything, and either one can think with a machine of yours |
+| [Nova](/docs/nova) | Your own assistant. Nova is not a huma: it has no mind of its own to attach skills or a vault to. It can create, duplicate and manage humi for you |
 | [HumaChat](/docs/humachat) | Where you talk to a huma. A conversation follows the huma, not the place it runs |
 | [Skills and protocols](/docs/skills-and-protocols) | What a huma knows how to do, and the rules put in front of that work |
-| [The Humanik IAM layer](/docs/access-control) | A huma is a first class identity, with role assignments the same shape a person's are |
+| [Humanik IAM](/docs/access-control) | A huma is a first class identity, with role assignments the same shape a person's are. A new huma has the [Office Agent](/docs/access-control/roles#machine-identities) role on its workspace |
 
 ## What belongs to a huma
 
@@ -30,66 +32,70 @@ section rests on, so it is worth understanding before you build anything.
 | **Mind** | Its soul and operating text (personality, rules and routines) and its memory, saved as files |
 | **Skills** | Things it knows how to do, some built in, some compiled from a plugin |
 | **Plugins** | Software it can call, compiled from an API. Each has its own compiled skill |
-| **Its own vault** | Secret values for its plugins, never shared with another huma |
+| **Its own vault** | Secret values for its plugins, never shared with another huma. A plugin can also point at a secret your account shares with the workspace |
+| **Thinks with (`inference`)** | Which model answers it: the Humanik platform, your own keys, or a machine of yours through Tether |
 | **Protocols** | Rules put in front of the work you attach them to |
 | **Allocations** | Databases, calendars and browsers it is a member of |
 
-None of that lives on a place. An office, a machine or managed agents is
-infrastructure a huma is handed for a while; the huma is what you keep.
+None of that lives on a place. An office or managed agents is somewhere a huma
+runs for a while; the huma is what you keep.
 
 <Callout>
   **Everything on that list moves with a huma.** If a huma moves from an office
-  to managed agents, or to your own machine, its mind, skills, plugins and
-  vault go with it. See [Moving a huma](/docs/workplaces/moving-a-huma) for
-  exactly what that does and does not touch.
+  to managed agents, or to another office, its mind, skills, plugins and vault go
+  with it. See [Moving a huma](/docs/workplaces/moving-a-huma) for exactly what
+  that does and does not touch.
 </Callout>
 
-## Humi are identities, not sessions
+## A huma acts with its own permissions
 
-A huma authenticates as itself, so it is a first class identity in the
-[Humanik IAM layer](/docs/access-control). It holds role assignments in the
-same form a person does, evaluated by the same engine, and it can be granted
-exactly one action on exactly one resource, a workspace wide role, or anything
-between.
+A huma authenticates as itself, with a service account of its own, so it is a
+first class identity in the [Humanik IAM layer](/docs/access-control). It holds
+role assignments in the same form a person does, evaluated by the same engine,
+and it can be granted exactly one action on exactly one resource, a workspace
+wide role, or anything between. A new huma starts with the Office Agent role on
+its workspace.
 
-There is one asymmetry, and it favours safety: a huma can never hold the
-owner bypass that a tenant owner does. Machines are governed more strictly
-than people, not less.
+**Its roles decide what it can do, in every workplace.** Every tool call a huma
+makes is checked against the huma's own roles at the moment of the call. So
+narrowing a huma's roles narrows what it can do wherever it runs, from its next
+call. The person talking to a huma needs permission to use that huma, and their
+own roles do not widen what the huma may do.
+
+There is one asymmetry, and it favours safety: a huma can never hold the owner
+bypass that a tenant owner does. An AI employee is governed more strictly than a
+person, not less.
+
+## How a huma keeps secrets
+
+Every huma has one vault, made when the huma is made. A plugin stores a pointer
+to a secret in that vault, never the value, so the value can be changed in one
+place. People with the right
+permissions can list the names in a vault, change a value, or read one value
+back, and reading one back is recorded. Where the value is used during work
+depends on the workplace: see
+[Secrets in each workplace](/docs/workplaces#secrets-in-each-workplace) and
+[Managed agents](/docs/workplaces/managed-agents).
 
 ## How a huma looks
 
 Every huma has a face, worked out from its ID and never stored, and the ring
-around it shows what the huma is doing right now, the same system everywhere
-it is shown. See [Identity and the face](/docs/humi/identity-and-the-face) for
-the full picture, including how the face moves while it works.
+around it shows what the huma is doing right now, the same system everywhere it
+is shown. See [Identity and the face](/docs/humi/identity-and-the-face) for the
+full picture, including how the face moves while it works.
 
-## Where to go next
+## In this section
 
 <Cards>
   <Card
     title="Workplaces"
     href="/docs/workplaces"
-    description="Where a huma runs: an office, your own machine, or managed agents."
+    description="Where a huma runs: managed agents or an office, and the machines it can think with."
   />
   <Card
-    title="Nova"
-    href="/docs/nova"
-    description="Your own assistant, and what it can do with your humi."
-  />
-  <Card
-    title="HumaChat"
-    href="/docs/humachat"
-    description="Where you talk to a huma, wherever it runs."
-  />
-  <Card
-    title="Skills and protocols"
-    href="/docs/skills-and-protocols"
-    description="What a huma can do, and what it must always do."
-  />
-  <Card
-    title="Plugins"
-    href="/docs/plugins"
-    description="Connecting software, and where credentials live."
+    title="Moving a huma"
+    href="/docs/workplaces/moving-a-huma"
+    description="What goes with a huma when it moves, and what stays with the place."
   />
   <Card
     title="Identity and the face"
@@ -99,6 +105,16 @@ the full picture, including how the face moves while it works.
   <Card
     title="Duplicating a huma"
     href="/docs/humi/duplicating"
-    description="Copy a huma's whole setup into a new office, and what to reconnect."
+    description="Copy a huma on an office, with its whole setup, into a new office."
+  />
+  <Card
+    title="Plugins"
+    href="/docs/plugins"
+    description="Connecting software, and where credentials live."
+  />
+  <Card
+    title="HumaChat"
+    href="/docs/humachat"
+    description="Where you talk to a huma, wherever it runs."
   />
 </Cards>

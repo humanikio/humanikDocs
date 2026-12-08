@@ -1,45 +1,119 @@
 ---
 title: An office
-description: A huma's own computer in Humanik Cloud — when to choose it, and where the full detail lives.
+description: A computer of its own in Humanik Cloud for one huma. When to choose it, what belongs to the office and what belongs to the huma, and where plugin credentials are used.
 ---
 
-An **office** is the workplace with the most to it: a huma's own computer, with
-its own filesystem, its own terminal, and its own vault. Nothing is shared
-between offices, and nothing is lost while one sleeps.
+An **office** is a computer of its own in Humanik Cloud that belongs to one
+huma. It runs OpenClaw, with its own browser, files, tools and schedule, so the
+huma can keep working on long tasks even when nobody is online.
 
-This page is the short version — what an office is and when to reach for one.
-The machine itself (sizing, sleep, billing, what runs inside) has its own
-section, linked below, since it is also a Humanik Cloud service in its own
-right.
+This page covers when to choose an office, the rule of one huma per office, what
+belongs to the office and what belongs to the huma, how plugin credentials are
+used in an office, and the states an office shows. How the office machine
+sleeps, wakes, is sized and is billed is on [Offices](/docs/cloud/offices) in the
+Humanik Cloud section.
 
 ## When to choose an office
 
 | Choose an office when | Because |
 | --- | --- |
-| The huma needs a persistent filesystem | A repository it clones, a file it leaves itself, state between turns |
-| The work runs long, or keeps running without you | An office exists independently of any one conversation |
-| The huma needs its own browser, or tools that run for a long time | Those need a machine of their own to run on |
-| You want to size or resize the compute yourself | Machine size and idle timeout are settings you control |
+| The huma needs files that stay between turns | A repository it clones, a file it leaves itself, work in progress. The working folder is saved while the office sleeps |
+| The work runs long, or keeps running without you | An office exists apart from any one conversation |
+| The huma needs its own browser, or tools that run for a long time | Those need a computer of their own to run on |
+| The huma answers phone calls, or runs its own Telegram or WhatsApp bot | These run inside the office. A huma on managed agents cannot take a call |
+| You want to size the computer yourself | Machine size and idle timeout are settings you control |
 
-If none of that applies, [your own machine](/docs/workplaces/machines) or
-[managed agents](/docs/workplaces/managed-agents) are both simpler: there is no
-machine to size, sleep or pay for by the hour.
+If none of that applies, [managed agents](/docs/workplaces/managed-agents) are
+simpler: there is no computer to size, start, stop or pay for by the hour. If
+you want the thinking to happen on hardware you already own, a huma on either
+place can [think with your own machine](/docs/workplaces/machines).
 
-## What's different from the other two places
+## One huma per office
 
-| | An office |
+An office holds **one huma at a time**. A huma runs on an office of its own, so
+when you place a huma, or move one, you can pick only an office that has no huma
+on it. The huma runs there from the office's next start.
+
+An office with no huma is a **blank office**. It shows **No huma** in the
+console, and it cannot start: the console says "This office has no huma yet, so
+it cannot start." Create a new huma on it, or move a huma there that is not
+placed anywhere yet. A blank office is kept until you delete it, so its
+settings are ready when another huma moves in.
+
+An office's name and a huma's name are separate. Renaming one does not rename
+the other.
+
+## What belongs to the office, and what belongs to the huma
+
+The office is the computer. Everything that makes the huma itself belongs to the
+huma, and goes with it if it moves.
+
+| Belongs to the office | Belongs to the huma |
 | --- | --- |
-| **Has its own machine** | Yes — sized and billed by the hour while awake |
-| **Sleeps when idle** | Yes, on a timeout you set |
-| **Framework** | OpenClaw, today |
-| **Where plugins run** | On the office's own machine |
-| **Billed as** | Machine time, plus model use |
+| The machine, its size and its idle timeout | Its identity: name, title, description and face |
+| The working folder and the files on its disk | Its mind: soul and operating text, and its memory |
+| Its **Environment** values (console: the office's **Compute**, then **Environment**) | Its skills, plugins and protocols |
+| Its logs and running instances | Its vault, which holds the secret values for its plugins |
+| A phone number bound to the office | Its chats |
+| The office's own Telegram and WhatsApp bots | Its roles in [Humanik IAM](/docs/access-control) |
+
+**Why it is split this way.** A huma is what you hire and configure. An office
+is a computer it is given. Keeping the two apart means you can move a huma to
+another office or to managed agents without rebuilding it, and you can reuse an
+office for a different huma without carrying the first one's setup across. The
+office's own pages in the console (Overview, Compute, API Keys, IAM and
+Settings) hold only place settings. The huma's settings are on the huma.
+
+**Where the split stops.** Files on the office's disk stay with the office. If a
+huma wrote something to a file and never saved it to its memory, that file does
+not move with the huma. See [Moving a huma](/docs/workplaces/moving-a-huma).
+
+## Plugins and secrets in an office
+
+A huma's plugin secrets are kept in **the huma's own vault**, not in the office.
+When the office starts the agent, it reads the values for that huma's plugins
+from HumanikOS and puts them in the agent's environment. When the agent calls a
+plugin tool, the office adds the credential to the request, so the agent does
+not have to handle it.
+
+**Treat a plugin credential as readable by that huma.** The agent and the
+commands it runs can read the values in their environment. This is the main
+difference from [managed agents](/docs/workplaces/managed-agents), where a
+secret is read for one call by a process that exists only for that call and is
+never in the agent's reach. What the office's agent holds, and what it does not
+hold (the model key and the tokens of connectors HumanikOS manages), is listed
+exactly on
+[Inside an office](/docs/cloud/inside-an-office#what-the-agent-does-hold).
+
+Give each plugin a credential with only the access that huma needs. A read-only
+key is the safest choice for a plugin that only needs to look things up.
+
+**Environment values are not plugin secrets.** The office's Environment page
+keeps values that belong to the office machine itself. They stay with the
+office when a huma moves away. Put a credential a plugin uses on the plugin, so
+it is stored in the huma's vault and goes with the huma.
+
+## What the office shows
+
+The console shows one of these states for each office, next to the huma's face.
+
+| State | What it means |
+| --- | --- |
+| **Online** | The office is running and the huma is ready for work |
+| **Working now** | The huma is working on a turn |
+| **Waiting on a task** | The huma is busy, and its work is not finished yet |
+| **Starting up** | The machine is starting, or restoring the huma's working folder |
+| **Asleep** | The machine is stopped after its idle timeout. New work, such as a message, starts it again |
+| **Has an error** | The machine or a run stopped with an error. The console shows the reason |
+| **No huma** | A blank office. It cannot start until a huma is placed on it |
+
+How the face looks in each state is on
+[Identity and the face](/docs/humi/identity-and-the-face).
 
 ## Where the detail lives
 
-The office as a Humanik Cloud machine — sleeping and waking, sizing, billing,
-what runs inside it — has its own section, since an office is also a service on
-Humanik Cloud in its own right:
+The office machine is also a service on Humanik Cloud, so its full detail is in
+that section:
 
 <Cards>
   <Card
@@ -59,17 +133,22 @@ Humanik Cloud in its own right:
   />
 </Cards>
 
-## Where to go next
+## Next steps
 
 <Cards>
   <Card
     title="Workplaces"
     href="/docs/workplaces"
-    description="The three places, and what changes between them."
+    description="Managed agents and offices, and what changes between them."
   />
   <Card
     title="Moving a huma"
     href="/docs/workplaces/moving-a-huma"
-    description="What happens when a huma moves out of an office."
+    description="What happens when a huma moves onto or off an office."
+  />
+  <Card
+    title="Managed agents"
+    href="/docs/workplaces/managed-agents"
+    description="The workplace with no computer of its own, and no secret in the agent's reach."
   />
 </Cards>

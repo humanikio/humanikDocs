@@ -205,6 +205,20 @@ picks the change up after the office restarts.
   are dropped when it is saved.
 </Callout>
 
+<Callout type="warn">
+  **Parameter names use only letters, digits, `_`, `.` and `-`, up to 64 characters.** A name
+  such as `items[0][price]` is refused with a `400`, because the AI model would refuse the whole
+  list of tools over it. Declare the top-level name instead (`items`, type `array`) and pass the
+  nested value; it is written as `items[0][price]=...` for you.
+</Callout>
+
+#### Web-form bodies
+
+Request bodies are sent as JSON. If the API accepts only web-form bodies
+(`application/x-www-form-urlencoded`), as Stripe does, add `"bodyEncoding": "form"` to each
+endpoint that sends a body. When Nova sets up the plugin, it reads the API's documentation and sets
+the format for the whole plugin.
+
 ### Endpoints are the part that matters
 
 A plugin with no endpoints declared still works. It holds a credential and a host, and the

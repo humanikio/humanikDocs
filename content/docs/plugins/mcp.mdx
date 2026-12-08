@@ -25,7 +25,7 @@ list.
 | --- | --- |
 | Tools HumanikOS ships | Every office has them: contacts and conversations, calendars, files, browsers, schedules, and reading its own skills |
 | Your plugin endpoints | Each endpoint a plugin declares and enables becomes its own named tool, with the parameters you described. See [Creating a plugin](/docs/plugins/creating) |
-| `hos_plugin_request` | One general tool that calls a connected plugin by its name and a path. It covers endpoints nobody declared |
+| `hos_plugin_request` | One general tool that calls a connected plugin by its ID and a path. It covers endpoints nobody declared |
 
 If a plugin endpoint has the same name as a tool HumanikOS ships, the shipped tool is kept and
 the plugin's endpoint is left out of the list. Give your endpoints names that start with the

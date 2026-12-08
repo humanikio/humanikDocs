@@ -9,9 +9,16 @@ a new office with its own machine, its own API key and its own identity. From
 the moment it is made, the two are separate, and a change to one does not
 reach the other.
 
+This page covers when to duplicate, the ways to start a copy, what the copy gets
+and does not get, how the copy is made, and what to reconnect afterwards.
+
+**Duplicating starts from an office.** It copies an office and the huma on it,
+so the huma you copy must run on an office. A huma that runs on
+[managed agents](/docs/workplaces/managed-agents) cannot be duplicated yet.
+
 ## When to duplicate
 
-- **One employee per region, team or client.** The front desk for one location,
+- **One huma per region, team or client.** The front desk for one location,
   copied for the next, then given its own phone number.
 - **A new job that starts from a working setup.** Copy the huma that already
   has the right plugins and rules, then change its `SOUL.md` for the new job.
@@ -23,10 +30,11 @@ blank office or managed agents instead of duplicating.
 
 ## Ways to start one
 
-- **In the console.** Choose **Duplicate…** from a huma's menu on the Workplaces
-  page or on the Command board, or use **Duplicate this office** on its
-  Settings page. You choose the copy's name, whether it gets the memory, and
-  whether its scheduled tasks arrive paused, then follow the copy as it is made.
+- **In the console.** Choose **Duplicate…** from the office's menu on the
+  Command board, or open the office's **Settings** page and use **Duplicate
+  office…** under **Duplicate this office**. You choose the copy's name, whether
+  it gets the memory, and whether its scheduled tasks arrive paused, then follow
+  the copy as it is made.
 - **Ask your [Nova](/docs/nova)**, for example "duplicate the front desk as
   Front desk (West)". Nova shows a card with the copy's name and options, and
   nothing happens until you tap **Approve**. Afterwards you can ask Nova
@@ -56,10 +64,10 @@ an office.
 - **Scheduled tasks arrive paused**, so a task that sends an email or posts to
   a channel does not run twice. Turn them on when the copy is ready, or ask
   for them to arrive as they are on the original.
-- **Credentials are copied, not shared.** The copy has its own copy of each
-  credential that belonged to the original alone, so changing one huma's
-  credentials does not change the other's. Credentials shared across your
-  account stay shared.
+- **Credentials are copied, not shared.** The copy gets a vault of its own,
+  with its own copy of each credential that belonged to the original alone, so
+  changing one huma's credentials does not change the other's. Credentials
+  shared across your account stay shared.
 - **A database is connected only if you can read it.** If you cannot, the copy
   is made without it, and the copy's report says so.
 - **Its past sessions are context, not conversations.** The copy remembers

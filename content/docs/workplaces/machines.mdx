@@ -1,77 +1,202 @@
 ---
-title: Your own machine
-description: Running a huma on hardware you own, over Tether — when to choose it, and where the full detail lives.
+title: Your own machines
+description: How a huma can think with a computer you own, through Tether by Humanik. The two ways a machine can think, how Cloud Hands keeps every tool call in Humanik Cloud, and what your machine never holds.
 ---
 
-A huma can run on a computer you own instead of one of Humanik's. This is
-**Tether**: the huma still lives in Humanik Cloud — its identity, skills,
-plugins and vault are exactly where they always are — but its model calls run
-on a machine you enrol, through the daemon `humanikd`.
+A computer you own can do a huma's thinking, through **Tether by Humanik**: you
+install humanikd on the computer, and then choose that machine in the huma's
+**Thinks with (`inference`)** setting. The huma still runs on managed agents or
+on an office. Only the thinking moves to your machine. The short form is: **Your
+machine thinks. Humanik acts.**
 
-This page is the short version. Tether has its own section, linked below,
-because there is a lot to it: run modes, the ceiling that keeps your machine
-safe, and exactly where an agent can and cannot reach.
+This page covers the two ways a machine can think, how a turn on your machine
+still uses Humanik's tools (Cloud Hands), what your machine never holds, what
+happens when it is offline, what it costs, and how to set it up. Installing
+humanikd, run modes and the tool ceiling on the machine are covered in
+[Connect your own machine](/docs/devices).
 
-## When to choose your own machine
+## Thinking is separate from where a huma runs
 
-| Choose your own machine when | Because |
-| --- | --- |
-| You already pay for capable hardware | Inference runs there instead of on a vendor's machine |
-| You want a local model, such as one served by Ollama | Tether can point a huma at a model running on your own computer |
-| The huma should act with your own local tools and connectors | Claude Code run mode inherits your machine's own MCP connectors |
+Every huma has two settings that decide how it works:
 
-If the huma does not need your own hardware or your own local tools, an
-[office](/docs/workplaces/offices) or [managed agents](/docs/workplaces/managed-agents)
-both avoid enrolling a machine at all.
+| Setting | What it decides | Choices |
+| --- | --- | --- |
+| **Runs on (`runsOn`)** | Where the huma runs: its run, its history, its tools and its secrets | [Managed agents](/docs/workplaces/managed-agents), or [an office](/docs/workplaces/offices) |
+| **Thinks with (`inference`)** | What answers its model calls, or runs its turn | **Humanik platform** (`platform`), **Your own keys** (`byok`), or **Tether by Humanik** (`tether`): a machine of yours, through humanikd |
 
-## What's different from the other two places
+A huma cannot be placed on a machine. A machine is something a huma thinks with,
+whichever workplace it runs on. That is why the console lists machines in
+**Workplaces**, next to managed agents and offices, but the **Change run
+location** dialog does not offer one.
 
-| | Your own machine (Tether) |
-| --- | --- |
-| **Has its own machine** | No — your own computer does the thinking |
-| **Sleeps when idle** | Not applicable: your machine is yours to turn off |
-| **Framework** | Whichever run mode your machine serves: Ollama, Claude Code, or OpenClaw |
-| **Where plugins run** | On Humanik's servers, same as managed agents — never on your machine |
-| **Billed as** | Model use only, and only for calls that don't run on your own hardware |
+**Why it is split this way.** Your machine is good at thinking: it may have a
+fast graphics card, a local model or an agent runtime you already pay for. It is
+not a good place to keep a company's credentials or to decide what an agent is
+allowed to do. So the thinking can move to your machine, and the run, the
+secrets and the permission checks stay in Humanik Cloud.
+
+## Two ways a machine can think
+
+| | **Tether Model** | **Tether Runtime** |
+| --- | --- | --- |
+| **What the machine does** | Answers model calls only | Runs the whole turn in its own runtime |
+| **What runs it** | Ollama, serving a model on your machine | Claude Code, or OpenClaw |
+| **Who runs the tools** | Humanik Cloud runs the turn and every tool | Claude Code: every Humanik tool call comes back to Humanik Cloud (Cloud Hands, below). OpenClaw: only its own local tools, with no Humanik tools |
+| **Uses your machine's own tools** | No. A model has no tools | Yes. Files and commands on your machine, inside the tool ceiling you set |
+
+**Tether Model** is the simpler of the two. The huma works exactly as it does on
+managed agents or in its office, and only the step "ask the model what to do
+next" is answered by your machine.
+
+**Tether Runtime** hands the whole turn to an agent on your machine. That agent
+can read a file on your disk and call your billing system in the same turn: the
+file is read on your machine, and the billing call runs in Humanik Cloud. How
+that works is the next section.
+
+**OpenClaw on a machine gets no Humanik tools today.** It runs the turn with only
+its own local tools. If the huma needs Humanik's tools or its plugins on a turn
+your machine runs, use Claude Code. See [Run modes](/docs/devices/run-modes).
+
+## Cloud Hands: how a Tether Runtime turn uses Humanik's tools
+
+The runtime on your machine does the thinking, and Humanik Cloud carries out
+every Humanik tool call. We call this **Cloud Hands**. One turn goes like this:
+
+1. **The run starts in Humanik Cloud.** Humanik opens the run where the huma
+   runs, keeps its history and its session token, and decides what the huma may
+   do: its definition and its roles.
+2. **The turn goes to your machine** over the connection humanikd keeps open to
+   Humanik Cloud. Your machine starts the runtime for that turn.
+3. **The runtime gets its tools from Humanik, not from your machine.** humanikd
+   gives it one MCP server, named `hos`, that lists exactly the tools this run
+   may use.
+4. **Every Humanik tool call comes back.** It travels up the same connection to
+   Humanik's servers, where it is checked against the huma's roles in
+   [Humanik IAM](/docs/access-control), held for approval where the rules say
+   so, and run.
+5. **Secrets stay in Humanik.** A plugin's secret is used only in Humanik Cloud,
+   for the call that needs it. It is never sent to your machine.
+6. **The result goes back down** the connection, and the runtime continues the
+   same turn. The chat, each tool call, approval cards and billing are recorded
+   in Humanik.
+
+```
+ ┌─ Your machine ──────────────────┐        ┌─ Humanik Cloud ──────────────────────┐
+ │                                 │  turn  │                                      │
+ │  humanikd ◀─────────────────────┼────────┼── the run: history, session token,   │
+ │     │                           │        │   the huma's definition and roles    │
+ │     ▼                           │        │                                      │
+ │  Claude Code                    │  tool  │                                      │
+ │   - your files and commands     │  call  │  check: roles, approvals             │
+ │     (inside your ceiling)       ├────────┼─▶ run: Humanik tool or plugin,       │
+ │   - Humanik tools, through the  │        │   with the huma's secret for         │
+ │     hos MCP server              │◀───────┼── that one call                      │
+ │                                 │ result │                                      │
+ └─────────────────────────────────┘        └──────────────────────────────────────┘
+```
+
+**Where a tool call runs depends on where the huma runs.** For a huma on managed
+agents, a plugin call runs on Humanik's servers in a fresh process that exists
+for that one call. See
+[One plugin call, step by step](/docs/workplaces/managed-agents#one-plugin-call-step-by-step).
+For a huma on an office, the call runs in its office, with the credential the
+office holds. See [Tools your machine does not hold](/docs/devices/office-tools).
+The full path of one call is on [How a tool call travels](/docs/devices/tool-calls).
+
+**Which tools the runtime sees.** Only the tools this run may use, which Humanik
+works out when the run starts. A run on your machine may therefore list fewer
+tools than the huma has in the cloud. Every tool it does get is still checked
+again, against the huma's roles, on every call.
+
+## What your machine never holds
 
 <Callout>
-  **Your machine never gets a credential it shouldn't.** The office's plugins
-  become tools the huma calls through its office, not through your machine, so
-  your Stripe key or CRM token is never written to, or readable from, hardware
-  you enrolled. See [Tools your machine does not hold](/docs/devices/office-tools).
+  **Your machine never holds a plugin credential.** A plugin call made during a
+  Tether turn comes back to Humanik Cloud and runs where the huma runs, with the
+  huma's credential. Your Stripe key or CRM token is never written to, or
+  readable from, a machine you connected.
 </Callout>
 
-## Where the detail lives
+| Never on your machine | Why |
+| --- | --- |
+| **Plugin secrets** | They are used only in Humanik Cloud, for the call that needs them |
+| **Humanik's model keys** | A machine that thinks uses its own model, or its own runtime's account |
+| **Permission decisions** | Every Humanik tool call is checked on Humanik's servers, against the huma's roles, at the time of the call |
+
+**What is yours.** The runtime's own local tools, such as reading files and
+running commands, belong to your machine and run under your control, inside
+the tool ceiling you set in humanikd. Nothing Humanik sends can widen that
+ceiling. Claude Code also uses the account and connectors of the Claude Code
+setup you chose for it on the machine; see
+[Claude Code](/docs/devices/frameworks/claude-code). The ceiling, and why it
+holds, is on
+[Connect your own machine](/docs/devices#the-rule-that-makes-this-safe).
+
+## When the machine is offline
+
+For a huma on managed agents:
+
+| Situation | What happens |
+| --- | --- |
+| **Someone is waiting for the answer**, such as a person in a chat | The run fails with a message that says the machine is not available |
+| **Nobody is waiting**, such as a scheduled task, a text message, or an office asking the huma | The run uses the platform's default model instead, and that run is billed to the platform |
+
+The console shows each machine as **Online** or **Offline** under
+**Workplaces**, then **Machines**.
+
+## What it costs
+
+| | Billed |
+| --- | --- |
+| A model call your machine answers | No charge |
+| A run that fell back to the platform model because your machine was offline | Platform model use, at the usual price |
+| The workplace itself | As usual: model use only on managed agents, machine time while awake plus model use on an office |
+
+Each run records where it ran, as **Ran on (`runLocation`)**, so a run your
+machine answered can be told apart from one that fell back.
+
+## Setting it up
+
+1. **Install humanikd and connect the machine.** Follow
+   [Install humanikd](/docs/devices/install), then connect it on the console's
+   **Devices** page. Adding a machine needs permission to manage the account
+   (`tenant:manage`).
+2. **Choose the run mode.** Ollama for Tether Model, Claude Code for Tether
+   Runtime. See [Run modes](/docs/devices/run-modes).
+3. **Choose the machine for the huma.** On the huma, set **Thinks with** to
+   **Tether by Humanik** and pick the machine.
+4. **Check it.** Open **Workplaces**, then **Machines**. Each machine shows
+   whether it is online, its kind (Tether Model or Tether Runtime), and the humi
+   that think with it.
+
+## What is not guaranteed
+
+- **A huma cannot be placed on a machine yet.** Runs on is managed agents or an
+  office. A machine is chosen in Thinks with.
+- **OpenClaw on a machine gets no Humanik tools.** Use Claude Code if the huma
+  needs Humanik's tools or its plugins on a turn your machine runs.
+- **A run that falls back is not free.** When your machine is offline and nobody
+  is waiting, the run uses the platform model and is billed to the platform.
+- **The machine's own tools are only as safe as your ceiling.** Humanik keeps its
+  secrets off the machine, but what the runtime may do on your computer is set
+  by you.
+
+## Next steps
 
 <Cards>
   <Card
     title="Connect your own machine"
     href="/docs/devices"
-    description="humanikd, the three run modes, and the ceiling that keeps your machine safe."
+    description="humanikd, the run modes, and the ceiling that keeps your machine safe."
   />
   <Card
-    title="Run modes"
-    href="/docs/devices/run-modes"
-    description="Ollama, Claude Code or OpenClaw — what each needs, and when to choose it."
+    title="How a tool call travels"
+    href="/docs/devices/tool-calls"
+    description="The full path of one tool call from your machine and back."
   />
   <Card
-    title="How work reaches your machine"
-    href="/docs/devices/how-work-reaches-it"
-    description="The connection, the queue, and why a closed laptop is not an error."
-  />
-</Cards>
-
-## Where to go next
-
-<Cards>
-  <Card
-    title="Workplaces"
-    href="/docs/workplaces"
-    description="The three places, and what changes between them."
-  />
-  <Card
-    title="Moving a huma"
-    href="/docs/workplaces/moving-a-huma"
-    description="What happens when a huma moves onto or off of your own machine."
+    title="Managed agents"
+    href="/docs/workplaces/managed-agents"
+    description="How a huma runs with no computer of its own, and where its secrets live."
   />
 </Cards>

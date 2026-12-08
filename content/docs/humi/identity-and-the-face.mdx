@@ -3,10 +3,14 @@ title: Identity and the face
 description: A huma's name, title and face, where they come from, and what the face tells you while it works.
 ---
 
-A huma has a name, a title and a description, same as a person does, and they
-go wherever it runs. It also has a face — the one way you can tell at a glance
-what every huma, person and workspace in HumanikOS is, and what it is doing
-right now.
+A huma has a name, a title and a description, the same as a person does, and
+they go wherever it runs. It also has a face: the one way you can tell at a
+glance what every huma, person and workspace in HumanikOS is, and what it is
+doing right now.
+
+This page covers how a huma's face is made, what the ring and the words beside
+it tell you in each workplace, and how the face moves while the huma works. What
+a huma is, and what belongs to it, is on [Humi](/docs/humi).
 
 ## How a huma looks
 
@@ -47,14 +51,28 @@ The chat says the same thing in words beside the face, for example "Searching
 the web" or "Updating the CRM". If motion is turned off on your device, the
 faces stay still and the words still change.
 
-<Callout>
-  **The exact states depend on where a huma runs.** An office adds Waking and
-  Asleep, since it has a machine that starts and stops. Managed agents and your
-  own machine have no machine of their own to sleep, so a huma there is simply
-  Ready or Working. See [Workplaces](/docs/workplaces) for what else differs.
-</Callout>
+## The words in each workplace
 
-## Where to go next
+The figure above shows a huma on an office. The words beside the face depend on
+where the huma runs, because an office has a machine that starts, stops and
+sleeps, and managed agents have none.
+
+| Words | On an office | On managed agents | What it means |
+| --- | --- | --- | --- |
+| **Online** | Yes | | The office is running and the huma is ready for work |
+| **Ready** | | Yes | The huma is ready. There is no machine to start, so it can answer at once |
+| **Working now** | Yes | Yes | The huma is working on a turn |
+| **Waiting on a task** | Yes | | The huma is busy, and its work is not finished yet |
+| **Starting up** | Yes | | The office machine is starting, or restoring the huma's working folder |
+| **Asleep** | Yes | | The office machine stopped after its idle timeout. New work starts it again |
+| **Has an error** | Yes | Yes | A run or the machine stopped with an error. The reason is in the tooltip. On managed agents it shows for 24 hours, then the huma is Ready again |
+| **No huma** | Yes | | A blank office, with no huma placed on it. It cannot start |
+
+A machine of yours that a huma thinks with shows **Online** or **Offline** in
+**Workplaces**, under **Machines**. An offline machine is drawn asleep. What else
+differs between the places is on [Workplaces](/docs/workplaces).
+
+## Next steps
 
 <Cards>
   <Card
@@ -65,7 +83,7 @@ faces stay still and the words still change.
   <Card
     title="Workplaces"
     href="/docs/workplaces"
-    description="Where a huma runs, and what changes between the three places."
+    description="Where a huma runs, and what changes between managed agents and an office."
   />
   <Card
     title="HumaChat"

@@ -103,24 +103,46 @@ knows an endpoint takes `invoiceId` in the path and one that is inferring it.
 
 ### `hos_plugin_request`, for everything else
 
-A plugin with no endpoints declared is still fully callable. The employee
-names the plugin and supplies a path, and the office does the rest:
+A plugin with no endpoints declared is still fully callable. The huma names
+the plugin by its ID and supplies a path, and Humanik does the rest:
 
 ```
 hos_plugin_request({
-  integration: "Acme Billing",
+  pluginId: "int_7d3a1f",
   method: "GET",
   path: "/v1/invoices/inv_7Kd2mQ",
   query: { expand: "customer" }
 })
 ```
 
-The office resolves the host, attaches the credential, signs the request and
+Humanik resolves the host, attaches the credential, signs the request and
 sends it. The key never enters the conversation.
 
-The argument that names the plugin is still called `integration`, the older word. It takes
-the plugin's name or its ID. No [parameter defaults](/docs/plugins/settings) apply here,
-because this tool has no declared parameters to fill.
+`pluginId` takes the plugin's ID only, never its name. The ID decides where the
+request goes and which credential is attached. No [parameter defaults](/docs/plugins/settings)
+apply here, because this tool has no declared parameters to fill.
+
+### How the huma knows which ID to send
+
+Three things tell the huma, on every turn, before it makes a call:
+
+1. **Standing rules.** Every huma's instructions include the same short section on
+   plugins: use a declared tool first, otherwise `hos_plugin_request` with the
+   plugin's ID, and how to retry a call that failed because of how it was sent.
+   Humanik keeps this text in one place, so every huma follows the same rules.
+2. **The tool itself.** The description of `hos_plugin_request` lists the huma's
+   plugins as `ID = name`, built from the plugins it has right now.
+3. **The plugin's skill.** It states the plugin's ID again, next to how to use
+   its endpoints.
+
+If the huma still sends something else, such as a plugin's name, Humanik refuses
+the call before anything is sent, and the refusal lists every ID with its name.
+The huma corrects the call on its next try. A wrong ID can never send a request
+to another host or with another credential, because the ID is checked against
+the huma's own plugins and the ID alone decides both.
+
+The huma also uses this tool to retry a declared tool's call another way when
+that call fails, for example with another path or another body format.
 
 <Callout>
   **The host is not a parameter.** An employee can only reach software you already
@@ -135,8 +157,15 @@ Two properties worth knowing:
 signs its requests, the query string is part of what gets signed, so a parameter
 smuggled into the path is not covered by the signature.
 
-**A name that is not connected is an error, not a guess.** If the employee asks
-for a plugin this office does not have, the error lists the ones it does.
+**An unknown ID is an error, not a guess.** If the huma asks for a plugin it
+does not have, or gives a name instead of an ID, the error lists the ID and name
+of every plugin it does have.
+
+**Request bodies are JSON unless the plugin says otherwise.** Some APIs, Stripe
+among them, accept only web-form bodies. A plugin, or one of its endpoints, can be
+set to send web-form bodies (`bodyEncoding: "form"`), and a single
+`hos_plugin_request` call can choose either format for itself. Nested values are
+written as `items[0][price]=...`, the common convention for web forms.
 
 This works identically on a machine you own. The call is made by the office, so
 no credential is copied to the device. See
@@ -238,17 +267,20 @@ failed call is recorded rather than lost.
 Every call an employee makes is logged against the plugin it used. A call
 that returns an error, times out, or never reaches the host also marks the
 plugin, and the console shows a warning on it with the response that came
-back. **Anyone who can read the office is notified**, and the notification opens
-that office's logs already filtered to the plugin.
+back. **The people who can see the huma's work are notified**: on an office,
+everyone who can read the office, and the notification opens that office's logs
+already filtered to the plugin. On managed agents or a machine, everyone who can
+inspect the huma, and the notification opens the huma's plugin page.
 
 The warning stays until someone marks it reviewed. Marking it reviewed records
 that a person looked; it does not claim the plugin is fixed, and **the next
 failure raises it again on its own**.
 
-<Callout>
-  **A busy plugin failing repeatedly will notify repeatedly today.** There
-  is no cooldown yet. If that becomes noisy, tell us.
-</Callout>
+Every failure is recorded and counted, but a plugin that keeps failing does not
+fill your notifications. Failures are grouped into one notification per huma and
+plugin. While it is unread, each new failure updates it with the latest response
+and adds to its count, without pinging again. Once you read it, the next failure
+pings again.
 
 ## Next steps
 

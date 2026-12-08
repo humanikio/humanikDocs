@@ -1,63 +1,112 @@
 ---
 title: Workplaces
-description: The three places a huma can run — an office, your own machine, or managed agents — and what changes between them.
+description: Where a huma runs, managed agents or an office, how a huma can also think with a machine you own, and what changes between them.
 ---
 
-A **workplace** is wherever a huma actually runs: an office, your own machine
-through Tether, or **managed agents**, Humanik's own servers. A huma is the
-same huma in all three — see [Humi](/docs/humi) for what never changes — but
-each place has its own tradeoffs, worth knowing before you place one.
+A **workplace (`runsOn`)** is where a huma runs. You can place a huma on
+**managed agents**, where Humanik Cloud runs it on the Humanik Nova Framework
+with no computer of its own, or on **an office**, a computer of its own in
+Humanik Cloud that runs OpenClaw. Separately from where it runs, a huma can
+**think with** a machine you own, through Tether.
+
+This page covers how workplaces fit with the rest of HumanikOS, the places
+themselves, what changes between them, and where a huma's secrets are used in
+each. The huma is the same huma wherever it runs: its mind, skills, plugins and
+vault belong to it, not to the place. That is explained on [Humi](/docs/humi).
 
 ## Where it fits in HumanikOS
 
 | Part of HumanikOS | How it relates to a workplace |
 | --- | --- |
-| [Humi](/docs/humi) | The identity that runs in a workplace. Its mind, skills, plugins and vault move with it |
-| [Humanik Cloud](/docs/cloud) | What actually runs an office's machine |
-| [Devices](/docs/devices) | How your own machine is enrolled, for a huma placed there over Tether |
-| [Billing and spend](/docs/spend) | Machine time (an office), or model time (managed agents and Tether), is charged differently |
+| [Humi](/docs/humi) | The identity that runs in a workplace. Its mind, skills, plugins and vault belong to it and move with it |
+| [Humanik Cloud](/docs/cloud) | Runs managed agents, and the machine behind every office |
+| [Devices](/docs/devices) | How a machine you own is connected, so a huma can think with it |
+| [Humanik IAM](/docs/access-control) | A huma acts with its own roles in every workplace, checked on every tool call |
+| [Billing and spend](/docs/spend) | An office bills machine time while it is awake, plus model use. Managed agents bill model use only. Model calls a machine of yours answers cost nothing |
 
-## The three places
+## The places
 
 <Cards>
   <Card
-    icon={<img src="/office-mark.png" alt="" width={24} height={24} />}
-    title="An office"
-    href="/docs/workplaces/offices"
-    description="A private computer: its own filesystem, terminal and vault. The huma installs what it needs and leaves itself notes that are still there next time."
-  />
-  <Card
-    icon={<img src="/tether-mark.png" alt="" width={24} height={24} />}
-    title="Your own machine"
-    href="/docs/workplaces/machines"
-    description="Runs over Tether: the huma lives in Humanik Cloud, but its model calls run on a computer you own and pay for."
-  />
-  <Card
-    icon={<img src="/humanikCloud-mark.png" alt="" width={24} height={24} />}
+    icon={<PebbleMark name="cloud" />}
     title="Managed agents"
     href="/docs/workplaces/managed-agents"
-    description="Humanik Cloud runs the huma for you. There is no machine of its own to start, stop or size."
+    description="Humanik Cloud runs the huma for you, on the Humanik Nova Framework. There is no computer to start, stop or size."
+  />
+  <Card
+    icon={<PebbleMark name="office" />}
+    title="An office"
+    href="/docs/workplaces/offices"
+    description="A computer of its own, with a browser, files it keeps and tools that run for a long time. Billed for the time it is awake."
+  />
+  <Card
+    icon={<PebbleMark name="devices" />}
+    title="Your own machines"
+    href="/docs/workplaces/machines"
+    description="A computer you own that a huma thinks with, through humanikd. Your machine thinks. Humanik acts."
   />
 </Cards>
 
+In the console, all three are listed on the **Workplaces** page, in that order.
+You choose where a huma runs in its **Runs on (`runsOn`)** setting, and which
+machine or model it uses in its **Thinks with (`inference`)** setting. The two
+settings are separate: a huma on managed agents and a huma on an office can both
+think with a machine of yours.
+
 ## What changes between them
 
-| | An office | Your own machine (Tether) | Managed agents |
+| | Managed agents | An office | Thinking with your machine (Tether) |
 | --- | --- | --- | --- |
-| **Has its own machine** | Yes, sized and billed by the hour | No — your own computer does the thinking | No |
-| **Can sleep when idle** | Yes, on your own timeout | N/A | N/A |
-| **Runs OpenClaw or Humanik Nova** | OpenClaw | Depends on the framework your machine runs | Humanik Nova Framework |
-| **Where tools run** | On the office's own machine | On Humanik's servers, same as managed agents | On Humanik's servers |
-| **Good for** | Work that needs a persistent filesystem or a long-running process | Keeping inference on hardware you already pay for | Everything else — no machine to manage at all |
+| **A huma can run there** | Yes | Yes, one huma per office | No. The huma runs on managed agents or an office, and thinks with the machine |
+| **Computer of its own** | No | Yes, sized by you, and it sleeps when idle | Your own computer |
+| **Framework** | Humanik Nova Framework | OpenClaw | Claude Code or OpenClaw, as the machine runs it. Only Claude Code gets Humanik's tools |
+| **Where plugin calls run** | On Humanik's servers, in a fresh process for each call | On the office | Never on the machine. Where the huma runs: managed agents or its office |
+| **Can the agent read a plugin credential** | No | Yes. The agent's environment holds it | No. It never reaches the machine |
+| **Files kept between turns** | No | Yes, its working folder is saved while it sleeps | Whatever the runtime keeps on your machine |
+| **Phone calls, and the office's own Telegram and WhatsApp bots** | No | Yes | Follows where the huma runs |
+| **Billed as** | Model use only | Machine time while awake, plus model use | No charge for model calls the machine answers |
+
+**Choose managed agents** when the huma talks, reads and uses workspace tools,
+and does not need a computer of its own. **Choose an office** when it needs a
+browser, files it keeps, or tools that run for a long time, even when nobody is
+online. **Think with your machine** when you already pay for capable hardware,
+or want a model or an agent runtime that runs on your own computer.
+
+## Secrets in each workplace
+
+Every huma has **one vault of its own**, made when the huma is made. A plugin
+stores a pointer to a secret in that vault, or to a secret your account shares
+with the workspace, never the value itself. The vault belongs to the huma, so it
+does not change when the huma moves. Where the value is used depends on the
+workplace.
+
+**On managed agents, no secret is ever in the agent's reach.** A plugin's secret
+is read for one call by a process that exists for that call only, and the
+result comes back with the value removed. The full model, and how far a tricked
+agent can get, is on [Managed agents](/docs/workplaces/managed-agents).
+
+**In an office, the agent's environment holds the plugin credentials.** The
+office reads the values from the huma's vault when the agent starts, so the
+agent and the commands it runs can use them. See
+[What the agent does hold](/docs/cloud/inside-an-office#what-the-agent-does-hold).
+An office also has its own **Environment** settings, for values that belong to
+the office machine. Those stay with the office when a huma moves.
+
+**A machine you own never receives a secret.** When a huma thinks with your
+machine, every Humanik tool call comes back to Humanik Cloud and runs where the
+huma runs. See [Your own machines](/docs/workplaces/machines).
+
+In every workplace, give each plugin a credential with only the access the huma
+needs.
 
 <Callout>
-  **A huma runs in exactly one workplace at a time.** Moving it is a change of
-  place, not a copy: everything it carries goes with it, and the place it
-  leaves stays behind, empty, ready for another huma. See
+  **A huma runs in one workplace at a time.** Moving it is a change of place, not
+  a copy: everything it carries goes with it, and an office it leaves stays
+  behind, empty, ready for another huma. See
   [Moving a huma](/docs/workplaces/moving-a-huma).
 </Callout>
 
-## Where to go next
+## In this section
 
 <Cards>
   <Card
@@ -66,13 +115,13 @@ each place has its own tradeoffs, worth knowing before you place one.
     description="What a huma is, and what stays the same no matter where it runs."
   />
   <Card
-    title="Offices"
-    href="/docs/workplaces/offices"
-    description="A huma's own computer: what's attached, sizing, sleep and resizing."
+    title="Moving a huma"
+    href="/docs/workplaces/moving-a-huma"
+    description="What moves with a huma, what stays with the place, and how to move one."
   />
   <Card
     title="Managed agents"
     href="/docs/workplaces/managed-agents"
-    description="Humanik Cloud runs the huma for you, with no machine of its own."
+    description="How the parts are split so no secret is in the agent's reach."
   />
 </Cards>

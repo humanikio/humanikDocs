@@ -280,9 +280,23 @@ components:
           examples: ['/v1/invoices/{invoiceId}']
         parameters:
           type: object
-          description: Keyed by parameter name.
+          description: |
+            Keyed by parameter name. A name uses only letters, digits, `_`,
+            `.` and `-`, up to 64 characters; any other name is rejected with
+            a 400. For a nested web-form field such as `items[0][price]`,
+            declare the top-level name (`items`).
+          propertyNames:
+            pattern: '^[a-zA-Z0-9_.-]{1,64}$'
           additionalProperties:
             $ref: '#/components/schemas/ToolParameter'
+        bodyEncoding:
+          type: string
+          enum: [json, form]
+          description: |
+            How this endpoint's request body is written. `json` (the
+            default) or `form` (`application/x-www-form-urlencoded`, nested
+            values written as `a[b]=c` and `a[0]=c`). Use `form` when the API
+            accepts only web-form bodies, as Stripe does.
         enabled:
           type: boolean
           default: true

@@ -5,14 +5,14 @@ description: Humanik Cloud runs the huma for you, with no machine of its own. Ho
 
 **Managed agents** is the workplace where Humanik Cloud runs the huma directly,
 on Humanik's own servers, with no machine of its own to start, stop, size or pay
-for by the hour. It is the default place a huma runs.
+for by the hour. It is the first place listed in **Workplaces** in the console.
 
 This page explains how a managed agent is built: the parts it is split into and
 what each one holds, what happens during one turn, where every secret lives, what
 each tool call is checked against, and how far the worst case can reach. What a
 huma is, and everything about it that does not change with the workplace, is on
-[Humi](/docs/humi). The other two workplaces are
-[an office](/docs/workplaces/offices) and
+[Humi](/docs/humi). The other workplace is
+[an office](/docs/workplaces/offices), and a huma on either one can think with
 [your own machine](/docs/workplaces/machines).
 
 ## The parts, and what each one holds
@@ -25,7 +25,7 @@ both a secret and the ability to run something the agent chose.
  │ Humanik's servers                                                 │
  │                                                                   │
  │   Model  ◀────────────  Agent loop  ────────▶  Humanik API        │
- │   text in,              holds one run's        your permissions,  │
+ │   text in,              holds one run's        the huma's roles,  │
  │   a tool choice out     session token          our credentials,   │
  │                              │                 approvals          │
  │                   ┌──────────┴──────────┐                         │
@@ -44,13 +44,15 @@ both a secret and the ability to run something the agent chose.
 | **The model** | Nothing. Text in, a tool name and its inputs out | See any key or secret. Run anything itself |
 | **Agent loop** | One run's session token: 15 minutes, revocable | Use that token on its own. Every request also carries the agent service's signature. Run code the agent writes |
 | **LLM gateway** | The platform's model keys, and your own model key for the length of one run | Hand a key back to anything. Platform keys are taken out of the service's environment when it starts, so nothing it launches can inherit them |
-| **Humanik API** | Our own credentials, your vault, your permission rules | Be reached by the agent except through a signed, checked tool call |
+| **Humanik API** | Our own credentials, the huma's vault, your permission rules | Be reached by the agent except through a signed, checked tool call |
 | **Tool run layer** | One plugin call's secrets, for that one call | Keep anything after the call. Reach private or internal addresses. Send inputs the plugin did not declare |
 
-**The agent has no permissions of its own.** Its session token carries no roles.
-Every tool call is checked against what the person who started the run may do, in
-the [Humanik IAM layer](/docs/access-control), read at the moment of the call
-rather than when the run started.
+**The session token carries no permissions.** Every tool call is checked against
+the huma's own roles in the [Humanik IAM layer](/docs/access-control), read at the
+moment of the call, not when the run started. A huma is its own identity: a new
+huma has the Office Agent role on its workspace, and you can narrow or widen that
+like any role assignment. The person talking to a huma needs permission to use
+it, and that person's own roles do not widen what the huma may do.
 
 ## One turn, from a message to an answer
 
@@ -67,8 +69,8 @@ rather than when the run started.
 5. **The result goes back to the model**, with any secret value already removed,
    and the loop goes back to step 2.
 6. **The turn ends** with the model's answer, or after **10 passes**, whichever
-   comes first. A turn that hits the limit returns what it has with a note that
-   it stopped early.
+   comes first. At the limit, the huma is asked once more to sum up what it did
+   and what is left, and that answer is posted.
 
 ## Where every secret lives
 
@@ -114,7 +116,7 @@ the call is over, the process that held the secret no longer exists.
 | 1 | The model picks a plugin tool and its inputs. That is all it produces |
 | 2 | The loop hands the call to a fresh process. The call arrives on its input stream, never as an environment variable or on the command line, so it is not in any process listing |
 | 3 | The process asks for only the secrets this plugin needs, using a request the parent signed. It cannot sign another or change this one |
-| 4 | The request is refused unless the person may use that plugin, the plugin is active, and every name asked for is one of that plugin's own. Humanik's internal secrets are always refused |
+| 4 | The request is refused unless the huma's own identity may use its vault, the plugin is active, every name asked for is one of that plugin's own, and the plugin was linked when the turn started. Humanik's internal secrets are always refused |
 | 5 | The process makes **one** request to the address the plugin declares, with only the inputs the plugin declares |
 | 6 | Every secret value is removed from the result and from any error text before the model sees it |
 | 7 | The process exits. Nothing is kept |
@@ -132,7 +134,7 @@ There are only three, and the model sends none of them.
 | Request | Sent by | Credential | Checked on the way out |
 | --- | --- | --- | --- |
 | **A model call** | LLM gateway | A model key, added as the request leaves | Goes only to the model provider the route chose |
-| **A Humanik tool call** | Humanik API | Ours, and it never leaves our servers | A signed request with a live session token, your roles checked for that call, and an approval held where the rules require one |
+| **A Humanik tool call** | Humanik API | Ours, and it never leaves our servers | A signed request with a live session token, the huma's roles checked for that call, and an approval held where the rules require one |
 | **A plugin call** | Tool run layer | Your secret, read from the vault for this call | The plugin's declared inputs only, the limits below, and private addresses refused |
 
 ## What a tool call is checked against
@@ -141,8 +143,8 @@ There are only three, and the model sends none of them.
 | --- | --- |
 | **The session token** | Issued for one run, valid **15 minutes**, and renewed only while the run is live. It is refused on every other route, and it is useless on its own: the request must also carry the agent service's own signature |
 | **The run is still live** | Every call re-reads the run's record. Cancelling or ending a run makes its token useless at once |
-| **Your roles** | Read at the time of the call, not the start of the run. Removing access takes effect on the agent's very next call |
-| **Approvals** | A change the rules hold for a person waits for that person. See [Approvals](/docs/nova/approvals) |
+| **The huma's roles** | Read at the time of the call, not the start of the run. Removing access takes effect on the huma's very next call |
+| **Approvals** | A change the rules hold for approval waits as a card until a person approves it. See [Approvals](/docs/nova/approvals) |
 
 ## Limits
 
@@ -153,6 +155,7 @@ There are only three, and the model sends none of them.
 | Reading a plugin's secrets | 10 seconds |
 | Response read back from a plugin | 100,000 characters |
 | Session token | 15 minutes, renewed while the run is live |
+| Conversations one huma runs at once | 4 by default. A new one beyond that is refused with `429` |
 
 ## Blast radius: how far a tricked agent gets
 
@@ -161,7 +164,7 @@ hidden instructions. That content reaches the agent **as text in its
 conversation**, and at worst it can talk the model into choosing different tools.
 
 **Within reach:** the tools this run may call, each one checked separately
-against the person's roles; the plugins attached to this huma, each called only
+against the huma's roles; the plugins attached to this huma, each called only
 at its declared address with its declared inputs; and results that already have
 secret values removed.
 
@@ -170,10 +173,11 @@ which exist only inside one call; our credentials and business logic, which run
 behind permission checks; anything waiting on an approval; private networks; and
 other runs and other customers.
 
-The worst case is **one run, for up to 15 minutes, doing what that person is
-already allowed to do, with changes still held for approval.** Narrow the
-person's roles, or give a plugin a read-only credential, and it is narrower
-again.
+The worst case is **one run, while it is live, doing what that huma is allowed
+to do, with changes still held for approval.** Cancelling the run, archiving the
+huma or moving it off managed agents ends it: a cancel at once, the other two
+within one session token life of 15 minutes. Narrow the huma's roles, or give a
+plugin a read-only credential, and it is narrower again.
 
 ## What is not guaranteed
 
@@ -189,11 +193,17 @@ again.
 - **No filesystem of its own.** An office keeps a working folder between turns. A
   managed agent does not. If a huma needs one, move it to
   [an office](/docs/workplaces/offices).
+- **No phone calls yet.** A call to the huma's number goes to voicemail while it
+  runs on managed agents. An office's own Telegram or WhatsApp bot does not work
+  here either; Telegram chats synced into HumaChat, text messages and HumaChat
+  do.
+- **A plugin linked during a turn is used from the next message.** A turn uses
+  the plugins and secrets that were linked when it started.
 
 ## Which models you can use
 
-Where a key is held changes; which models you can pick does not. Every path works
-the same as in an office.
+Where a key is held changes; which models you can pick does not. Every path below
+also works in an office.
 
 | Path | What it is | Billed |
 | --- | --- | --- |

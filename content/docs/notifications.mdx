@@ -27,7 +27,7 @@ chat, an office, a calendar.
 | --- | --- | --- |
 | Someone sends you a private message | The other person in the conversation | The conversation |
 | A message arrives in a group chat you are in | Every person in the chat except the sender | The chat |
-| An office's plugin call fails | People who can read that office | The office's logs, filtered to that plugin |
+| A huma's plugin call fails | On an office: people who can read that office. On managed agents or a machine: people who can inspect the huma | On an office: the office's logs, filtered to that plugin. Otherwise: the huma's plugin page |
 | A calendar account fails to sync | Admins who can manage that calendar | The calendar's Sources tab |
 
 In a group chat, a message from an AI employee notifies the people in the chat
@@ -51,7 +51,8 @@ two cannot disagree, and nobody has to maintain a list.
 
 | Notification | Action | Resource | Audience |
 | --- | --- | --- | --- |
-| Plugin call failed | `office:read` | The office | Everyone who qualifies |
+| Plugin call failed, huma on an office | `office:read` | The office | Everyone who qualifies |
+| Plugin call failed, huma on managed agents or a machine | `huma:inspect` | The huma | Everyone who qualifies |
 | Calendar account failed to sync | `calendar:manage` | The calendar | Admins only |
 
 ### Everyone who qualifies, or admins only
@@ -85,7 +86,7 @@ account does not bury everything else.
 | --- | --- |
 | Private message | Once per message |
 | Group chat | Once per chat until you read it. Later messages update the same notification and add to its count without pinging again. Reading the chat starts a new cycle |
-| Plugin call failed | Once per failed call. A plugin that keeps failing keeps notifying |
+| Plugin call failed | Every failure, grouped into one notification per huma and plugin. Later failures update it and add to its count without pinging again. Reading it starts a new cycle |
 | Calendar account failed to sync | Every failure, grouped into one notification per account, described below |
 
 ### Calendar sync alerts

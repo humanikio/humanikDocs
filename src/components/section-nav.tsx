@@ -1,7 +1,7 @@
 import { PebbleMark, type PebbleName } from '@/components/pebble-mark';
 
 /**
- * The documentation sections, shared by DocsHeader (pills, and the dropdown from md to 2xl) and
+ * The documentation sections, shared by DocsHeader (pills, and the dropdown from md to xl) and
  * MobileSectionMenu (the phone drawer). The row itself moved into docs-header.tsx on 2026-11-27.
  *
  * **These are product areas, not document types.** "Get started" used to sit
@@ -73,7 +73,7 @@ const WORKPLACES: Section = {
   text: 'Workplaces',
   url: '/docs/workplaces',
   mark: 'office',
-  blurb: 'Where a huma runs: an office, your own machine, or managed agents.',
+  blurb: 'Where a huma runs: managed agents or an office, and the machines it can think with.',
 };
 export const SIDEBAR_SECTIONS: Section[] = [...SECTIONS, HUMI, WORKPLACES];
 
