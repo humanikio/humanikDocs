@@ -8,7 +8,8 @@ parts, so that no part holds both a secret and the ability to run something the
 agent chose.
 
 This page covers the parts and what each one holds, what a huma brings to a run,
-the tools a run can use, and which of a huma's settings apply here. How the parts
+the tools a run can use, the two paths a tool call takes to where it runs, and
+which of a huma's settings apply here. How the parts
 work together in one turn is on [One turn](/docs/managed-agents/one-turn). Why
 the split keeps secrets out of reach is on [Security](/docs/managed-agents/security).
 
@@ -83,6 +84,72 @@ is going applies from the next run.
 A Humanik tool is offered only when the huma's own roles allow it on the
 workspace. A tool the huma may not use is left out of the run, so the model
 never picks it.
+
+## How a tool call reaches where it runs
+
+When the model picks a tool, the agent loop does not run it itself. It sends the
+call to the part that holds what the call needs, and that part sends back the
+result. There are two paths, and they differ on purpose: a Humanik tool needs your
+workspace's data and the huma's roles, which live on the Humanik API, and a plugin
+call needs one secret, which should exist for as short a time as possible. What a
+tool call is, as a message, is on [How a huma uses tools](/docs/humi/tools).
+
+### A Humanik tool: over MCP to the Humanik API
+
+```
+agent loop ─▶ MCP client ─▶ Streamable HTTP POST ─▶ Humanik API: MCP server "hos" ─▶ the tool
+                                                                     │
+agent loop ◀──────────────── result on the same POST ◀───────────────┘
+```
+
+1. **The agent loop holds an MCP client** connected to Humanik's own MCP server,
+   named `hos`, on the Humanik API. At the start of the turn it asked that server
+   for the tool list with `tools/list`.
+2. **Each `tools/call` is one HTTP `POST`.** This is MCP's Streamable HTTP
+   transport, used without a session: every JSON-RPC message is its own request.
+   Each request is signed by the managed agents service, which proves where it came
+   from, and carries the run's session token, which says who the call acts for.
+3. **The Humanik API runs the tool under the huma's roles,** read at the time of
+   the call. A call the roles do not allow is refused there, whatever the agent
+   loop sent.
+4. **The result comes back on the same request,** as an MCP result: text, or
+   images, and whether it failed. A long tool reports progress on the way.
+
+The agent loop holds no credential that reaches your data any other way. If the
+session token is refused or has expired, the next request stops there.
+
+### A plugin tool: in a runner child, with no MCP hop
+
+```
+agent loop ─▶ tool run layer ─▶ fresh runner child process ─▶ your software's endpoint
+                                        │  reads only this plugin's secrets
+agent loop ◀── result, secret values removed ◀┘  then exits
+```
+
+1. **The plugin tools are added by the managed agents service itself,** not by
+   the Humanik API, so a `tools/call` for one never leaves the service. The HTTP
+   MCP hop above is skipped.
+2. **The tool run layer starts a runner child process for the call.** Its
+   environment is built from nothing: a short list of plain values such as the
+   time zone and language, and no platform key, no model key and none of the
+   service's own credentials. Nothing the service holds reaches it by accident.
+3. **The child reads only this plugin's secrets.** It is given one request,
+   prepared by the service for exactly the secrets this plugin points at, and it
+   cannot ask for any other.
+4. **It makes the one call,** with the credential added as the request leaves, and
+   sends back the result with every secret value removed from it. Then it exits,
+   and the secret goes with it. It never takes a second call.
+
+The full walk through one plugin call, and what it means if the agent is tricked,
+is on [Security](/docs/managed-agents/security#one-plugin-call-step-by-step).
+
+### When the agent runs on your machine
+
+With [Tether Runtime](/docs/devices/cloud-hands), Claude Code on your machine
+makes the call, and it comes back up the connection your machine holds open to
+Humanik Cloud. The managed agents service receives it and runs it on exactly the
+two paths above. The hops on the way are on
+[How a tool call travels](/docs/devices/tool-calls).
 
 ## Which settings apply here
 

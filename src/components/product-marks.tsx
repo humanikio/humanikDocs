@@ -1,5 +1,6 @@
 /**
- * Product marks drawn as components in the app: Tether by Humanik and Humanik Custom Plugins.
+ * Product marks drawn as components in the app: Tether by Humanik, Humanik Custom Plugins and
+ * Humanik Cloud Hands (copied from hos-frontend `src/components/brand/CloudHandsMark.tsx`, 2026-12-09).
  *
  * The drawing is copied unchanged from hos-frontend `src/components/brand/TetherMark.tsx` and
  * `src/components/brand/HumanikCustomPluginsMark.tsx` (design notes there and in hos-frontend
@@ -149,5 +150,35 @@ export function TetherMark({ size = 40, simple, className }: MarkProps) {
   );
 }
 
-export const PRODUCT_MARKS = { tether: TetherMark, customPlugins: HumanikCustomPluginsMark } as const;
+/** Humanik Cloud Hands: an open hand holding a small white cloud. Chosen 2026-12-09. */
+export function CloudHandsMark({ size = 40, className }: MarkProps) {
+  const id = `chm-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" className={className ?? 'shrink-0'} aria-hidden>
+      <defs>
+        <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={6} y1={6} x2={58} y2={58}>
+          <stop offset={0} stopColor={HUMA_RAMP[1]} />
+          <stop offset={0.5} stopColor={HUMA_RAMP[2]} />
+          <stop offset={1} stopColor={HUMA_RAMP[4]} />
+        </linearGradient>
+      </defs>
+      <g transform="translate(32 34)" fill={`url(#${id})`}>
+        <rect x={-13} y={-2} width={27} height={22} rx={10} />
+        <rect x={-13} y={-19} width={6.4} height={24} rx={3.2} />
+        <rect x={-5.6} y={-23} width={6.4} height={26} rx={3.2} />
+        <rect x={1.8} y={-21} width={6.4} height={24} rx={3.2} />
+        <rect x={9.2} y={-15} width={5.8} height={19} rx={2.9} />
+        <rect x={-17.4} y={0} width={7} height={18} rx={3.5} transform="rotate(-40 -13.9 17)" />
+      </g>
+      <g fill="#fff">
+        <circle cx={27.38} cy={40.84} r={3.78} />
+        <circle cx={32} cy={37.9} r={5.04} />
+        <circle cx={37.04} cy={40.84} r={3.57} />
+        <rect x={23.6} y={40.84} width={16.8} height={3.78} rx={1.89} />
+      </g>
+    </svg>
+  );
+}
+
+export const PRODUCT_MARKS = { tether: TetherMark, customPlugins: HumanikCustomPluginsMark, cloudHands: CloudHandsMark } as const;
 export type ProductMarkName = keyof typeof PRODUCT_MARKS;

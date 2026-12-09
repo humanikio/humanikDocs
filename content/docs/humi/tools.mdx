@@ -1,0 +1,233 @@
+---
+icon: pebble-integration
+title: How a huma uses tools
+description: What a tool is, the three messages of one tool call (definition, call and result), how MCP carries them, how a huma knows its tools and skills without filling its context, and where a call goes in each workplace.
+---
+
+A **tool** is how a huma acts. The model behind a huma only writes text, and a tool is what turns
+part of that text into a real action that Humanik carries out: reading a contact, sending a
+message, or calling your billing system through a [plugin](/docs/plugins).
+
+This page covers what a tool is, with the three messages of one call shown as they really are;
+the loop of listing, calling and returning a result; MCP, the open standard that carries those
+messages, and its two transports; how a huma knows what it has without filling its context; and
+where a call goes in each workplace. How a plugin becomes tools is on
+[The compiler](/docs/plugins/compiler).
+
+## A model only writes text
+
+A model cannot open a file, send an email or read a database. Everything it produces is text. So
+the system around the model offers it a list of **tools**, each with a name and a description, and
+the model may answer with a **tool call**: a tool's name, plus arguments in the shape the tool asked
+for.
+
+That call is a request, not an action. The model does not run anything. The system that received
+the call decides whether it runs, runs it, and gives the model the result to read. The model then
+continues: another call, or its answer.
+
+**The model proposes, the system runs.** This gap between the request and the action is where
+Humanik puts every check, every credential and every record. A huma never holds a key, never
+builds a request and never decides on its own what it is allowed to do. It asks, and Humanik
+decides.
+
+## What a tool is
+
+A tool has three parts.
+
+| Part | Example | What it is for |
+| --- | --- | --- |
+| **Name** | `stripe_get_invoice` | What the model writes to ask for the tool |
+| **Description** | "Get one invoice by its ID." | How the model decides when to use it |
+| **Input schema** | A JSON Schema: `invoiceId`, a string, required | The exact shape the arguments must have |
+
+One tool call is three messages. These are the shapes the
+[Model Context Protocol](https://modelcontextprotocol.io/docs/concepts/tools) (MCP) defines, and
+they are what Humanik sends and receives. Only the stable core of each is shown here.
+
+### 1. The definition
+
+The agent asks a tool server for its tools with a `tools/list` request. Each entry in the answer
+is one definition:
+
+```json
+{
+  "name": "stripe_get_invoice",
+  "description": "Get one invoice by its ID.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "invoiceId": { "type": "string", "description": "The invoice ID, such as in_123" }
+    },
+    "required": ["invoiceId"]
+  }
+}
+```
+
+`inputSchema` is a [JSON Schema](https://json-schema.org/). It describes the shape of the input:
+an object with one property, `invoiceId`, which is a string and must be given. It is the empty
+form, not the input. The model reads it and fills the form in.
+
+### 2. The call
+
+When the model picks the tool, the agent sends a `tools/call` request. MCP messages are
+[JSON-RPC 2.0](https://www.jsonrpc.org/specification), so the call carries a method, an `id` that
+the answer will repeat, and the parameters:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "method": "tools/call",
+  "params": {
+    "name": "stripe_get_invoice",
+    "arguments": { "invoiceId": "in_123" }
+  }
+}
+```
+
+`name` says which tool. `arguments` is the filled-in form: JSON that should match the schema. The
+model wrote both. Everything else in the message was added by the agent program around it.
+
+### 3. The result
+
+The server answers with the same `id`:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "result": {
+    "content": [
+      { "type": "text", "text": "{\"id\":\"in_123\",\"status\":\"paid\"}" }
+    ],
+    "isError": false
+  }
+}
+```
+
+`content` is a list of parts. Most are `text`; a tool can also return an image, such as a
+screenshot from a cloud browser. `isError` says whether the tool failed. A failure is still a
+normal result: its text says what went wrong, the model reads it, and it can correct the call or
+choose another way. A refusal from Humanik's checks comes back the same way.
+
+### What Humanik adds to the shape
+
+A [plugin](/docs/plugins) tool's parameters carry two more facts: where each value goes in the
+request to your software (`path`, `query`, `header` or `body`), and an optional default taken from
+the plugin's [settings](/docs/plugins/settings). Both stay on Humanik's side. The agent sees an
+ordinary MCP tool, a parameter with a default says so in its description, and Humanik fills the
+value in when the huma leaves it out.
+
+## The loop: list, call, result
+
+<Steps>
+
+<Step>
+**List.** The agent gets the list of tools it may use: a name, a description and a schema for
+each. On managed agents the list is made at the start of every turn, and a tool the huma's roles
+do not allow is left out, so the model never sees it.
+</Step>
+
+<Step>
+**Call.** The model answers with a tool call: a name and arguments. It can make several in one
+answer.
+</Step>
+
+<Step>
+**Check and run.** Humanik checks the call where it arrives and, if it is allowed, runs it. The
+credential, if the tool needs one, is added here, never by the model.
+</Step>
+
+<Step>
+**Result.** The result goes back to the model as the next thing it reads. The model continues with
+another call, or writes its answer. A turn can go round this loop many times.
+</Step>
+
+</Steps>
+
+**A schema is a hint to the model, not a check.** The model can still send arguments that do not
+match the schema, and the agent program does not stop it. What is enforced is what Humanik checks
+when the call arrives: the huma's roles for a tool Humanik ships, and the plugin's guard for a
+plugin call. The guard refuses a plugin that is not one of this huma's own, a method or path that
+is not valid, or a required value that is still missing after settings have filled the defaults,
+before anything is sent. See
+[What every call is checked against](/docs/plugins/calling#what-every-call-is-checked-against).
+
+## MCP: one standard for the list and the call
+
+**MCP** (Model Context Protocol) is an open standard for exactly the loop above. An **MCP server**
+offers tools. An **MCP client**, inside the agent program, connects to it, lists the tools and
+calls them by name. Any agent program that speaks MCP can use any MCP server, so a tool does not
+have to be written again for each one.
+
+MCP defines two ways to carry its JSON-RPC messages:
+
+| Transport | How it works | Where Humanik uses it |
+| --- | --- | --- |
+| **stdio** | The client starts the server as a child process and writes JSON-RPC messages to its standard input; the server answers on its standard output, one message per line. The usual setup for a server on the same machine | On your own machine: Claude Code starts `humanikd mcp-bridge` and talks to it this way. See [How a tool call travels](/docs/devices/tool-calls#the-bridge) |
+| **Streamable HTTP** | The server lives at a web address, and each JSON-RPC message is sent as an HTTP `POST`. The answer comes back on that request | On managed agents, between the agent loop and Humanik's own tool server. Inside an office, between its agent and the office's tool server |
+
+What Humanik takes from MCP, what is its own, and what it does not offer is on
+[Plugins and MCP](/docs/plugins/mcp).
+
+## How a huma knows what it has
+
+Everything a model reads costs room in its **context window**, on every turn. A huma with hundreds
+of tools, each with a long manual, would spend its context on instructions before it read your
+message. So what a huma knows about its tools is split into layers, and each layer is as small as
+it can be.
+
+| Layer | In the context every turn? | Carries |
+| --- | --- | --- |
+| **Standing rules** | Yes, one short section, the same for every huma | How to call a plugin: a declared tool first, otherwise the general request tool with the plugin's id. Never set a sign-in header, run a command, or make up a plugin or an endpoint |
+| **The tool list** | Yes | The name, description and schema of every tool this run may use. The schema is the shape of one call |
+| **Skill names and descriptions** | Yes, one line each | What each skill is for and when to use it. The description is the only thing the huma has to decide with |
+| **Skill bodies** | **No.** Read only when a task matches | The full how-to: what the software is for, each operation, and examples |
+| **The checks at call time** | No. They are not in the context at all | The huma's roles and the plugin guard, enforced where the call runs |
+
+This is the **advertise, then load** pattern from [Agent Skills](https://agentskills.io/): the
+huma sees every skill's name and description, and reads a body only when it needs one. On managed
+agents, the first call in a turn to a tool from one of the huma's native skills also loads that
+skill's text with the result. A huma with twenty plugins carries twenty one-line descriptions on
+every turn, not twenty manuals.
+
+The first three layers help the first call be right. Only the last one is enforced.
+
+### Tools and skills
+
+A **tool** is what the huma can **do**: one call, with a strict shape. A **skill** is what the huma
+**knows**: when and how to use a group of tools well. A plugin gives a huma both: its endpoints
+become tools, and [the compiler](/docs/plugins/compiler) writes a skill that explains them. More on
+skills is on [Skills and native skills](/docs/humi/skills).
+
+## Where a call goes in each workplace
+
+The three messages are the same everywhere. What differs is the path between the agent and the
+place the tool runs.
+
+| Workplace | A tool Humanik ships | A plugin tool |
+| --- | --- | --- |
+| [Managed agents](/docs/managed-agents/how-it-is-built#how-a-tool-call-reaches-where-it-runs) | The agent loop's MCP client sends `tools/call` over Streamable HTTP to Humanik's own MCP server, named `hos`, on the Humanik API. The tool runs there under the huma's roles | The call never leaves the managed agents service: it goes to a fresh runner child process that reads only this plugin's secrets, makes the one call, and exits |
+| [An office](/docs/workplaces/offices) | The office's own MCP server, inside the office, runs it | The office makes the call, with the credential it holds |
+| [Your machine (Tether Runtime)](/docs/devices/tool-calls) | Claude Code calls `mcp__hos__<name>` over stdio. The call travels up the WebSocket your machine holds open, through Redis, to the service that started the run, and is then run exactly as in that run's workplace | The same: the call comes back to Humanik and runs in the huma's workplace. The secret never goes to your machine |
+
+On your machine, Claude Code's own tools, such as reading a file or running a command inside your
+limits, never leave the machine. Only `hos` tools make the trip. Why the trip is worth it is on
+[Cloud Hands](/docs/devices/cloud-hands): the thinking runs on your hardware, and the keys and the
+permission checks stay in Humanik Cloud.
+
+## Read more
+
+- [Tools, in the MCP specification](https://modelcontextprotocol.io/docs/concepts/tools): the full
+  definition of listing and calling tools, including the optional fields not shown here.
+- [Plugins and MCP](/docs/plugins/mcp): where Humanik uses MCP, and what it does not offer.
+- [Skills and native skills](/docs/humi/skills): the format of a skill and how one reaches a huma.
+- [How a tool call travels](/docs/devices/tool-calls): every hop of a call from your machine and back.
+
+## Next steps
+
+<Cards>
+  <Card title="The compiler" href="/docs/plugins/compiler" description="How a plugin record becomes the tools a huma calls and the skill it reads." />
+  <Card title="Calling a plugin" href="/docs/plugins/calling" description="Declared tools, the general request tool, and the guard." />
+  <Card title="Cloud Hands" href="/docs/devices/cloud-hands" description="Your machine thinks. Humanik acts." />
+</Cards>

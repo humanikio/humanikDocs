@@ -1,18 +1,20 @@
 ---
 title: How a tool call travels
-description: "How a huma's Humanik tools are bridged to an agent on your machine, and the path one call takes there and back, for a huma on managed agents and for a huma on an office."
+description: "How a huma's Humanik tools are bridged to an agent on your machine, and every hop one call takes there and back: stdio, the local bridge, the WebSocket, the gateway, a Redis Stream down and Redis publish and subscribe up."
 ---
 
 An agent running on your machine can use the same Humanik tools as the huma it
 thinks for: its contacts, calendars, files, HumaChat, and its plugins. It never
 holds the credentials those tools use. This page shows the path one tool call
-takes, which services it passes through, and what crosses the connection between
-your machine and Humanik Cloud.
+takes, names the real mechanism at every hop, and says why each one is built the
+way it is.
 
 It applies to a machine in **Claude Code run mode** (Tether Runtime). The six
-steps in short are on [Cloud Hands](/docs/devices/cloud-hands). A
-machine in Ollama run mode (Tether Model) only answers model calls, so Humanik
-Cloud runs every tool itself. OpenClaw gets no Humanik tools.
+steps in short are on [Cloud Hands](/docs/devices/cloud-hands). What a tool call
+is, as a message, is on [How a huma uses tools](/docs/humi/tools). A machine in
+Ollama run mode (Tether Model) only answers model calls, so Humanik Cloud runs
+every tool itself. OpenClaw uses only its own local tools and gets no Humanik
+tools.
 
 ## Two places, three ways an agent acts
 
@@ -36,6 +38,23 @@ Humanik Cloud.
 
 <ToolBridge />
 
+The bridge has two halves, because Claude Code can only start an MCP server as a
+program of its own.
+
+| Half | What it is | How it talks |
+| --- | --- | --- |
+| **`humanikd mcp-bridge`** | humanikd started again as a second program. Claude Code starts it from the `mcpServers` entry `hos` that humanikd puts on Claude Code's command line for the turn | To Claude Code: MCP over **stdio**, JSON-RPC messages on its standard input and output |
+| **The humanikd daemon** | The program that holds your machine's connection to Humanik Cloud | To the bridge: a **local connection** on `127.0.0.1`, on a random port, with a token made for this one turn |
+
+The local connection is only between two programs on your machine. The daemon
+listens on `127.0.0.1` only, so it is not reachable from the network, and it
+answers only a request that carries the turn's token.
+
+**The list never makes a trip.** The tool list, and the huma's skills, arrive
+with the turn itself. When Claude Code starts the bridge and asks `initialize` and
+`tools/list`, the daemon answers from that copy. Only `tools/call` leaves your
+machine.
+
 ### What gets bridged
 
 | Kind of tool | Where it comes from |
@@ -44,17 +63,117 @@ Humanik Cloud.
 | The huma's plugins | Called through Humanik's plugin tools, such as `hos_plugin_request`, which is given the plugin's id. See [Plugins](/docs/plugins) |
 
 On your machine the agent sees each one as `mcp__hos__` followed by the tool's
-name, for example `mcp__hos__crm_list_contacts`. The agent also keeps its own
-tools and the connectors you set up on the machine, so one turn can mix both.
+name, for example `mcp__hos__crm_list_contacts`. That prefix is Claude Code's
+own: the bridge and everything after it use the plain name,
+`crm_list_contacts`. The agent also keeps its own local tools, such as reading a
+file or running a command inside your ceiling, so one turn can mix both.
 
 **Not bridged:** tools that only the model provider runs, such as its own web
 search, and tools that belong to an office's own agent program, such as its
 shell. They only work where they are.
 
+## Every hop of one call
+
+One Humanik tool call goes up from Claude Code to the service that started the
+run, and its result comes back down the same way. The **service that started the
+run** is the managed agents service for a huma on managed agents, and the Humanik
+API for a huma on an office and for Nova.
+
+| # | From, to | Mechanism | What moves |
+| --- | --- | --- | --- |
+| 1 | Claude Code to `humanikd mcp-bridge` | stdio, MCP | A JSON-RPC `tools/call`: the tool's name and the arguments |
+| 2 | Bridge to the humanikd daemon | The local connection on `127.0.0.1`, with the turn's token | The same name and arguments |
+| 3 | humanikd to the gateway | The **WebSocket** humanikd opened outward and holds open | A `tool_call` frame: the turn's `jobId`, a `callId` for this call, the name and the input |
+| 4 | Gateway to Redis | `PUBLISH` on the channel `reply:{jobId}` | The same call, unread by the gateway |
+| 5 | Redis to the service that started the run | `SUBSCRIBE` on `reply:{jobId}`, made before the turn was sent | The call |
+| 6 | That service to where the tool runs | As in the huma's workplace. See [One call, from start to finish](#one-call-from-start-to-finish) | The call, now with the huma's identity, checked |
+| 7 | That service to Redis | `XADD` to the gateway instance's inbox Stream, `relay:inbox:{instanceId}`, with kind `tool_result` | The `callId`, the result's text, any images, and `isError` |
+| 8 | Redis to the gateway | `XREADGROUP` on its own inbox, then `XACK` | The result |
+| 9 | Gateway to humanikd | The WebSocket | A `tool_result` frame |
+| 10 | humanikd to the bridge to Claude Code | The local connection, then stdio | An MCP tool result, which Claude Code reads as the answer to its call |
+
+The same trip as a sequence:
+
+```
+Claude Code ──stdio──▶ mcp-bridge ──127.0.0.1──▶ humanikd ══WebSocket══▶ gateway
+                                                                            │ PUBLISH reply:{jobId}
+                                                                            ▼
+                                                    service that started the run (SUBSCRIBEd)
+                                                     checks, then runs the call in the
+                                                     huma's workplace
+                                                                            │ XADD relay:inbox:{instanceId}
+                                                                            │      kind tool_result
+                                                                            ▼
+Claude Code ◀──stdio── mcp-bridge ◀──127.0.0.1── humanikd ◀══WebSocket══ gateway (XREADGROUP, XACK)
+```
+
+humanikd waits for the `tool_result` with the matching `callId`, and Claude Code
+carries on in the same turn when it arrives. Your machine never connects to
+Redis: only the gateway and the services in Humanik Cloud do.
+
+## Subscribe first, then send the turn
+
+The order is set when the turn starts, before any tool is called.
+
+<Steps>
+
+<Step>
+**The service finds the gateway instance holding your machine.** It reads
+`device:{deviceId}`, the pointer the gateway rewrites while it holds your
+connection. See
+[Why the queue is addressed to a gateway instance](/docs/devices/how-work-reaches-it#why-the-queue-is-addressed-to-a-gateway-instance).
+</Step>
+
+<Step>
+**It subscribes to `reply:{jobId}`** for this turn, before anything is sent.
+</Step>
+
+<Step>
+**Then it adds the turn to that instance's inbox Stream** with `XADD`. The turn
+carries the tool list and the huma's skills.
+</Step>
+
+</Steps>
+
+Publish and subscribe in Redis keeps nothing: a message published while nobody is
+subscribed is dropped. Subscribing first means the service is already listening
+when the first text, the first tool call or an immediate error comes back, so
+nothing coming up can be missed for lack of a listener.
+
+## Why two Redis primitives
+
+Down and up use different parts of Redis, and they never swap.
+
+| | **Down**: the turn and each tool result | **Up**: text, tool calls, the final result, errors |
+| --- | --- | --- |
+| Redis primitive | A **Stream**, one per gateway instance | **Publish and subscribe**, one channel per turn |
+| Commands | `XADD`, then `XREADGROUP` and `XACK` by the gateway | `PUBLISH` by the gateway, `SUBSCRIBE` by the service |
+| Why | The receiving side may be restarting, as in a gateway deploy. A Stream keeps the entry until it is read, and its consumer group gives each entry to exactly one reader, so a turn or a result is never handed out twice | The service subscribed before the turn was added, so a listener is always there. Publish and subscribe delivers at most once and buffers nothing, which is right for a stream of text that only one waiting service needs |
+
+The gateway reads its inbox and acknowledges each entry once it has passed it on,
+or once it has reported that your machine is no longer on that instance. It never
+reads what is inside. The full picture of the connection, the queue and the
+answer channel is on
+[How work reaches your machine](/docs/devices/how-work-reaches-it).
+
+## Who the call is for
+
+**A tool call from your machine carries no user, no token and no workspace.** It
+has the turn's `jobId`, a `callId`, the tool's name and the arguments, nothing
+more. The service that started the run knows which run that `jobId` belongs to,
+and so who the call is for and what the huma may do. It applies its own
+permission checks before anything runs, the same checks as for a call made in the
+cloud.
+
+That is the point of the design: your machine cannot claim to be someone else,
+because it has nothing to claim with. A call the huma's roles do not allow is
+refused in Humanik Cloud and comes back as a tool error the agent can read.
+
 ## One call, from start to finish
 
-The path depends on where the huma runs. From your machine's side it is the
-same: a request goes up the connection, and the result comes back down.
+The path in Humanik Cloud depends on where the huma runs. From your machine's
+side it is the same: a request goes up the connection, and the result comes back
+down.
 
 <Tabs items={['A huma on managed agents', 'A huma on an office']}>
 
@@ -63,10 +182,12 @@ same: a request goes up the connection, and the result comes back down.
 <ToolCallFlow place="managed" />
 
 On managed agents, a call from your machine is run exactly like any other tool
-call in the run. A Humanik tool runs on the Humanik API, checked against the
-huma's roles at the time of the call. A plugin call runs in a fresh process that
-reads its secret for that one call and then exits. See
-[One plugin call, step by step](/docs/managed-agents/security#one-plugin-call-step-by-step).
+call in the run. A Humanik tool goes from the managed agents service to the
+Humanik API over MCP's Streamable HTTP transport, and runs there under the huma's
+roles at the time of the call. A plugin call never leaves the managed agents
+service: it runs in a fresh runner child process that reads only this plugin's
+secrets for that one call and then exits. See
+[How a tool call reaches where it runs](/docs/managed-agents/how-it-is-built#how-a-tool-call-reaches-where-it-runs).
 
 </Tab>
 
@@ -74,29 +195,42 @@ reads its secret for that one call and then exits. See
 
 <ToolCallFlow place="office" />
 
-On an office, the call runs in the office, with the credentials the office
-holds, the same way it does for the office's own agent. See
-[Inside an office](/docs/cloud/inside-an-office).
+On an office, the Humanik API receives the call and sends it to the office. It
+runs there, with the credentials the office holds, the same way it does for the
+office's own agent. See [Inside an office](/docs/cloud/inside-an-office).
 
 </Tab>
 
 </Tabs>
 
+## Local tools skip every cloud hop
+
+When Claude Code uses its own tools, such as `Read` or `Bash`, inside your
+ceiling, the call never leaves your machine. There is no bridge, no WebSocket and
+no Redis in that path: Claude Code runs the tool and reads the result itself.
+Only `hos` tools make the trip above.
+
+The same is true of the MCP servers you set up in Claude Code on the machine.
+They are offered to the run unless the machine is set to `mcp.scope: isolated`,
+they run only if your ceiling allows the tool, and their calls go wherever each
+server points, never through Humanik.
+
+**Why add the hops at all.** The thinking runs on your hardware, with the agent
+program you chose, next to your files and your environment. The keys, and the
+decision about what the huma may do, stay in Humanik Cloud. The trip is what lets
+both be true in one turn.
+
 ## The services involved
 
 | Service | Its job in a tool call |
 | --- | --- |
-| **Managed agents** (agent loop) | For a huma on managed agents: sends the turn to your machine, receives each tool call, and runs it like any other call in the run |
-| **Humanik API** | Runs Humanik tools and checks the huma's roles. For a huma on an office, it also picks the machine from the workspace's machines, attaches the office's tool list, and sends each call to the office |
-| **Tool run layer** | For a huma on managed agents: runs each plugin call in its own process, with the secret for that one call |
+| **Managed agents** (agent loop) | For a huma on managed agents: sends the turn to your machine, subscribes to its reply channel, receives each tool call, and runs it like any other call in the run |
+| **Humanik API** | Runs Humanik tools and checks the huma's roles. For a huma on an office, and for Nova, it is also the service that sends the turn and receives each call; for an office it picks the machine from the workspace's machines, attaches the office's tool list, and sends each call to the office |
+| **Tool run layer** | For a huma on managed agents: runs each plugin call in its own runner child process, with the secret for that one call |
 | **Office** | For a huma on an office: holds its tools and credentials, and runs each call |
-| **Redis** | Carries work both ways. Turns and tool results go down through a queue kept for the gateway instance holding your connection. Everything coming up goes out on a channel kept for that one turn |
-| **Gateway** | Holds the connection your machine opened, and passes everything through without reading it |
-| **humanikd** | Receives the turn, starts the agent, runs the local `hos` server, and sends each call back up the connection |
-
-The queue and the turn channel are the two mechanisms described in
-[How work reaches your machine](/docs/devices/how-work-reaches-it). A tool call
-adds one round trip on each, inside a turn that is already running.
+| **Redis** | Carries work both ways. The turn and each tool result go down through a Stream kept for the gateway instance holding your connection. Everything coming up is published on a channel kept for that one turn |
+| **Gateway** | Holds the WebSocket your machine opened, and passes everything through without reading it |
+| **humanikd** | Receives the turn, starts the agent, runs the local `hos` server through `humanikd mcp-bridge`, and sends each call back up the connection |
 
 ## What crosses your connection
 
@@ -118,15 +252,17 @@ between turns. For a huma on managed agents, a plugin added to the huma is in th
 list from its next run. For a huma on an office, it appears once the office has
 loaded it.
 
-**A plugin call has a time limit.** On managed agents a plugin call gets 30
-seconds, and its response is cut at 100,000 characters. A call that fails comes
-back to the agent as a tool error it can read, and the turn continues. See
-[Managed agents](/docs/managed-agents/limits).
+**A tool call has a time limit.** On managed agents a plugin call gets 30
+seconds for each request to your software, and its response is cut at 100,000
+characters. A call that fails comes back to the agent as a tool error it can
+read, and the turn continues. Every limit is on
+[How long a tool call may take](/docs/plugins/mcp#how-long-a-tool-call-may-take)
+and [Managed agents](/docs/managed-agents/limits).
 
 **Plugin calls are not held for approval today.** They run without a card,
 whether the turn runs on your machine or in the cloud.
 
-**A dropped connection ends the turn.** The turn channel does not replay, so an
+**A dropped connection ends the turn.** The reply channel does not replay, so an
 interruption in the middle of a turn loses the rest of it. See
 [How work reaches your machine](/docs/devices/how-work-reaches-it).
 
@@ -139,7 +275,7 @@ bridge, with the credential staying in Humanik Cloud.
 ## Next steps
 
 <Cards>
+  <Card title="How a huma uses tools" href="/docs/humi/tools" description="What a tool is: the definition, the call and the result." />
   <Card title="Tools your machine does not hold" href="/docs/devices/office-tools" description="A worked example of a turn split between your machine and Humanik Cloud." />
-  <Card title="What your machine holds" href="/docs/devices/trust" description="Its key, its own accounts, and what it never holds." />
-  <Card title="How work reaches your machine" href="/docs/devices/how-work-reaches-it" description="The connection, the queue and the turn channel." />
+  <Card title="How work reaches your machine" href="/docs/devices/how-work-reaches-it" description="The connection, the queue and the reply channel." />
 </Cards>

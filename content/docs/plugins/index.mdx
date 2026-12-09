@@ -10,6 +10,13 @@ because Humanik's compiler makes them from a description of the software. A plug
 the huma, not to the place it runs, so it goes with the huma when it
 [moves](/docs/workplaces/moving-a-huma).
 
+<ExplainerVideo
+  src="/videos/humanik-custom-plugins-explainer.mp4"
+  poster="/videos/humanik-custom-plugins-explainer.jpg"
+  title="Humanik Custom Plugins, explained"
+  caption="Humanik Custom Plugins in about seven minutes: what a tool is, how Humanik's compiler builds and checks a plugin, and how each call runs, in Humanik Cloud or with Humanik Tether and Humanik Cloud Hands. Redis is a registered trademark of Redis Ltd. Any rights therein are reserved to Redis Ltd."
+/>
+
 A plugin is made of four parts.
 
 | Part | What it is |
@@ -18,6 +25,9 @@ A plugin is made of four parts.
 | **Tools** | The endpoints the huma may call, each with its own name and parameters |
 | **Settings** | Values that are not secret, such as an account or property ID, kept on the plugin |
 | **A skill** | A document the compiler writes from the plugin, which tells the huma what the software is for and how to use its tools |
+
+**A tool is what the huma can do; a skill is what it knows.** What a tool is, and how a huma uses
+both in one turn, is on [How a huma uses tools](/docs/humi/tools).
 
 The credential is not one of the parts. It lives in a **vault**, and the plugin only points at
 it. That is the subject of most of this page.

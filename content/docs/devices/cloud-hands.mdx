@@ -1,12 +1,24 @@
 ---
-title: Cloud Hands
+title: Humanik Cloud Hands
+icon: mark-cloudHands
 description: "How a Tether Runtime turn on your machine uses Humanik's tools: the run starts in Humanik Cloud, the agent on your machine thinks, and every Humanik tool call comes back to Humanik Cloud to be checked and run."
 ---
 
-**Cloud Hands** is how an agent on your machine uses Humanik's tools without
-holding a single secret: the agent thinks on your machine, and Humanik Cloud's
-hands carry out every Humanik tool call. It is what the line **Your machine
-thinks. Humanik acts.** means in practice.
+**Humanik Cloud Hands** is Humanik's own system for letting an agent on your
+machine use Humanik's tools without holding a single secret: the agent thinks on
+your machine, and Humanik Cloud's hands carry out every Humanik tool call. It is
+what the line **Your machine thinks. Humanik acts.** means in practice.
+
+## Why it matters
+
+- **No secret on the machine.** The keys behind your Humanik Custom Plugins and
+  integrations stay in Humanik Cloud. If the machine that does the thinking is
+  shared, lost or broken into, there is no plugin key on it to take.
+- **Every call is checked.** Each tool call is checked against the huma's own
+  roles, approvals and cards in Humanik Cloud, the same way as a run in the cloud.
+- **One record.** Every call is recorded in Humanik, wherever the huma thinks.
+- **Your own runtime.** You keep the agent runtime you chose, with its own files
+  and shell, and still get every Humanik tool.
 
 This page walks through one Tether Runtime turn in six steps, then covers which
 tools the agent sees, what crosses the connection, and where each call runs for a
@@ -41,16 +53,23 @@ names one), and starts Claude Code for that turn.
 <Step>
 **The agent gets its tools from Humanik, not from your machine.** humanikd gives
 Claude Code one extra MCP server, named `hos`, that lists exactly the Humanik
-tools this run may use. Claude Code sees each one as `mcp__hos__` followed by the
-tool's name. The agent also keeps its own local tools (inside your ceiling) and
-the MCP servers you set up on the machine.
+tools this run may use. Claude Code starts it as `humanikd mcp-bridge` and talks
+to it over stdio, and sees each tool as `mcp__hos__` followed by the tool's name.
+The agent also keeps its own local tools, inside your ceiling, and the MCP
+servers you set up in Claude Code on the machine (unless the machine is set to
+`mcp.scope: isolated`). How the bridge is
+built is on [The bridge](/docs/devices/tool-calls#the-bridge).
 </Step>
 
 <Step>
 **Every Humanik tool call comes back.** When the agent calls a `hos` tool, the
-call travels up the same connection to Humanik's servers. There it is checked
-against the huma's roles in [Humanik IAM](/docs/access-control), at the time of
-the call, and against the [approval rules](/docs/nova/approvals), then run.
+call travels up the same connection to Humanik's servers: over the WebSocket to
+the gateway, then through Redis to the service that started the run. The call
+carries no identity of its own; that service knows who it is for from the run.
+There it is checked against the huma's roles in
+[Humanik IAM](/docs/access-control), at the time of the call, and against the
+[approval rules](/docs/nova/approvals), then run. Every hop is on
+[Every hop of one call](/docs/devices/tool-calls#every-hop-of-one-call).
 </Step>
 
 <Step>
@@ -94,8 +113,8 @@ cloud. Every tool it does get is still checked again, on every call.
 | --- | --- | --- |
 | **Humanik's tools** (`mcp__hos__…`) | The huma's tools for this run: CRM, calendars, files, HumaChat and the rest, plus its [plugins](/docs/plugins) | Humanik Cloud, where the huma runs |
 | **The huma's skills** | Offered as readable resources of the `hos` server, with humanikd v0.1.41 or later | Read on the machine |
-| **Claude Code's own tools** (`Read`, `Bash` and the rest) | Claude Code | Your machine, inside your ceiling |
-| **Your MCP servers** | What you set up in Claude Code on the machine | Wherever each server points |
+| **Claude Code's own tools** (`Read`, `Bash` and the rest) | Claude Code | Your machine, inside your ceiling. They never leave it: see [Local tools skip every cloud hop](/docs/devices/tool-calls#local-tools-skip-every-cloud-hop) |
+| **Your MCP servers** | What you set up in Claude Code on the machine. Left out when the machine is set to `mcp.scope: isolated` | Wherever each server points, and only if your ceiling allows the tool |
 
 **Not offered on the machine:** tools that only the model provider runs, such as
 the provider's own web search, are left out of the `hos` list.
@@ -109,7 +128,7 @@ machine allows. It can never widen your ceiling.
 | Direction | Carries | Never carries |
 | --- | --- | --- |
 | **Down to your machine** | The turn, the list of `hos` tools (name, description, parameters), the huma's skills, and images attached to the newest message | A credential, a path on your machine, or a permission setting |
-| **Up from your machine** | A tool call: the tool's name and the arguments the agent chose | Who you are, or which workspace. Humanik takes those from the run, never from the machine |
+| **Up from your machine** | A tool call: the tool's name and the arguments the agent chose | Who you are, or which workspace. Humanik takes those from the run, never from the machine. See [Who the call is for](/docs/devices/tool-calls#who-the-call-is-for) |
 | **Down again** | The tool's result, as text the agent reads | The credential the tool used |
 | **Up at the end** | The agent's final answer | |
 

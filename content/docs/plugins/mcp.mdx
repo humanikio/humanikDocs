@@ -7,7 +7,38 @@ description: How a huma's plugin tools reach it in each workplace, where MCP is 
 A huma's tools reach it as a list the model can choose from: a name, a description and a JSON
 Schema for the arguments of each one. In several places that list is served over the
 [Model Context Protocol](https://modelcontextprotocol.io) (MCP), the open standard for giving an
-agent tools. This page says where HumanikOS uses MCP, where it does not, and what is not built.
+agent tools. This page says what MCP is, where HumanikOS uses it and over which transport, where it
+does not, and what is not built. What a tool is, and the loop it runs in, is on
+[How a huma uses tools](/docs/humi/tools).
+
+## What MCP is
+
+MCP is an open standard for the list of tools and for calling them. An **MCP server** offers
+tools. An **MCP client**, inside an agent program, connects to it, asks for the list with
+`tools/list`, and calls one by name with `tools/call`. Every message is
+[JSON-RPC 2.0](https://www.jsonrpc.org/specification). Any agent program that speaks MCP can use
+any MCP server, so a tool is written once, not once for each program.
+
+A tool, as MCP defines it, is three fields, and a call and its result are two more small shapes:
+
+| Message | Carries |
+| --- | --- |
+| **Definition** (from `tools/list`) | `name`, `description`, and `inputSchema`: a JSON Schema describing the shape of the input |
+| **Call** (`tools/call`) | `name`, and `arguments`: JSON the model wrote to fit the schema |
+| **Result** | `content`, a list of text or image parts, and `isError` |
+
+The three shapes in full, with an example of each, are on
+[How a huma uses tools](/docs/humi/tools#what-a-tool-is). The specification itself is
+[Tools, in the MCP specification](https://modelcontextprotocol.io/docs/concepts/tools).
+
+MCP carries its messages over one of two transports:
+
+| Transport | How it works |
+| --- | --- |
+| **stdio** | The client starts the server as a child process, and they exchange JSON-RPC messages over its standard input and output. The usual setup on one machine |
+| **Streamable HTTP** | The server is at a web address, and each JSON-RPC message is its own HTTP `POST` |
+
+## What Humanik takes from MCP
 
 | | |
 | --- | --- |
@@ -30,10 +61,15 @@ left out too. Give your endpoints names that start with the plugin, for example
 
 ## In each workplace
 
-| | When the list is made | How it is served |
-| --- | --- | --- |
-| [Managed agents](/docs/managed-agents) | At the start of every turn, from the huma's plugins as they are then | Humanik's tools come from Humanik's own MCP server. The huma's plugin tools are added by the agent service, and each call runs in a fresh process that exists for that one call |
-| [An office](/docs/workplaces/offices) | When the office's gateway starts | An MCP server inside the office serves the whole list. It only accepts connections from inside the office |
+| | When the list is made | How it is served | Transport |
+| --- | --- | --- | --- |
+| [Managed agents](/docs/managed-agents) | At the start of every turn, from the huma's plugins as they are then | Humanik's tools come from Humanik's own MCP server, `hos`, on the Humanik API. The huma's plugin tools are added by the agent service itself, and each call runs in a fresh process that exists for that one call | Streamable HTTP for Humanik's tools: each message is a `POST`, signed by the agent service and carrying the run's session token. Plugin tools use no MCP hop, because the call never leaves the agent service |
+| [An office](/docs/workplaces/offices) | When the office's gateway starts | An MCP server inside the office serves the whole list. It only accepts connections from inside the office | Streamable HTTP, inside the office |
+| [Your own machine](/docs/devices/tool-calls) | For each turn, sent with the turn | humanikd gives the agent on your machine one MCP server, `hos`, with exactly this run's tools | stdio, between Claude Code and `humanikd mcp-bridge` |
+
+How each of these paths runs, hop by hop, is on
+[How it is built](/docs/managed-agents/how-it-is-built#how-a-tool-call-reaches-where-it-runs) for
+managed agents and on [How a tool call travels](/docs/devices/tool-calls) for your own machine.
 
 **A new endpoint reaches the huma with the next list.** On managed agents that is its next turn.
 On an office it is the next gateway restart; until then the change waits in the **Changes** band.
@@ -47,8 +83,9 @@ plugins and roles, not by configuring a server.
 
 When a huma [thinks with your machine](/docs/workplaces/machines) using the Tether Runtime, the
 humanikd daemon gives the runtime one MCP server for that turn, named `hos`, listing exactly the
-tools this run may use. The runtime on your machine sees each one as `mcp__hos__` followed by the
-tool's name, for example `mcp__hos__acme_get_invoice`.
+tools this run may use. Claude Code starts that server itself, as the program
+`humanikd mcp-bridge`, and talks to it over stdio. It sees each tool as `mcp__hos__` followed by
+the tool's name, for example `mcp__hos__acme_get_invoice`.
 
 Each call is sent back to Humanik and run by the huma's workplace, with the plugin's credential
 added there. Your machine sends the tool's name and arguments, and receives only the result. No

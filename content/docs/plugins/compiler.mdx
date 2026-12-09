@@ -11,23 +11,30 @@ each plugin shows what the compiler last did, and its **Made by** field says "Th
 compiler", or "The plugin compiler, with a passing live test" once a live call has proven the
 skill.
 
-It is not one step. It is five, and they run at different times.
+It is not one step. When Nova sets a plugin up, five stages run in this order: declare the tools,
+check one live call, write the skill, stamp and publish it, then audit the result. The live check
+runs before the skill is written, so the stamp the skill gets says what was proven in that same
+run. Beside those five, a **skill sync** runs after every save, at its own time.
 
 <GeneratedDiagram
   src="/diagrams/plugins/compiler"
   width={1400}
   height={354}
-  alt="The compiler as a pipeline. The plugin record, with its settings, tools and secret names but never secret values, goes into the compiler, which runs five stages in order: A, declare tools; B, skill sync; C, skill writer; D, live check, which earns the Verified stamp; and E, audit. Declare tools produces the plugin's tools. The skill writer produces the huma's skill text."
-  caption="Stages A to E run in order. The compiler reads the names of the secrets a plugin points at, never their values."
+  alt="The compiler as a pipeline. The plugin record, with its settings, tools and secret names but never secret values, goes into the compiler, which runs five stages in order: A, declare tools; B, live check, one real read-only call made where the huma's own calls are made; C, skill writer; D, stamp and publish, where only a passing live check in the same run earns the Verified stamp; and E, audit. Declare tools produces the plugin's tools. The skill writer produces the huma's skill text. Separately, a skill sync after every save starts the skill writer in the background."
+  caption="Stages A to E run in this order during a setup. The live check runs before the skill is written, so a Verified stamp always describes this run. The compiler reads the names of the secrets a plugin points at, never their values."
 />
 
 | Stage | Runs | Changes |
 | --- | --- | --- |
 | **A. Declare tools** | When Nova declares endpoints, during setup or when you ask | The plugin's tools |
-| **B. Skill sync** | After every save: a new plugin, a change, a library sync, a pointer added or removed | Which skill belongs to the plugin, and whether it is on |
-| **C. Skill writer** | Started by the skill sync, in the background. Also when you ask Nova to recompile | The skill's text |
-| **D. Live check and stamp** | When Nova checks or verifies the plugin | Whether the skill is **Verified** |
-| **E. Audit** | At the end of a setup, and when you ask Nova to review a plugin | Nothing. It only reports |
+| **B. Live check** | During a setup, and when Nova checks or verifies the plugin | Nothing by itself. Its pass or fail goes to stage D |
+| **C. Skill writer** | During a setup, and when you ask Nova to recompile. Also started by the skill sync, in the background | The skill's text |
+| **D. Stamp and publish** | After the skill writer in a setup, or after the live check on a verify | Whether the skill is **Verified** |
+| **E. Audit** | At the end of every setup, verify and recompile, and when you ask Nova to review a plugin | Nothing. It only reports |
+| **Skill sync** | After every save: a new plugin, a change, a library sync, a pointer added or removed | Which skill belongs to the plugin, and whether it is on |
+
+A verify that is asked for on its own runs B, D and E, and writes no new text. A recompile runs C
+and E, with no live call, so it never earns the stamp.
 
 ## The input
 
@@ -59,18 +66,33 @@ version segments and placeholders left out, up to 64 characters: for example
 `stripe_get_invoices`. Declaring again merges by tool name, so a second declaration adds and
 updates tools without dropping the others, unless Nova is asked to replace the whole list.
 
-## B. Skill sync
+## B. Live check
 
-The skill sync runs after every save, and decides which skill belongs to the plugin.
+One real call to your software, made before the skill is written. It is the only thing that can
+earn a skill the **Verified** stamp, in stage D.
 
-- **The skill's name** is the one the plugin already links to. A new plugin's skill is named from
-  its platform, for example `google-analytics`. The link means the same plugin always updates the
-  same skill, never a second one.
-- **A plugin that is not on** has its skill turned off. Turning the plugin on again turns the
-  skill on.
-- **A locked skill keeps its text.** For a **Manual** or **Verified** skill, the sync refreshes
-  only its status and the list of secrets it needs.
-- **Otherwise the skill writer starts**, in the background. The save does not wait for it.
+**Which tools can be checked.** A declared tool that is on, uses `GET` or `HEAD`, and has no path
+parameter. A call that changes something is never made to earn the stamp. The check is skipped,
+with one of these reasons, when:
+
+| Reason given | Means |
+| --- | --- |
+| "This huma runs on no office, and not on live managed agents, so a live test call cannot run yet." | The huma is not placed in a workplace that can make the call |
+| `no read-only declared endpoint to call` | The plugin has no enabled `GET` or `HEAD` tool |
+| `every declared read endpoint requires a path parameter` | Every read needs an ID it does not have |
+
+**Where the call is made.** Never by a separate tester. It is made where the huma's own
+calls are made: by its office, or on Humanik's servers for a huma on managed agents. So a passing
+check proves the same path the huma uses. Only a `2xx` answer passes.
+
+A check can also be refused before it starts:
+
+| Answer | Means |
+| --- | --- |
+| "This huma has no identity (service account) yet, so it cannot make a plugin call." | Managed agents: the huma has no identity of its own to read its vault with |
+| "the office did not answer within 60s" | Office: the office is not running, or is still starting. Wait until it runs and check again |
+
+How to ask for a check, and what it shows you, is on [Checking a plugin](/docs/plugins/checking).
 
 ## C. The skill writer
 
@@ -127,42 +149,23 @@ claims out from. Declare its tools, then recompile.
 - An automatic compile never overwrites a **Manual** or **Verified** skill. It skips it quietly.
 - When you ask Nova to recompile, a locked skill is written too.
 - After a write the skill is **Manual** if it was **Manual** before, and **Generated** otherwise.
-  The writer never makes a skill **Verified**; only stage D does.
+  The writer never makes a skill **Verified**; only stage D does, after a live check in stage B.
 - The first line of the skill says what it is: "Verified skill", "Manually authored skill", or
   "Unverified skill. Generated from documentation and NOT yet confirmed by a live API call". The
   huma reads that line too.
 
-## D. Live check and stamp
+## D. Stamp and publish
 
-A skill becomes **Verified** only by a real call that passed.
+A skill becomes **Verified** only by a real call that passed, in the same run.
 
-**Which tools can be checked for the stamp.** A declared tool that is on, uses `GET` or `HEAD`,
-and has no path parameter. A call that changes something is never made to earn the stamp. The
-check is skipped, with one of these reasons, when:
+**The stamp.** When the live check in stage B passed, the skill is published again, stamped
+**Verified** together with the sign-in the call actually used. A **Verified** stamp without that
+record is refused, and the skill is published as **Manual** instead. So the stamp cannot be
+claimed, only earned, and it always says which sign-in it was earned with.
 
-| Reason given | Means |
-| --- | --- |
-| "This huma runs on no office, and not on live managed agents, so a live test call cannot run yet." | The huma is not placed in a workplace that can make the call |
-| `no read-only declared endpoint to call` | The plugin has no enabled `GET` or `HEAD` tool |
-| `every declared read endpoint requires a path parameter` | Every read needs an ID it does not have |
-
-**Where the call is made.** Never by a separate tester. It is made where the huma's own
-calls are made: by its office, or on Humanik's servers for a huma on managed agents. So a passing
-check proves the same path the huma uses. Only a `2xx` answer passes.
-
-A check can also be refused before it starts:
-
-| Answer | Means |
-| --- | --- |
-| "This huma has no identity (service account) yet, so it cannot make a plugin call." | Managed agents: the huma has no identity of its own to read its vault with |
-| "the office did not answer within 60s" | Office: the office is not running, or is still starting. Wait until it runs and check again |
-
-**The stamp.** When the call passed, the skill is stamped **Verified** together with the sign-in
-the call actually used. A **Verified** stamp without that record is refused, and the skill is
-published as **Manual** instead. So the stamp cannot be claimed, only earned, and it always says
-which sign-in it was earned with.
-
-How to ask for a check, and what it shows you, is on [Checking a plugin](/docs/plugins/checking).
+When nothing passed in the run, this stage changes nothing. The skill keeps the lock it has at that
+point: the one the writer gave it in stage C, or, when the writer did not run, the one it had
+before. It can earn the stamp later by being checked again.
 
 ## E. The audit
 
@@ -185,6 +188,19 @@ repairs anything: it tells Nova, and Nova asks you before it changes anything.
 | `curl` or an `Authorization` header in the skill | Warning |
 | A **Verified** skill on a plugin with no tools on | Warning |
 | No skill linked to the plugin | Warning |
+
+## Skill sync, after every save
+
+The skill sync runs after every save, and decides which skill belongs to the plugin.
+
+- **The skill's name** is the one the plugin already links to. A new plugin's skill is named from
+  its platform, for example `google-analytics`. The link means the same plugin always updates the
+  same skill, never a second one.
+- **A plugin that is not on** has its skill turned off. Turning the plugin on again turns the
+  skill on.
+- **A locked skill keeps its text.** For a **Manual** or **Verified** skill, the sync refreshes
+  only its status and the list of secrets it needs.
+- **Otherwise the skill writer (stage C) starts**, in the background. The save does not wait for it.
 
 ## The output
 

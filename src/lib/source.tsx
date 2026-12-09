@@ -8,6 +8,7 @@ import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { openapiPlugin } from 'fumadocs-openapi/server';
 import { apis } from './openapi';
 import { PebbleMark, PEBBLE_GLYPHS, type PebbleName } from '@/components/pebble-mark';
+import { PRODUCT_MARKS, type ProductMarkName } from '@/components/product-marks';
 
 /**
  * A page whose frontmatter says `icon: pebble-cloud` (or pebble-office, pebble-devices, pebble-person)
@@ -21,10 +22,25 @@ export function pebbleNameOf(icon: unknown): PebbleName | null {
   return name in PEBBLE_GLYPHS ? (name as PebbleName) : null;
 }
 
+/**
+ * `icon: mark-cloudHands` (or mark-tether, mark-customPlugins) draws a product mark instead
+ * (src/components/product-marks.tsx). Read by the sidebar plugin below and by the page title.
+ */
+export function productMarkOf(icon: unknown): ProductMarkName | null {
+  if (typeof icon !== 'string' || !icon.startsWith('mark-')) return null;
+  const name = icon.slice('mark-'.length);
+  return name in PRODUCT_MARKS ? (name as ProductMarkName) : null;
+}
+
 function pebbleIconsPlugin() {
   const replace = <T extends { icon?: unknown }>(node: T): T => {
     const name = pebbleNameOf(node.icon);
     if (name) (node as { icon?: unknown }).icon = <PebbleMark name={name} />;
+    const mark = productMarkOf(node.icon);
+    if (mark) {
+      const Mark = PRODUCT_MARKS[mark];
+      (node as { icon?: unknown }).icon = <Mark size={16} />;
+    }
     return node;
   };
   return { name: 'humanik:pebble-icons', transformPageTree: { file: replace, folder: replace, separator: replace } };

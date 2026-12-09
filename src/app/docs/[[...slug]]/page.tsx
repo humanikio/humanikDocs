@@ -1,4 +1,5 @@
-import { getPageImageUrl, getPageMarkdownUrl, pebbleNameOf, source } from '@/lib/source';
+import { getPageImageUrl, getPageMarkdownUrl, pebbleNameOf, productMarkOf, source } from '@/lib/source';
+import { PRODUCT_MARKS } from '@/components/product-marks';
 import { PebbleMark } from '@/components/pebble-mark';
 import {
   DocsBody,
@@ -60,6 +61,12 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
           // The same mark the console shows for this place (src/lib/source.tsx pebbleNameOf).
           <span className="inline-flex items-center gap-3">
             <PebbleMark name={pebbleNameOf((data as { icon?: unknown }).icon)!} className="size-8 shrink-0" />
+            {data.title}
+          </span>
+        ) : productMarkOf((data as { icon?: unknown }).icon) ? (
+          // A Humanik product mark (src/lib/source.tsx productMarkOf).
+          <span className="inline-flex items-center gap-3">
+            {(() => { const Mark = PRODUCT_MARKS[productMarkOf((data as { icon?: unknown }).icon)!]; return <Mark size={32} />; })()}
             {data.title}
           </span>
         ) : data.title}
