@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — Calendars
+  title: "HumanikOS API: Calendars"
   version: v1
   summary: One calendar over several providers, shared with people and employees alike.
   description: |

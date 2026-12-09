@@ -1,4 +1,5 @@
-import { getPageImageUrl, getPageMarkdownUrl, source } from '@/lib/source';
+import { getPageImageUrl, getPageMarkdownUrl, pebbleNameOf, source } from '@/lib/source';
+import { PebbleMark } from '@/components/pebble-mark';
 import {
   DocsBody,
   DocsDescription,
@@ -54,7 +55,15 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
 
   return (
     <DocsPage toc={toc} full={full}>
-      <DocsTitle>{data.title}</DocsTitle>
+      <DocsTitle>
+        {pebbleNameOf((data as { icon?: unknown }).icon) ? (
+          // The same mark the console shows for this place (src/lib/source.tsx pebbleNameOf).
+          <span className="inline-flex items-center gap-3">
+            <PebbleMark name={pebbleNameOf((data as { icon?: unknown }).icon)!} className="size-8 shrink-0" />
+            {data.title}
+          </span>
+        ) : data.title}
+      </DocsTitle>
       <DocsDescription className="mb-0">{data.description}</DocsDescription>
       <MdxContent page={page} />
     </DocsPage>

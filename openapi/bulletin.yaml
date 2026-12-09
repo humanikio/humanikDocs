@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — Bulletin
+  title: "HumanikOS API: Bulletin"
   version: v1
   summary: The workspace noticeboard. Tiles hold addresses, not copies.
   description: |

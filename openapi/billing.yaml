@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — Billing
+  title: "HumanikOS API: Billing"
   version: v1
   summary: Credit, usage history, and what your machines cost.
   description: |

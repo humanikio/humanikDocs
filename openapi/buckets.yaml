@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — Files
+  title: "HumanikOS API: Files"
   version: v1
   summary: Buckets and the files inside them, addressed by path.
   description: |

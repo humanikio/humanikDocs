@@ -1363,7 +1363,7 @@ paths:
                       id: msg_7a1b
                       senderId: uid_2b8f
                       senderType: human
-                      senderName: Tyler
+                      senderName: Sam
                       content: Can you draft the release note for Friday?
                       threadId: main
                       createdAt: '2026-10-22T14:31:02.115Z'
@@ -1606,7 +1606,7 @@ paths:
                       - id: msg_7a1b
                         senderId: uid_2b8f
                         senderType: human
-                        senderName: Tyler
+                        senderName: Sam
                         content: Can you draft the release note for Friday?
                         threadId: main
                         createdAt: '2026-10-22T14:31:02.000Z'

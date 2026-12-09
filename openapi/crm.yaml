@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — CRM
+  title: "HumanikOS API: CRM"
   version: v1
   summary: Contacts, conversations, and deals that AI employees operate directly.
   description: |

@@ -1,6 +1,6 @@
 ---
 title: Creating a plugin
-description: Describe the software you use and Nova connects it, or declare the plugin yourself in one call.
+description: Describe the software you use and Nova connects it, in the console or from the API.
 ---
 
 [Plugins and secrets](/docs/plugins) covers what a plugin is: a connection, its tools, its
@@ -20,13 +20,17 @@ while you are provisioning offices from your own code.
 
 ## The short answer
 
-| | Ask Nova in the console | Drive Nova from the API | Declare it yourself |
-| --- | --- | --- | --- |
-| **You provide** | The name of the software, and a credential | The same, as a prompt | Base address, sign-in type, every endpoint |
-| **Interface** | A conversation | [`POST /ai/run`](/docs/api-reference/nova/running-nova/runNovaCycle) | [`POST /offices/{officeId}/integrations`](/docs/api-reference/offices/plugins/createOfficeIntegration) |
-| **Takes** | A few minutes | A few minutes | One call |
-| **Endpoints** | Declared by Nova from the documentation, then one is tested | The same | Exactly what you declared |
-| **Best when** | You want it connected without reading the docs | You are provisioning offices programmatically | You have the API docs open |
+| | Ask Nova in the console | Drive Nova from the API |
+| --- | --- | --- |
+| **You provide** | The name of the software, and a credential | The same, as a prompt |
+| **Interface** | A conversation | [`POST /ai/run`](/docs/api-reference/nova/running-nova/runNovaCycle) |
+| **Takes** | A few minutes | A few minutes |
+| **Endpoints** | Declared by Nova from the documentation, then one is tested | The same |
+| **Best when** | You want it connected without reading the docs | You are provisioning programmatically |
+
+A plugin can also be installed from your [plugin library](/docs/plugins#the-plugin-library-define-once-use-everywhere).
+There is no third way: a plugin cannot be declared by hand in one call. See
+[There is no manual create](#there-is-no-manual-create).
 
 <Callout>
   **Nova is not console only.** The second column is the same workflow as the first, started
@@ -148,76 +152,14 @@ the chat the response names, so a program can read back exactly what was tried.
 creating an invoice. So a plugin can end up part proven: its reads confirmed, its writes
 documented but untested.
 
-## Declaring it yourself
+## There is no manual create
 
-Create the plugin with its credential, its settings and its endpoints in one call:
-
-```bash
-curl -X POST "$HOS_API/offices/off_9c1e7d/integrations?workspaceId=ws_a1b2c3" \
-  -H "Authorization: Bearer $HOS_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Acme Billing",
-    "baseUrl": "https://api.acme.com",
-    "authType": "bearer",
-    "credentials": { "API_KEY": "YOUR_ACME_API_KEY" },
-    "config": { "ACCOUNT_ID": "acct_1Nv0FGQ9RKHgCVdK" },
-    "tools": [
-      {
-        "toolName": "acme_get_invoice",
-        "description": "Fetch one invoice by id",
-        "method": "GET",
-        "path": "/v1/accounts/{accountId}/invoices/{invoiceId}",
-        "parameters": {
-          "accountId": { "type": "string", "in": "path", "required": true, "default": "${config.ACCOUNT_ID}" },
-          "invoiceId": { "type": "string", "in": "path", "required": true, "description": "The invoice id" }
-        }
-      }
-    ]
-  }'
-```
-
-`credentials` is required unless `authType` is `none`. The values go into the office vault as a
-secret group named after the plugin, and the plugin is linked to it, so one call sets up the
-connection, the credential, the settings and the endpoints together. The employee can call
-`acme_get_invoice` by name, with only an invoice ID, after the office restarts.
-
-For a sign-in type with more than one field, such as a token the office gets for you, see
-[How a plugin signs in](/docs/plugins/sign-in) for the settings each type takes. To point a
-plugin at a credential that already exists instead, use
-[`POST /offices/{officeId}/integrations/{integrationId}/secret-refs`](/docs/api-reference/offices/plugins/addOfficeIntegrationSecretRef).
-
-Changing the plugin later is a
-[`PATCH`](/docs/api-reference/offices/plugins/updateOfficeIntegration): its name, base address,
-sign-in, settings and tools. The skill is rewritten from the updated record, and the employee
-picks the change up after the office restarts.
-
-<Callout type="warn">
-  **`tools` replaces the whole list. It does not merge.** Send the full set you want, because a
-  merge would leave no way to remove one. Leave the field out to keep the existing tools.
-  `config` is the other way round: it merges, and `null` removes a key.
-</Callout>
-
-<Callout type="warn">
-  **Every parameter needs an `in`.** It says where the value goes: `path`, `query`, `header`, or
-  `body`. A parameter without one is refused with a `400` naming the field. Only `type`, `in`,
-  `required`, `description` and `default` are kept on a parameter; other keys, such as `enum`,
-  are dropped when it is saved.
-</Callout>
-
-<Callout type="warn">
-  **Parameter names use only letters, digits, `_`, `.` and `-`, up to 64 characters.** A name
-  such as `items[0][price]` is refused with a `400`, because the AI model would refuse the whole
-  list of tools over it. Declare the top-level name instead (`items`, type `array`) and pass the
-  nested value; it is written as `items[0][price]=...` for you.
-</Callout>
-
-#### Web-form bodies
-
-Request bodies are sent as JSON. If the API accepts only web-form bodies
-(`application/x-www-form-urlencoded`), as Stripe does, add `"bodyEncoding": "form"` to each
-endpoint that sends a body. When Nova sets up the plugin, it reads the API's documentation and sets
-the format for the whole plugin.
+`POST /offices/{officeId}/integrations` no longer creates a plugin. It answers `410` with the
+error `manual_create_removed`. A plugin is made by Nova, in the console or from
+[`POST /ai/run`](/docs/api-reference/nova/running-nova/runNovaCycle), or installed from your
+plugin library. Nova reads the software's documentation, chooses the sign-in type, keeps the
+credential out of the conversation, and declares the endpoints, so the plugin starts with tools
+that match the real API.
 
 ### Endpoints are the part that matters
 

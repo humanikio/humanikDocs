@@ -7,6 +7,28 @@ import { defineDocs } from 'fumadocs-mdx/macro';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { openapiPlugin } from 'fumadocs-openapi/server';
 import { apis } from './openapi';
+import { PebbleMark, PEBBLE_GLYPHS, type PebbleName } from '@/components/pebble-mark';
+
+/**
+ * A page whose frontmatter says `icon: pebble-cloud` (or pebble-office, pebble-devices, pebble-person)
+ * gets the app's own pebble mark beside its sidebar row, the same mark the console shows for that
+ * thing (src/components/pebble-mark.tsx, copied from hos-frontend). Runs before lucideIconsPlugin,
+ * which then leaves the already drawn mark alone. `pebbleNameOf` is also read by the page title.
+ */
+export function pebbleNameOf(icon: unknown): PebbleName | null {
+  if (typeof icon !== 'string' || !icon.startsWith('pebble-')) return null;
+  const name = icon.slice('pebble-'.length);
+  return name in PEBBLE_GLYPHS ? (name as PebbleName) : null;
+}
+
+function pebbleIconsPlugin() {
+  const replace = <T extends { icon?: unknown }>(node: T): T => {
+    const name = pebbleNameOf(node.icon);
+    if (name) (node as { icon?: unknown }).icon = <PebbleMark name={name} />;
+    return node;
+  };
+  return { name: 'humanik:pebble-icons', transformPageTree: { file: replace, folder: replace, separator: replace } };
+}
 
 /**
  * `pageSchema` is a Zod object, so it strips any frontmatter key it does not
@@ -58,6 +80,7 @@ export const source = loader({
     files: [...mdxPages.files, ...openapiPageSets.flatMap((set) => set.files)],
   },
   plugins: [
+    pebbleIconsPlugin(),
     lucideIconsPlugin(),
     // Endpoint pages carry `status: POST` (or GET, PATCH, DELETE) in frontmatter.
     // This renders it as a colour coded method badge in the sidebar.

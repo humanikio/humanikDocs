@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — Workflows
+  title: "HumanikOS API: Workflows"
   version: v1
   summary: Deterministic automations, and the AI employees they call.
   description: |

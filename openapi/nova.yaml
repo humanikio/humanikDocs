@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — Nova
+  title: "HumanikOS API: Nova"
   version: v1
   summary: The assistant that operates the platform on your behalf.
   description: |

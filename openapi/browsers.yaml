@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — Browsers
+  title: "HumanikOS API: Browsers"
   version: v1
   summary: Cloud browsers an AI employee drives the way a person would.
   description: |

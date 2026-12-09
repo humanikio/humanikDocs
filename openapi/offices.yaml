@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — Offices
+  title: "HumanikOS API: Offices"
   version: v1
   summary: Create an AI employee's workplace and attach everything it needs to do work.
   description: |
@@ -1778,9 +1778,15 @@ paths:
       tags: [Plugins]
       summary: Create a plugin
       operationId: createOfficeIntegration
+      deprecated: true
       description: |
-        Creates a plugin on the office. Requires `office:manage`. See
-        [Creating a plugin](/docs/plugins/creating) for the walkthrough.
+        **Retired.** This route no longer creates a plugin. It answers `410`
+        with the error `manual_create_removed`. A plugin is made by Nova, in the
+        console or from `POST /ai/run`, or installed from the plugin library.
+        See [Creating a plugin](/docs/plugins/creating).
+
+        The fields below describe the plugin record, which Nova writes. Other
+        pages link here for that description.
 
         ## What to send, decided by `authType`
 
@@ -2041,6 +2047,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/PluginWriteResult'
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '410':
+          description: Always. Manual plugin creation was removed; ask Nova or install from the library.
+          content:
+            application/json:
+              example:
+                success: false
+                error: manual_create_removed
+                message: Plugins are made by Nova or installed from the library (global Humanik Custom Plugins).
         '400':
           description: |
             A required field is missing, `baseUrl` is malformed, the auth

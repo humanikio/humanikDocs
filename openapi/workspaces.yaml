@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — Workspaces
+  title: "HumanikOS API: Workspaces"
   version: v1
   summary: The container almost every permission is written against.
   description: |

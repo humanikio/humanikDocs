@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — Namespaces
+  title: "HumanikOS API: Namespaces"
   version: v1
   summary: Where your data lives, and the unit you grant access to.
   description: |

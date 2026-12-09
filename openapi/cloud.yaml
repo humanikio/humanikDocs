@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: HumanikOS API — Humanik Cloud
+  title: "HumanikOS API: Humanik Cloud"
   version: v1
   summary: The platform offices, cloud browsers and web services run on.
   description: |

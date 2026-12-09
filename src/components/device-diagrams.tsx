@@ -602,7 +602,7 @@ export function BoardNodes() {
             </div>
             <p className="mt-2 text-[11px] text-fd-muted-foreground">
               Model &middot; your machine
-              <span className="ms-1.5 font-mono text-fd-foreground">tylers-mac-mini</span>
+              <span className="ms-1.5 font-mono text-fd-foreground">studio-mac-mini</span>
             </p>
           </div>
           <ul className="mt-2.5 space-y-1 text-xs leading-relaxed text-fd-muted-foreground">
