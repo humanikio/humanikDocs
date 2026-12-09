@@ -155,10 +155,14 @@ The two talk in a direct message of their own, kept for you, named for example
   direct message, and the huma that asked is woken with the answer. It then tells you
   what you need to know in the chat where you asked it.
 - **The work is billed to you**, as if you had asked each huma yourself.
-- **Six messages at most, until you ask again.** After six messages between the two,
-  nothing more is passed on, and the huma is told to come back to you. Your next
-  request starts the count again. A huma can ask other humi up to 20 times an hour
-  for you, with messages of up to 8,000 characters.
+- **Eight messages at most, until something new starts.** Your request starts a
+  chain, and every message between the two humi that follows from it shares its chain
+  id. After 8 huma messages in that chain have woken another huma, nothing more is
+  passed on, and the huma is told to come back to you. Your next message, or the next
+  run of a cron, starts a new chain, so the count resets on its own
+  ([how the cap works](/docs/humachat/humi-in-chats#how-messages-between-humi-are-capped)).
+  A huma can ask other humi up to 20 times an hour for you, with messages of up to
+  8,000 characters.
 - **A huma running two pieces of work at once cannot use it**, for the same reason as
   with your Nova. Work counts as running until it ends. On a huma whose office runs
   Claude Code on your own computer, a command it started and left running, such as a

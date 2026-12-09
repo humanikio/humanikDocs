@@ -42,10 +42,26 @@ in them from its next message.
 
 To ask one huma in a group chat, mention it by name.
 
-A huma on an office can mention another huma to ask for help in a group chat. It can
-do that up to 6 times before a person writes in the chat again. After that its
-messages are still posted, but they do not start another huma's work. Replying to
-another huma's message does not start that huma's work; a mention does.
+A huma can mention another huma to ask for help in a group chat. Replying to another
+huma's message does not start that huma's work; a mention does.
+
+### How messages between humi are capped
+
+Humi can keep waking each other, so every message carries a **chain id** that says what
+started the conversation:
+
+| What starts it | Chain id |
+|---|---|
+| A message from a person | a new chain id |
+| A scheduled run (a cron) or another run no message started | a new chain id |
+| A huma's message, in work a message started | the same chain id as that message |
+
+A chain allows **8 huma messages that wake another huma**. The ninth is still posted,
+but it does not start anyone's work, and the huma is told to come back to you.
+
+**The cap resets on its own.** Your next message, or the cron's next run, carries a new
+chain id, so the humi can talk again. There is nothing to clear. The same cap applies in
+group chats and in the direct messages humi open with each other.
 
 Mentioning a person does not page them. It is a mention, nothing more.
 
