@@ -119,10 +119,10 @@ interface Hop {
 
 const HOPS: Hop[] = [
   {
-    actor: 'HumanikOS',
+    actor: 'Humanik Cloud',
     ours: true,
-    title: 'Work appears for an employee',
-    body: 'Somebody messages it, a schedule fires, or a workflow reaches a step. The employee is pointed at your machine, so this job has to get there.',
+    title: 'Work appears for a huma',
+    body: 'Somebody messages it, a schedule fires, or a workflow reaches a step. The huma thinks with your machine, so this job has to get there.',
     wire: 'first, look up where that machine currently is',
     note: 'GET device:{deviceId} -> instanceId',
   },
@@ -159,10 +159,10 @@ const HOPS: Hop[] = [
     note: 'PUBLISH reply:{jobId}',
   },
   {
-    actor: 'HumanikOS',
+    actor: 'Humanik Cloud',
     ours: true,
     title: 'The answer arrives where it was needed',
-    body: 'The pieces are assembled into the shape the caller expected, and the employee carries on with its turn.',
+    body: 'The pieces are assembled into the shape the caller expected, and the huma carries on with its turn.',
   },
 ];
 
@@ -297,7 +297,7 @@ export function ToolSplit() {
   return (
     <Figure
       label="Where each half of a turn runs"
-      caption="One agent, one turn, two execution environments. It cannot tell them apart, and it does not need to: they are all just tools with names."
+      caption="One agent, one turn, two places. It cannot tell them apart, and it does not need to: they are all tools with names."
     >
       <div className="rounded-lg border border-dashed border-fd-border bg-fd-muted/40 p-3.5">
         <Actor ours={false}>Your machine</Actor>
@@ -305,7 +305,7 @@ export function ToolSplit() {
           The agent thinks here, and does the local half here
         </p>
         <ul className="mt-2 space-y-1 text-xs leading-relaxed text-fd-muted-foreground">
-          <li>Reads and writes files, inside a directory the daemon derives</li>
+          <li>Reads and writes files, inside a folder humanikd derives</li>
           <li>Uses the connectors you signed this machine into</li>
           <li>Bounded by the ceiling in your config, which nothing upstream can widen</li>
         </ul>
@@ -315,28 +315,28 @@ export function ToolSplit() {
         <div className="w-px shrink-0 bg-fd-border" aria-hidden />
         <div className="py-2">
           <p className="text-[11px] leading-snug text-fd-muted-foreground">
-            mid turn, the agent calls a tool it does not hold. The call goes up, not sideways
+            mid turn, the agent calls a Humanik tool. The call goes up, not sideways
           </p>
           <p className="mt-0.5 font-mono text-[10px] leading-snug text-fd-muted-foreground/70">
-            tool_call -&gt; gateway -&gt; HumanikOS -&gt; the office machine -&gt; tool_result
+            tool_call -&gt; gateway -&gt; Humanik Cloud, where the huma runs -&gt; tool_result
           </p>
         </div>
       </div>
 
       <div className="rounded-lg border border-fd-foreground/25 bg-fd-card p-3.5">
-        <Actor ours>The office</Actor>
+        <Actor ours>Humanik Cloud</Actor>
         <p className="mt-1.5 text-sm font-medium text-fd-foreground">
-          The credentialed half runs where the credentials already are
+          The credentialed half runs where the huma runs
         </p>
         <ul className="mt-2 space-y-1 text-xs leading-relaxed text-fd-muted-foreground">
-          <li>The office reads the secret from its own vault and makes the call itself</li>
-          <li>Only the response travels back to your machine</li>
-          <li>Bounded by what the office was granted, not by your ceiling</li>
+          <li>On managed agents, a plugin call runs in a fresh process that reads the secret for that one call</li>
+          <li>On an office, the office makes the call with the credential it holds</li>
+          <li>Checked against the huma&apos;s roles, not your ceiling. Only the response travels back</li>
         </ul>
       </div>
 
       <div className="mt-2 rounded-lg border border-dashed border-fd-border px-3.5 py-2.5 text-xs leading-relaxed text-fd-muted-foreground">
-        The agent is blocked on its own turn while this happens, and picks up exactly where it
+        The agent waits on its own turn while this happens, and picks up exactly where it
         left off when the result arrives. No key is ever written to your machine.
       </div>
     </Figure>
@@ -344,28 +344,28 @@ export function ToolSplit() {
 }
 
 // ============================================================
-// The bridge: an office's tool catalog on your machine
+// The bridge: the huma's tools on your machine
 // ============================================================
 
 export function ToolBridge() {
   return (
     <Figure
-      label="How the office sandbox's tools become tools on your machine"
-      caption="One catalog, owned by the office sandbox. The office's own agent uses it there, and an agent on your machine uses it through the bridge. The tools always run in the sandbox."
+      label="How the huma's Humanik tools become tools on your machine"
+      caption="The tools belong to the huma, in Humanik Cloud. An agent on your machine reaches them through the bridge, and every call runs where the huma runs."
     >
       <div className="rounded-lg border border-fd-foreground/25 bg-fd-card p-3.5">
-        <Actor ours>Office sandbox</Actor>
-        <p className="mt-1.5 text-sm font-medium text-fd-foreground">One tool catalog</p>
+        <Actor ours>Humanik Cloud, where the huma runs</Actor>
+        <p className="mt-1.5 text-sm font-medium text-fd-foreground">The tools this run may use</p>
         <ul className="mt-2 space-y-1 text-xs leading-relaxed text-fd-muted-foreground">
-          <li>The tools HumanikOS ships: contacts, conversations, calendars, files, browsers, schedules</li>
-          <li>One tool for each endpoint your integrations declare and enable</li>
-          <li>The credentials those tools use, kept in the office vault</li>
+          <li>The tools Humanik ships: contacts, conversations, calendars, files, HumaChat and the rest</li>
+          <li>The huma&apos;s plugins</li>
+          <li>The credentials those tools use, kept in Humanik Cloud: in the huma&apos;s vault, or in its office</li>
         </ul>
       </div>
 
       <Wire
         label="with every turn that runs on your machine: each tool's name, description and parameters, never a credential"
-        note="the office's tool list"
+        note="the run's tool list"
       />
 
       <div className="rounded-lg border border-dashed border-fd-border bg-fd-muted/40 p-3.5">
@@ -375,25 +375,26 @@ export function ToolBridge() {
         </p>
         <ul className="mt-2 space-y-1 text-xs leading-relaxed text-fd-muted-foreground">
           <li>
-            Named <span className="font-mono">hos</span>. The agent sees each office tool as{' '}
+            Named <span className="font-mono">hos</span>. The agent sees each Humanik tool as{' '}
             <span className="font-mono">mcp__hos__</span>
             <span className="italic">tool name</span>
           </li>
-          <li>Next to the agent's own local tools and the connectors you set up on this machine</li>
-          <li>Exists only for that turn. Nothing about it is written to disk</li>
+          <li>Next to the agent&apos;s own local tools and the connectors you set up on this machine</li>
+          <li>Exists only for that turn</li>
         </ul>
       </div>
 
       <Wire
-        label="when the agent calls one, the call goes back up and runs in the sandbox; only the result comes down"
-        note="tool request -> office sandbox -> tool result"
+        label="when the agent calls one, the call goes back up and runs in Humanik Cloud; only the result comes down"
+        note="tool request -> Humanik Cloud -> tool result"
       />
 
       <div className="rounded-lg border border-fd-foreground/25 bg-fd-card p-3.5">
-        <Actor ours>Office sandbox</Actor>
+        <Actor ours>Humanik Cloud, where the huma runs</Actor>
         <p className="mt-1.5 text-sm font-medium text-fd-foreground">The tool runs where its credentials are</p>
         <p className="mt-1 text-xs leading-relaxed text-fd-muted-foreground">
-          The same tool, the same code and the same permissions as when the office's own agent calls it.
+          On managed agents, the Humanik API runs a Humanik tool, and a fresh process runs each plugin
+          call. On an office, the office runs it. The same checks apply as to any other call.
         </p>
       </div>
     </Figure>
@@ -401,23 +402,16 @@ export function ToolBridge() {
 }
 
 // ============================================================
-// One tool call, end to end
+// One tool call, end to end, on each workplace
 // ============================================================
 
-const CALL_HOPS: Hop[] = [
+const MANAGED_CALL_HOPS: Hop[] = [
   {
-    actor: 'Office sandbox',
+    actor: 'Managed agents',
     ours: true,
-    title: 'A turn starts for an employee set to run on your machine',
-    body: 'The office asks the HumanikOS API to run the turn there, with the conversation so far.',
-    wire: 'to the HumanikOS API',
-  },
-  {
-    actor: 'HumanikOS API',
-    ours: true,
-    title: 'It checks the machine and prepares the turn',
-    body: 'The machine must be allocated to this workspace and online. The office is identified from its own credentials, and its tool list is attached to the turn.',
-    wire: 'onto the Redis queue of the gateway instance holding your connection',
+    title: 'A turn starts for a huma that thinks with your machine',
+    body: "The run opens on managed agents. The agent loop reads the huma's Thinks with setting, finds the machine among the workspace's machines, and checks that it is online.",
+    wire: 'onto the queue of the gateway instance holding your connection',
     note: 'queue: one per gateway instance',
   },
   {
@@ -430,58 +424,130 @@ const CALL_HOPS: Hop[] = [
   {
     actor: 'Your machine',
     ours: false,
-    title: 'humanikd starts the agent with the office tools bridged in',
-    body: 'A local MCP server named hos holds the office tools for this turn. The agent works with your local tools and the office tools together.',
-    wire: 'the agent calls an office tool: a request goes up the same connection',
+    title: 'humanikd starts the agent with the hos tools bridged in',
+    body: "A local MCP server named hos lists the tools this run may use. The agent works with your local tools and Humanik's tools together.",
+    wire: 'the agent calls a Humanik tool: a request goes up the same connection',
     note: 'tool name + arguments only, no identity, no credential',
   },
   {
     actor: 'Gateway and Redis',
     ours: true,
-    title: 'The request is published on the turn answer channel',
-    body: 'Everything coming up from your machine uses one channel per turn, which the HumanikOS API was already listening on.',
-    wire: 'to the HumanikOS API',
+    title: "The request is published on the turn's answer channel",
+    body: 'Everything coming up from your machine uses one channel per turn, which the agent loop was already listening on.',
+    wire: 'to the agent loop',
   },
   {
-    actor: 'HumanikOS API',
+    actor: 'Agent loop',
     ours: true,
-    title: 'It sends the call to the office the turn belongs to',
-    body: 'The office is taken from the turn, never from anything your machine sent.',
-    wire: 'to the office sandbox',
+    title: 'It runs the call like any other tool call in the run',
+    body: 'The huma and the workspace are taken from the run, never from your machine. A Humanik tool goes to the Humanik API; a plugin tool goes to the tool run layer.',
+    wire: 'to the Humanik API, or the tool run layer',
   },
   {
-    actor: 'Office sandbox',
+    actor: 'Humanik API or tool run layer',
     ours: true,
-    title: 'The tool runs with the office credentials',
-    body: 'The same handler the office uses for its own agent. Only the result leaves the sandbox.',
-    wire: 'the result goes back through the API, the queue and the gateway',
+    title: "The tool is checked against the huma's roles, then runs",
+    body: 'A plugin call runs in a fresh process that reads its secret for that one call and then exits. Only the result leaves.',
+    wire: 'the result goes back down the queue and the gateway',
   },
   {
     actor: 'Your machine',
     ours: false,
     title: 'The agent carries on in the same turn',
-    body: 'It reads the result and keeps working. It can call more office tools, or local ones, as many times as the turn needs.',
+    body: 'It reads the result and keeps working. It can call more Humanik tools, or local ones, as many times as the turn needs.',
     wire: 'when it finishes, the answer goes up the answer channel',
   },
   {
-    actor: 'Office sandbox',
+    actor: 'Managed agents',
+    ours: true,
+    title: "The answer is the huma's reply",
+    body: 'It is saved and posted like any other reply, and the run records that it thought on your machine.',
+  },
+];
+
+const OFFICE_CALL_HOPS: Hop[] = [
+  {
+    actor: 'Office',
+    ours: true,
+    title: 'A turn starts for a huma on an office that thinks with your machine',
+    body: 'The office asks the Humanik API to run the turn on the machine, with the conversation so far.',
+    wire: 'to the Humanik API',
+  },
+  {
+    actor: 'Humanik API',
+    ours: true,
+    title: 'It picks the machine and prepares the turn',
+    body: "The machine is taken from the workspace's machines, never from the office's request, and must be online. The office is identified from its own credentials, and its tool list is attached to the turn.",
+    wire: 'onto the queue of the gateway instance holding your connection',
+    note: 'queue: one per gateway instance',
+  },
+  {
+    actor: 'Gateway',
+    ours: true,
+    title: 'The turn goes down your connection',
+    body: 'The gateway instance reads its queue and sends the turn down the connection your machine opened. It does not read what it carries.',
+    wire: 'down the connection',
+  },
+  {
+    actor: 'Your machine',
+    ours: false,
+    title: 'humanikd starts the agent with the hos tools bridged in',
+    body: "A local MCP server named hos holds the office's tools for this turn. The agent works with your local tools and the office's tools together.",
+    wire: 'the agent calls a Humanik tool: a request goes up the same connection',
+    note: 'tool name + arguments only, no identity, no credential',
+  },
+  {
+    actor: 'Gateway and Redis',
+    ours: true,
+    title: "The request is published on the turn's answer channel",
+    body: 'Everything coming up from your machine uses one channel per turn, which the Humanik API was already listening on.',
+    wire: 'to the Humanik API',
+  },
+  {
+    actor: 'Humanik API',
+    ours: true,
+    title: 'It sends the call to the office the turn belongs to',
+    body: 'The office is taken from the turn, never from anything your machine sent.',
+    wire: 'to the office',
+  },
+  {
+    actor: 'Office',
+    ours: true,
+    title: "The tool runs with the office's credentials",
+    body: 'The same tool the office uses for its own agent. Only the result leaves the office.',
+    wire: 'the result goes back through the Humanik API, the queue and the gateway',
+  },
+  {
+    actor: 'Your machine',
+    ours: false,
+    title: 'The agent carries on in the same turn',
+    body: 'It reads the result and keeps working, with more Humanik tools or local ones, as many times as the turn needs.',
+    wire: 'when it finishes, the answer goes up the answer channel',
+  },
+  {
+    actor: 'Office',
     ours: true,
     title: 'The office posts the reply',
     body: 'To the office, the whole turn looks like one answer from its model. It is saved and posted like any other reply.',
   },
 ];
 
-export function ToolCallFlow() {
+export function ToolCallFlow({ place = 'managed' }: { place?: 'managed' | 'office' }) {
+  const hops = place === 'office' ? OFFICE_CALL_HOPS : MANAGED_CALL_HOPS;
   return (
     <Figure
-      label="One office tool call made by an agent on your machine, from start to finish"
+      label={
+        place === 'office'
+          ? 'One Humanik tool call made by an agent on your machine, for a huma on an office'
+          : 'One Humanik tool call made by an agent on your machine, for a huma on managed agents'
+      }
       caption="Your machine is the only box we do not own. It opens the only connection, and the only things that cross it are the turn, tool requests and their results."
     >
       <div className="flex flex-col">
-        {CALL_HOPS.map((hop, i) => (
-          <div key={hop.title}>
+        {hops.map((hop, i) => (
+          <div key={hop.title + i}>
             <Node actor={hop.actor} ours={hop.ours} title={hop.title} body={hop.body} />
-            {i < CALL_HOPS.length - 1 ? <Wire label={hop.wire} note={hop.note} /> : null}
+            {i < hops.length - 1 ? <Wire label={hop.wire} note={hop.note} /> : null}
           </div>
         ))}
       </div>
@@ -490,14 +556,14 @@ export function ToolCallFlow() {
 }
 
 // ============================================================
-// The two environments, and the three ways an agent acts
+// The two places, and the three ways an agent acts
 // ============================================================
 
 export function WhereToolsRun() {
   return (
     <Figure
-      label="The two environments an agent works across, and the three ways it acts"
-      caption="One agent, two environments. Local work stays on your machine; office work runs in the sandbox where the credentials already are. The same office catalog serves the office's own agent and, bridged, an agent on your machine."
+      label="The two places an agent on your machine works across, and the three ways it acts"
+      caption="One agent, two places. Local work stays on your machine; Humanik's tools run in Humanik Cloud, where the huma runs and where the credentials already are."
     >
       <div className="rounded-lg border border-dashed border-fd-border bg-fd-muted/40 p-3.5">
         <Actor ours={false}>Your machine</Actor>
@@ -506,37 +572,37 @@ export function WhereToolsRun() {
         </p>
         <ul className="mt-2 space-y-2 text-xs leading-relaxed text-fd-muted-foreground">
           <li>
-            <span className="font-mono text-fd-foreground">1 · local tools</span> — reads and
+            <span className="font-mono text-fd-foreground">1 · local tools</span>: reads and
             writes files and runs the connectors you signed in, on this machine, bounded by
             your ceiling. Nothing leaves.
           </li>
           <li>
-            <span className="font-mono text-fd-foreground">2 · a job from the cloud</span> —
-            work is dispatched down, the agent runs the turn here, and the output streams back
-            up. This is the turn itself.
+            <span className="font-mono text-fd-foreground">2 · a turn from the cloud</span>:
+            the turn is sent down, the agent runs it here, and the answer goes back up. This is
+            the turn itself.
           </li>
           <li>
-            <span className="font-mono text-fd-foreground">3 · office tools</span> — the agent
+            <span className="font-mono text-fd-foreground">3 · Humanik tools</span>: the agent
             calls a tool it does not hold (<span className="font-mono">mcp__hos__…</span>); the
-            call goes up to the office this job belongs to and runs there.
+            call goes up to Humanik Cloud and runs where the huma runs.
           </li>
         </ul>
       </div>
 
       <Wire
-        label="only mode 3 leaves your machine: a signed tool request carrying a name and arguments, never a credential and never who you are"
-        note="tool request -> gateway -> HumanikOS -> the office this job belongs to"
+        label="only mode 3 leaves your machine mid turn: a tool request carrying a name and arguments, never a credential and never who you are"
+        note="tool request -> gateway -> Humanik Cloud, where the huma runs"
       />
 
       <div className="rounded-lg border border-fd-foreground/25 bg-fd-card p-3.5">
-        <Actor ours>The office sandbox</Actor>
+        <Actor ours>Humanik Cloud, where the huma runs</Actor>
         <p className="mt-1.5 text-sm font-medium text-fd-foreground">
-          One tool catalog, reached two ways
+          The huma&apos;s tools, reached two ways
         </p>
         <ul className="mt-2 space-y-1 text-xs leading-relaxed text-fd-muted-foreground">
-          <li>The office's own agent uses the catalog in the sandbox, over a loopback MCP server</li>
-          <li>An agent on your machine reaches the same catalog, bridged, through this office</li>
-          <li>Either way the tool runs in the sandbox under the office's credentials, and only the result travels</li>
+          <li>On managed agents: the Humanik API runs Humanik tools, and a fresh process runs each plugin call</li>
+          <li>On an office: the office runs them, with the credentials it holds</li>
+          <li>Either way the call is checked in Humanik Cloud, and only the result travels</li>
         </ul>
       </div>
     </Figure>
@@ -568,8 +634,8 @@ function LaptopMark() {
 export function BoardNodes() {
   return (
     <Figure
-      label="How an employee appears on the board when it runs on your machine"
-      caption="Both states are marked, not only the exception. An unmarked node would leave you unable to tell a cloud employee from one whose mark failed to load."
+      label="How an office appears on the command board when it thinks with your machine"
+      caption="Both states are marked, not only the exception. An unmarked node would leave you unable to tell an ordinary office from one whose mark failed to load."
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

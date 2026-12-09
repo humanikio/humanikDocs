@@ -1,0 +1,97 @@
+---
+icon: pebble-integration
+title: Limits and safety
+description: How long a plugin call may take, how much of the answer is kept, how many calls run at once, what a call may reach, and what is not held for approval.
+---
+
+A plugin lets a huma act in your software with a credential you gave it. This page lists the
+limits every call runs under, and is plain about what is not limited.
+
+## Every call
+
+| Limit | Value | Managed agents | An office |
+| --- | --- | --- | --- |
+| One request to your software | 30 seconds | Yes | Yes |
+| Answer kept and shown to the huma | 100,000 characters. The rest is cut off | Yes | Yes |
+| The whole call, including signing in | | Stopped after 70 seconds, whatever it is doing | 35 seconds |
+| Reading the plugin's secrets for one call | | 10 seconds | |
+
+A call that runs past 30 seconds fails, the huma is told the plugin did not answer in time, and
+the turn goes on. The failure is reported like any other. See
+[When a call fails](/docs/plugins/failures).
+
+## Calls at once on managed agents
+
+On managed agents each plugin call runs in its own short-lived process, and the number of those
+processes is limited.
+
+| Limit | Value |
+| --- | --- |
+| Plugin calls running at once, on each Humanik server that runs managed agents | 8 |
+| Calls waiting for a free place | 50 |
+| A call beyond that | Refused at once: "the plugin runner is busy (too many plugin calls at once); try again in a moment" |
+| Conversations one huma runs at once | 4 by default. See [Managed agents](/docs/managed-agents/limits) |
+
+A busy refusal is an error the huma reads. Nothing was sent to your software.
+
+## What a call may reach
+
+**Only the site the plugin names.** A call names one of the huma's plugins, never an address, and
+the plugin decides where the request goes. A huma cannot be talked into sending your credential
+to another site. See [Calling a plugin](/docs/plugins/calling).
+
+**On managed agents, only the public internet.** The address is checked after it is looked up,
+not only as written. Private, loopback, link-local, carrier-grade NAT and other reserved
+addresses are refused, on the first request and on every redirect:
+
+```
+refused: billing.internal.example resolves to a private or reserved address, and plugin calls on Humanik's servers may only reach the public internet
+```
+
+A redirect to a different site drops the credential rather than forwarding it.
+
+**A secret linked during a turn is not used in that turn.** On managed agents a call may read
+only the secrets the plugin pointed at when the turn started. A secret linked later is used from
+the next message.
+
+## Plugin calls are not held for approval today
+
+Some Humanik tools wait for a person to approve them, as a card in the chat. **Plugin calls are
+not held for approval today.** A huma with a plugin can make a `POST`, `PUT`, `PATCH` or `DELETE`
+call to that software on its own, with no card, in every workplace. See
+[Approvals](/docs/nova/approvals) for the Humanik tools that do wait, and
+[Approvals and cards](/docs/managed-agents/approvals-and-cards) for how cards work on managed
+agents.
+
+So the limit on what a huma can do in your software is the credential you give it:
+
+- **Give each plugin a credential with only the access that huma needs.** A read-only key is the
+  safest choice for a plugin that only needs to look things up.
+- **Turning a tool off is not a lock.** A tool that is off on the plugin's **Tools** page is no
+  longer offered to the huma by name, but `hos_plugin_request` can still reach any path on the
+  plugin's site with the same credential. Only the credential's own access limits that.
+- **Narrow the huma's roles** in the [Humanik IAM layer](/docs/access-control) for what it may do
+  in Humanik itself. Roles do not limit what a plugin's credential allows in your software.
+- **Remove the plugin, or turn it off,** to stop the huma calling it at all. The change reaches
+  the huma as described in
+  [When a change reaches the huma](/docs/plugins#when-a-change-reaches-the-huma).
+
+## What is not guaranteed
+
+- **This does not stop a huma from being misled.** A huma reads web pages, documents and
+  messages, and any of them can carry hidden instructions. What the limits above control is how
+  far a misled huma can reach: the plugins it has, at the sites they name, with the access their
+  credentials allow.
+- **On an office, the credential is readable by the huma.** It is in the agent's environment, so
+  commands the agent runs can read it. On managed agents it is never in the huma's reach. See
+  [Where the credential is added](/docs/plugins#where-the-credential-is-added-in-each-workplace).
+- **A secret pasted into a conversation is not protected by any of this.** It is ordinary content
+  from then on. Connect software as a plugin instead.
+
+## Next steps
+
+<Cards>
+  <Card title="Calling a plugin" href="/docs/plugins/calling" description="What every call is checked against before it is sent." />
+  <Card title="Managed agents security" href="/docs/managed-agents/security" description="How a plugin call is split so no secret is in the agent's reach." />
+  <Card title="When a call fails" href="/docs/plugins/failures" description="Timeouts, errors and the bell notice." />
+</Cards>

@@ -53,6 +53,52 @@ Humanik Cloud also checks every 10 minutes that each watched branch has been
 deployed. If a push was missed, for example because GitHub could not reach us,
 the newest commit is deployed then and shows as **Catch-up**.
 
+### After checks pass
+
+With **After checks pass**, a push deploys only when the commit's checks on GitHub
+have passed. You set the checks up in GitHub, not in Humanik Cloud: usually a
+[GitHub Actions](https://docs.github.com/en/actions) workflow in the repository's
+`.github/workflows` folder that runs your tests, or a CI service that reports to
+GitHub as a [check](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/about-status-checks).
+Humanik Cloud runs nothing itself. It reads the results GitHub shows on the commit.
+
+**How a result is read.** GitHub groups a commit's checks into check suites, one
+for each app that checks it (GitHub Actions is one app). Humanik Cloud looks at
+every suite on the pushed commit:
+
+| What GitHub shows on the commit | What happens |
+| --- | --- |
+| No checks at all | Deployed at once |
+| A suite is still running | Waits, and looks again |
+| Every suite finished as success, neutral or skipped | Deployed |
+| A suite finished as failure, cancelled, timed out, action required, startup failure or stale | Not deployed. The status line says "skipped: The checks did not pass on this commit" |
+
+**The checks are the ones on the pushed commit.** When you merge a pull request, the
+commit that lands on the branch is the one whose checks count, not the pull request's.
+A workflow that runs only on pull requests leaves that commit with no checks, so it is
+deployed at once. To make the deploy wait, run the workflow on pushes to the branch
+too, or require the checks in GitHub's branch protection before a merge.
+
+**When it looks.** The first look is about 20 seconds after the push, since GitHub
+needs a moment to create the suites. While a suite runs, Humanik Cloud looks again
+every minute, and at once when GitHub reports that a suite finished.
+
+**What is left out.** Some apps create a suite on every commit that never starts and
+has no checks in it. A suite like that is ignored, or the commit would wait
+forever. Results reported only through GitHub's older
+[commit status](https://docs.github.com/en/rest/commits/statuses) interface, which some
+CI services use, are not read: for Humanik Cloud that commit has no checks, so it
+is deployed at once. If your CI reports that way, use On commit with a protected
+branch instead.
+
+**Limits.** A commit whose checks have not finished after one day is not deployed.
+If you push again while a commit waits for its checks, the newer commit replaces it,
+as with every push. The 10 minute branch check (**Catch-up**) waits for checks the
+same way.
+
+A commit that was not deployed stays that way. Fix the failing check and push again,
+or deploy the commit by hand with **Manual deploy**.
+
 ### What auto deploy needs
 
 Humanik Cloud adds one webhook to the repository, using the GitHub account

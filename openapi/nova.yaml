@@ -7,7 +7,7 @@ info:
   description: |
     Nova is our agent framework, and the assistant inside your console and
     workspaces. You talk to it, and it operates HumanikOS: coordinating offices,
-    dispatching prompts to AI employees, reading how a system is configured,
+    sending work to humi, reading how a system is configured,
     authoring automations, and administering identity and access.
 
     It is not a chatbot bolted onto a product. It reaches the same surfaces this
@@ -28,6 +28,7 @@ info:
 
 security:
   - ServiceAccountKey: []
+  - ApiKeyHeader: []
 
 tags:
   - name: Running Nova
@@ -54,6 +55,13 @@ components:
         A service account API key, sent whole as a bearer token:
         `hsk_<40 hex>.hss_<64 hex>`. Every endpoint here also accepts a
         signed-in user's session. Whichever you use, Nova inherits its roles.
+    ApiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: |
+        The same service account API key, sent in the `X-API-Key` header
+        instead of `Authorization`. When both are sent, `X-API-Key` is used.
 
   parameters:
     CronIdPath:
@@ -569,9 +577,18 @@ paths:
                   type: string
                   format: binary
                   description: |
-                    Up to 20 MB. Images and PDFs are passed to the model
-                    directly. Other formats, such as spreadsheets and documents,
-                    have their text extracted server side first.
+                    One file. Up to 50 MB. Images and PDFs are passed to the
+                    model directly. Other formats, such as spreadsheets and
+                    documents, have their text extracted server side first.
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  description: |
+                    Several files, sent as repeated `files` parts. Up to 20 files
+                    in one message, each up to 50 MB, and up to 100 MB together
+                    (`file` and `files` count together).
                 pageContext:
                   type: string
                   description: The `PageContext` object, JSON encoded.
@@ -661,7 +678,7 @@ paths:
                   budgetScope:
                     type: string
                     enum: [account, workspace, office]
-                    description: Whether the budget covers the account, the workspace, or one employee.
+                    description: Whether the budget covers the account, the workspace, or one office.
                   usedUsd: { type: number }
                   limitUsd: { type: number }
               examples:
@@ -684,6 +701,59 @@ paths:
                     usedUsd: 250
                     limitUsd: 250
         '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: |
+            Nothing was started. Branch on `code`:
+
+            | `code` | Why |
+            | --- | --- |
+            | `run_in_progress` | Nova is still working on the last message in this chat. Wait for it to finish, or send to another chat. |
+            | `action_already_answered` | The `userActionResponse` answers an approval card that was already answered. |
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: false }
+                  code:
+                    type: string
+                    enum: [run_in_progress, action_already_answered]
+                  error: { type: string }
+                  chatId:
+                    type: string
+                    description: The chat the message was for.
+              examples:
+                runInProgress:
+                  summary: A turn is still running in this chat
+                  value:
+                    success: false
+                    code: run_in_progress
+                    chatId: cht_9Qm4
+                    error: Nova is still working on the last message in this chat.
+                alreadyAnswered:
+                  summary: The card was already answered
+                  value:
+                    success: false
+                    code: action_already_answered
+                    chatId: cht_9Qm4
+                    error: This card was already answered.
+        '413':
+          description: |
+            The files are over a limit: more than 20 in one message, one over
+            50 MB, or over 100 MB together. Nothing was started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                tooMany:
+                  value:
+                    success: false
+                    error: At most 20 files per message
+                tooBig:
+                  value:
+                    success: false
+                    error: Each file must be 50 MB or smaller
         '500': { $ref: '#/components/responses/ServerError' }
 
   /ai/cancel:
@@ -1492,31 +1562,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-
-  /nova/voices/seed:
-    post:
-      operationId: seedNovaVoices
-      summary: Populate the voice catalogue
-      tags: [Voice]
-      description: |
-        Fills the catalogue from the speech provider. A setup step, not
-        something to call routinely.
-
-        **Permission:** `nova:manage` @ `workspace/{workspaceId}`
-      responses:
-        '200':
-          description: Populated.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success: { type: boolean, const: true }
-                  count: { type: integer }
-                  message: { type: string }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '500': { $ref: '#/components/responses/ServerError' }
 
   /nova/voice-config:
     get:

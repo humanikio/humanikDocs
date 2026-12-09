@@ -21,7 +21,7 @@ settings are grouped into tabs that match the groups below.
 | **Routing** | Who answers a call, and the opening line |
 | **Messaging** | Opt out instructions, and text messaging |
 | **Voicemail** | The greeting, message length, and call recording |
-| **Offices** | Which employees hold the number, and which one receives inbound |
+| **Offices** | Which offices hold the number, and which one receives inbound |
 
 ## Who can change them
 
@@ -51,7 +51,7 @@ What each mode does, and what happens when nobody picks up, is in
 | | |
 | --- | --- |
 | `answerMode` | `voicemail-only`, `ai`, `staff-first`, or `staff-only`. Default `voicemail-only` |
-| `greeting` | The employee's opening line when it answers. Empty means answer silently |
+| `greeting` | The huma's opening line when it answers. Empty means answer silently |
 | `ringTargets` | The ordered list of people to ring. Sending a new list replaces the old one, because the order is the point |
 | `ringTimeoutSec` | Seconds each person rings before the call moves on. Default 15 |
 | `confirmAnswer` | The press 1 step before a call connects. Default on |
@@ -59,8 +59,8 @@ What each mode does, and what happens when nobody picks up, is in
 <Callout type="warn">
   **A new number answers nothing until you choose.** The default is
   `voicemail-only`: the caller hears the greeting and leaves a message, and no
-  employee is woken. Giving a number to an employee does not by itself put that
-  employee on the phone, because you may have done that only so it can send
+  huma is woken. Giving a number to an office does not by itself put its
+  huma on the phone, because you may have done that only so it can send
   texts. Turning answering on is a separate, deliberate choice.
 </Callout>
 
@@ -84,7 +84,7 @@ Covered in [Recording and transcripts](/docs/phone/recording-and-transcripts).
 | | |
 | --- | --- |
 | `recordOutboundStaff` | Record calls your people place from the browser. Default off |
-| `recordOutboundOffice` | Record calls an employee places or answers. Default off |
+| `recordOutboundOffice` | Record calls a huma places or answers. Default off |
 
 ## Text messaging
 
@@ -93,7 +93,7 @@ Covered in [Text messaging](/docs/phone/texting).
 | | |
 | --- | --- |
 | `enabled` | **Text messaging** in the console. Whether this number carries texts at all, in **both directions**. Default on |
-| `autoReply` | **Let an employee answer** in the console. Whether the employee that receives this number replies on its own. Default on |
+| `autoReply` | **Let a huma answer** in the console. Whether the huma that receives this number replies on its own. Default on |
 | `optOutKeywords` | Default `STOP`, `STOPALL`, `UNSUBSCRIBE`, `QUIT`, `CANCEL`, `END`, `REVOKE`, `OPTOUT` |
 | `optInKeywords` | Default `START`, `UNSTOP` |
 | `helpText` | The reply to `HELP`. Defaults to a line naming STOP and standard rates |
@@ -105,8 +105,8 @@ them to work.
   **Turning text messaging off stops sending as well as receiving.** It reads
   like an inbound setting and it is not. While it is off, incoming texts are
   discarded with no record kept, and nothing can send from the number either:
-  the composer, an employee, and the Send SMS workflow step all stop without an
-  error. Turn it off to retire a number, not to stop an employee replying. That
+  the composer, a huma, and the Send SMS workflow step all stop without an
+  error. Turn it off to retire a number, not to stop a huma replying. That
   second thing is the setting below it.
 </Callout>
 
@@ -118,9 +118,9 @@ them to work.
   reply, since the number cannot send.
 </Callout>
 
-**Letting an employee answer needs an employee.** The setting does nothing until
+**Letting a huma answer needs a huma.** The setting does nothing until
 one receives the number, and while that is the case the console disables it and
-points you at the number's **Offices** tab. Which employee receives a number, and
+points you at the number's **Offices** tab. Which huma receives a number, and
 how several can hold one while only one gets the incoming messages, is in
 [Phone numbers](/docs/phone).
 
@@ -203,6 +203,6 @@ already has one.
   <Card
     title="Phone numbers"
     href="/docs/phone"
-    description="Buying a number and handing it to an employee."
+    description="Buying a number and handing it to an office."
   />
 </Cards>

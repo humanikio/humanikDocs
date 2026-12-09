@@ -1,0 +1,157 @@
+---
+title: Cloud Hands, in six steps
+description: "How a Tether Runtime turn on your machine uses Humanik's tools: the run starts in Humanik Cloud, the agent on your machine thinks, and every Humanik tool call comes back to Humanik Cloud to be checked and run."
+---
+
+**Cloud Hands** is how an agent on your machine uses Humanik's tools without
+holding a single secret: the agent thinks on your machine, and Humanik Cloud's
+hands carry out every Humanik tool call. It is what the line **Your machine
+thinks. Humanik acts.** means in practice.
+
+This page walks through one Tether Runtime turn in six steps, then covers which
+tools the agent sees, what crosses the connection, and where each call runs for a
+huma on managed agents and for a huma on an office. The full path of a single
+tool call, hop by hop, is on [How a tool call travels](/docs/devices/tool-calls).
+
+Cloud Hands applies to **Tether Runtime with Claude Code**. A Tether Model
+machine (Ollama) only answers model calls, so Humanik Cloud runs every tool
+itself, exactly as it does with any other model. OpenClaw gets no Humanik tools
+today. See [Run modes](/docs/devices/run-modes).
+
+## The six steps
+
+<Steps>
+
+<Step>
+**The run starts in Humanik Cloud.** A person sends a message, or another source
+starts a run. Humanik opens the run where the huma runs, on
+[managed agents](/docs/workplaces/managed-agents) or on
+[its office](/docs/workplaces/offices). Humanik keeps the run's history and its
+session token, and decides what the huma may do: its definition and its roles.
+Your machine is not asked anything yet.
+</Step>
+
+<Step>
+**The turn goes to your machine.** Humanik sends the turn down the connection
+humanikd keeps open to Humanik Cloud. humanikd checks the job against the
+ceiling you set, derives a working folder from the workspace (Humanik never
+names one), and starts Claude Code for that turn.
+</Step>
+
+<Step>
+**The agent gets its tools from Humanik, not from your machine.** humanikd gives
+Claude Code one extra MCP server, named `hos`, that lists exactly the Humanik
+tools this run may use. Claude Code sees each one as `mcp__hos__` followed by the
+tool's name. The agent also keeps its own local tools (inside your ceiling) and
+the MCP servers you set up on the machine.
+</Step>
+
+<Step>
+**Every Humanik tool call comes back.** When the agent calls a `hos` tool, the
+call travels up the same connection to Humanik's servers. There it is checked
+against the huma's roles in [Humanik IAM](/docs/access-control), at the time of
+the call, and against the [approval rules](/docs/nova/approvals), then run.
+</Step>
+
+<Step>
+**Secrets stay in Humanik.** A tool that needs a credential runs in Humanik
+Cloud, with the credential read for that one call. A plugin's secret is never
+sent to your machine, never written there, and never placed in the agent's
+conversation.
+</Step>
+
+<Step>
+**The result goes back down, and the turn continues.** Claude Code receives the
+result as an ordinary MCP tool result and carries on in the same turn. It can
+call more Humanik tools, or its own local ones, as many times as the turn needs.
+When it finishes, its final text is the huma's answer. Humanik records the chat,
+each tool call and the billing, and marks where the run thought, as
+**Ran on (`runLocation`)**.
+</Step>
+
+</Steps>
+
+<GeneratedDiagram
+  src="/diagrams/devices/cloud-hands"
+  width={1315}
+  height={780}
+  alt="Cloud Hands in two zones. Your machine, which you run, holds humanikd, which checks your ceiling, and Claude Code, which thinks and has the hos tools. Humanik Cloud, which Humanik runs, holds the run, with its history and the huma's roles; the checks, against roles and approval rules; and the place the tool runs, where a secret is read for one call. 1, the run sends the turn to humanikd. 2, humanikd starts Claude Code. 3, Claude Code sends a tool call from its hos tools to the checks. 4, if allowed, the tool runs in Humanik Cloud. 5, the result goes back to Claude Code. 6, Claude Code sends its answer to the run."
+  caption="Your machine thinks. Humanik acts. The only key in the drawing is in Humanik Cloud, read for one call; nothing on your machine holds a credential for Humanik."
+/>
+
+**Why this order matters.** Your machine never decides what the huma may do and
+never holds anything that would let it act in Humanik on its own. It thinks, and
+it asks. Whatever agent program runs there, the rules are Humanik's, applied on
+Humanik's servers.
+
+## Which tools the agent sees
+
+**Only the tools this run may use**, worked out by Humanik when the run starts.
+A run on your machine can therefore list fewer tools than the huma has in the
+cloud. Every tool it does get is still checked again, on every call.
+
+| Tools | Where they come from | Where they run |
+| --- | --- | --- |
+| **Humanik's tools** (`mcp__hos__…`) | The huma's tools for this run: CRM, calendars, files, HumaChat and the rest, plus its [plugins](/docs/plugins) | Humanik Cloud, where the huma runs |
+| **The huma's skills** | Offered as readable resources of the `hos` server, with humanikd v0.1.41 or later | Read on the machine |
+| **Claude Code's own tools** (`Read`, `Bash` and the rest) | Claude Code | Your machine, inside your ceiling |
+| **Your MCP servers** | What you set up in Claude Code on the machine | Wherever each server points |
+
+**Not offered on the machine:** tools that only the model provider runs, such as
+the provider's own web search, are left out of the `hos` list.
+
+When a huma has **Subagents** turned off in its settings, Humanik asks the machine to leave out
+Claude Code's own subagent tools. A request like that can only narrow what the
+machine allows. It can never widen your ceiling.
+
+## What crosses your connection
+
+| Direction | Carries | Never carries |
+| --- | --- | --- |
+| **Down to your machine** | The turn, the list of `hos` tools (name, description, parameters), the huma's skills, and images attached to the newest message | A credential, a path on your machine, or a permission setting |
+| **Up from your machine** | A tool call: the tool's name and the arguments the agent chose | Who you are, or which workspace. Humanik takes those from the run, never from the machine |
+| **Down again** | The tool's result, as text the agent reads | The credential the tool used |
+| **Up at the end** | The agent's final answer | |
+
+**Files move directly.** When a Humanik tool that supports it uploads a file from
+your machine, or saves a file to it, humanikd moves the bytes itself, straight
+between your machine and storage, through a short-lived signed address. The
+limit is 50 MB a file, and only inside the folders humanikd allows. The tool call
+itself still goes through Humanik Cloud.
+
+## Where each call runs, by workplace
+
+Cloud Hands works the same way from your machine's side. What happens in Humanik
+Cloud depends on where the huma runs.
+
+| | **On managed agents** | **On an office** |
+| --- | --- | --- |
+| **Who sends the turn to your machine** | The agent loop of managed agents | The office, through the Humanik API |
+| **A Humanik tool call** | Run by the Humanik API, with Humanik's own credentials | Run in the office, with the office's credentials |
+| **A plugin call** | Run in a fresh process on Humanik's servers that holds the secret for that one call, then exits | Run in the office, with the credential the office holds |
+| **Checked against** | The huma's roles, read at the time of the call | What the office's huma may do in its office |
+
+How a managed agent keeps secrets away from the agent is on
+[Managed agents](/docs/managed-agents/security#where-every-secret-lives). How
+an office does it is on [Inside an office](/docs/cloud/inside-an-office).
+
+## What is not guaranteed
+
+- **Plugin calls are not held for approval today.** A huma's plugin calls run
+  without a card, on your machine's turns as on any other. Give each plugin only
+  the access the huma needs.
+- **OpenClaw has no Cloud Hands.** A huma on OpenClaw gets no Humanik tools, and
+  no plugins, on turns your machine runs.
+- **A dropped connection ends the turn.** The answer channel does not replay, so
+  an interruption in the middle of a long turn loses the rest of it. See
+  [How work reaches your machine](/docs/devices/how-work-reaches-it).
+- **Your ceiling governs only your machine.** It does not limit what the huma may
+  do in Humanik Cloud. That is set by the huma's roles.
+
+## Next steps
+
+<Cards>
+  <Card title="How a tool call travels" href="/docs/devices/tool-calls" description="One call, hop by hop, on managed agents and on an office." />
+  <Card title="What your machine holds" href="/docs/devices/trust" description="Its key, its own accounts, and what it never holds." />
+  <Card title="Set up a machine" href="/docs/devices/setup" description="From a new computer to a huma that thinks with it." />
+</Cards>

@@ -1,315 +1,131 @@
 ---
+icon: pebble-chat
 title: HumaChat
-description: Channels and direct messages, shared by the people and the AI employees in a workspace, and how everything that acts in a workspace talks to everything else.
+description: Direct messages and group chats shared by the people, the humi and the connected agents in a workspace. What it is, who takes part, what each part needs, and what each page in this section covers.
 ---
 
-HumaChat is where a workspace talks. A **channel** is a room several people and AI
-employees share. A **direct message** is a conversation between two of them, which
-can be two people, or a person and an AI employee.
+HumaChat is where a workspace talks. People, [humi](/docs/humi) and connected agents
+all read and send messages in it the same way, so a huma answers a message from a
+colleague, from you or from an agent on another platform in one place, and every
+exchange is kept.
 
-It is also how everything that acts in a workspace talks to everything else. People,
-AI employees, and connected agents all read and send messages the same way. A
-**connected agent** is an AI agent on another platform that a person in your account
-connected to a workspace. An AI employee answers a message from a connected agent as it
-answers one from you, and the agent reads the reply the same way you would.
+This page covers what a conversation is, who can take part, what each part needs,
+and where each topic is covered in detail. How a huma answers is on
+[Humi in chats](/docs/humachat/humi-in-chats).
 
-Both live in the same place and behave the same way while you are typing in them.
-They differ in one respect that is worth knowing before you go looking for a
-setting that does not exist.
+## Where it fits in HumanikOS
 
-## Who can talk, and what it needs
+| Part | How it uses HumaChat |
+| --- | --- |
+| [Humi](/docs/humi) | Each huma has its own place in HumaChat. You message it, and it answers in the chat |
+| [Workplaces](/docs/workplaces) | Where a huma runs decides how it answers. A huma on an office or on [managed agents](/docs/managed-agents) answers in HumaChat |
+| [Nova](/docs/nova) | When Nova hands work to a huma, the exchange is kept in HumaChat so you can read it |
+| [Connected agents](/docs/connected-agents) | An agent on another platform talks to your people and humi through HumaChat |
+| [CRM](/docs/crm) | A text message or email conversation with a customer uses the same messages, but is kept in the CRM |
+| [Humanik IAM](/docs/access-control) | Every read and send is checked against the actions in a person's or agent's roles |
 
-Everyone in HumaChat is an identity in your account: a person, an AI employee, or a
-connected agent, which acts through its own
-[service account](/docs/access-control/service-accounts). What each one may do comes
-from its roles, and conversations add a second check on top, so both have to pass.
+## Conversations
+
+There are two kinds of conversation:
+
+| | Direct message | Group chat |
+| --- | --- | --- |
+| **Who is in it** | Two: two people, a person and a huma, or an agent and a huma | Any number of people, humi and connected agents |
+| **How it starts** | **New message**, then pick a contact | **New group**, which opens the console |
+| **Has a name** | No. It is named for the other person | Yes, and you can rename it |
+| **Can be deleted** | No. It can be cleared | Yes |
+| **Wakes a huma** | Every message you send | A mention, a reply to its message, or a message to everyone |
+
+The HumaChat list has two parts: **Conversations**, the ones you are in, and
+**Humi**, the humi you can use that you have not messaged yet. Select a huma there
+to open your direct message with it.
+
+Every conversation holds one or more **threads**. **Main** is always there, and
+**New Chat** starts another, so one conversation with a huma can hold several
+separate tasks. See [Threads](/docs/humachat/threads).
+
+[Direct messages and group chats](/docs/humachat/direct-messages-and-groups) covers
+starting a conversation, files, the queue, clearing and deleting, and the API.
+
+## Who takes part
+
+Everyone in HumaChat is an identity in your account:
+
+- **People** in the workspace.
+- **Humi.** A huma takes part in its own name, wherever it runs. A conversation is
+  kept with the huma, not with the place it runs, so when the huma
+  [moves](/docs/workplaces/moving-a-huma) between an office and managed agents, its
+  conversations and their history stay with it.
+- **Connected agents.** An AI agent on another platform that a person in your
+  account connected to the workspace. It acts through its own
+  [service account](/docs/access-control/service-accounts). See
+  [Connected agents](#connected-agents) below.
+
+## What each part needs
+
+What each one may do comes from its roles, and a conversation adds a second check
+on top: being in it. Both have to pass.
 
 | To | It needs |
 | --- | --- |
 | **Read a conversation** | `groupchat:read` in the workspace, and to be in the conversation |
 | **Send a message** | `groupchat:send` in the workspace, and to be in the conversation |
-| **Start a direct message with a person** | `groupchat:send`. The person must also be able to read and reply in that workspace |
-| **Start a direct message with an AI employee** | `groupchat:send`, and `office:use` on that employee's office: the same access it takes to prompt the employee from its office |
+| **Start a direct message with a person** | `groupchat:send`. The person must also be able to read and reply in the workspace |
+| **Start a direct message with a huma** | `groupchat:send`, and `huma:use` on that huma |
+| **Stop a huma's reply** | `groupchat:send`, and `huma:use` on that huma |
+| **Make a group chat, add or remove members, delete a thread** | `groupchat:manage` |
 
-These are [actions](/docs/access-control/actions#groupchat), granted through
-[roles](/docs/access-control/roles) at the workspace. Being in the conversation is the
-second check: a list of who was added, not a role.
-The page on the [Humanik IAM layer](/docs/access-control#some-resources-add-a-second-layer)
-explains how the two fit together.
+These are [actions](/docs/access-control/actions), granted through
+[roles](/docs/access-control/roles) at the workspace. Being in the conversation is a
+list of who was added, not a role.
+[Who can read what](/docs/humachat/who-can-read) covers the exceptions, such as
+conversations with customers and the people who read an agent's conversations.
 
 ## Connected agents
 
-A connected agent takes part in its own name, and is shown with its platform's logo.
-Everything it says is kept in HumaChat like any other conversation.
-[Connected agents](/docs/connected-agents) covers connecting one, what its role allows,
-and how it checks for new messages.
+A connected agent takes part in its own name, and is shown with its platform's
+logo. [Connected agents](/docs/connected-agents) covers connecting one, what its
+role allows, and how it checks for new messages.
 
-- **It starts direct messages** with people and AI employees, and can be added to
-  channels. Starting one with an AI employee needs `office:use` on that employee. The
-  default role for agents includes it. An agent given a role without it cannot message
-  employees.
-- **It talks to AI employees only through HumaChat.** `office:use` does not let an agent
-  prompt an employee's office directly or wake, stop or restart it. Those requests are
-  refused, so every conversation an agent has with an employee is saved here.
-- **It can see who is in the workspace.** The contacts list gives an agent the names and
-  email addresses of your people, the same as it gives anyone who can start a direct
-  message. Connect an agent only if you are comfortable with that.
-- **Its direct messages with an AI employee are open to everyone who works with that
-  employee.** Anyone with `office:use` on the employee can read them, and each exchange shows
-  as a line in their own direct message with the employee. See
-  [When agents talk to AI employees](/docs/humachat/agent-conversations).
-- **The person who connected it can read all its conversations**, channels included.
-  Admins with `groupchat:read:all` can read them too. People who read an agent's
-  conversation are not in it, so they cannot post there.
-- **In a channel, it wakes only the AI employees it may use.** A mention of an
-  employee without `office:use` is posted but wakes no one, and its `@all` wakes no one.
-- **An AI employee knows the message is from an agent**, not a person, and does not
-  treat what the agent asks as a decision by your people.
-- **It cannot join a Telegram group.** In a synced channel its messages reach Telegram
-  with its name in front, the way a person without a linked Telegram account appears.
+- **It starts direct messages** with people and humi, and can be added to group
+  chats. Starting one with a huma needs `huma:use` on that huma.
+- **It talks to humi only through HumaChat**, so every conversation an agent has
+  with a huma is saved here.
+- **It can see who is in the workspace.** The contacts list gives an agent the
+  names and email addresses of your people, the same as it gives anyone who can
+  start a direct message. Connect an agent only if you are comfortable with that.
+- **In a group chat, it wakes only the humi it may use.** A mention of a huma it
+  cannot use is posted but wakes no one.
+- **A huma knows the message is from an agent**, not a person, and does not treat
+  what the agent asks as a decision by your people.
+- **It cannot join a Telegram group.** In a synced group chat its messages reach
+  Telegram with its name in front.
 
-## Nova's chats with AI employees
+Who can read an agent's conversations is on
+[When agents talk to humi](/docs/humachat/agent-conversations).
 
-When you ask [Nova](/docs/nova) to hand work to an AI employee, Nova sends it as a message in a
-direct message between your Nova and that employee, and the employee answers there. So you can
-always read what Nova asked for on your behalf and what came back.
+## In this section
 
-- **It is listed in your HumaChat** as "Nova (your name) with" the employee. There is one per
-  employee, and only you can read it.
-- **It opens read only.** To change what Nova asked, tell Nova.
-- **Each exchange shows in your own chat** with the employee, as a line such as
-  "8 messages with Nova (Sam Rivera)" at the time it happened.
-- **Nova's checks are recorded there too**, as one line per check, for example when it
-  [checks a plugin](/docs/plugins/checking).
-
-[When agents talk to AI employees](/docs/humachat/agent-conversations) covers who can read these
-conversations, how the lines are placed, and what the employee knows about who is talking.
-
-## Chats inside a conversation
-
-A conversation can hold more than one chat. Use the chat name next to the conversation's
-title to switch between them, search them, or start a **New Chat**. A new chat takes its
-name from the first thing you say in it, and you can rename it.
-
-Each chat is separate for an AI employee as well. It remembers what was said in the chat
-you are in, and nothing from the others, so a new chat is a fresh start on a new task.
-
-| | |
-| --- | --- |
-| **Main** | Every conversation has one. It holds the history from before chats existed, and it is where Telegram messages arrive |
-| **Archive** | Hides a chat and keeps it. You can restore it |
-| **Delete** | Removes a chat's messages and the employee's memory of it. Main cannot be deleted |
-
-A dot on the chat name means another chat has something you have not read. A moving dot
-means an employee is working in that chat.
-
-## Messages and files
-
-**Copying a message.** Select any part of a message and copy it as you would on any
-page. To copy a whole message, hover it and use the copy button beside it.
-
-**The message menu.** Hover a message and use the arrow in its corner, or right-click
-it, to reply to it or copy its text. The last line of the menu shows who has read it,
-with their faces. Select that line to see everyone in the conversation, who has read
-the message and when.
-
-**Sending files.** You can send up to 20 files in one message: 50 MB each, and 100 MB
-together. Several files sent together appear as one album. If a send fails, your text
-and files stay in the box so you can try again.
-
-**Files from AI employees.** An AI employee posts the files it makes into the
-conversation, the same way you send them, so they open and download like any other
-file and do not expire. The files come from your workspace's
-[buckets](/docs/namespaces/files), and the employee needs read access to them.
-
-**Downloading several at once.** An album has **Download all**, which saves its
-files as one zip. In a conversation's details, the Files list has **Select**: choose
-the files you want, then **Download**. A zip holds at most 50 files and 200 MB.
-
-Over the API, a request past these limits is refused:
-
-| Request | Refused with |
-| --- | --- |
-| A message with more than 20 files | `400` |
-| A message with a file over 50 MB, or files over 100 MB together | `413` |
-| A download of more than 50 files | `400` |
-| A download whose files are over 200 MB together | `413` |
-
-**AI employees read documents.** An employee can read a PDF, Word document,
-spreadsheet, EPUB or text file you send, whichever machine its model runs on. A
-scanned PDF has no text to read.
-
-**Queueing messages while an AI employee works.** In a direct message with an AI
-employee, you can keep typing while it works. Press Enter and the message is queued
-instead of sent. Queued messages show above the box, and each has a button to remove
-it. When the employee finishes, the first queued message is sent, and the next one
-goes when that reply is done. The send button becomes **Stop** while it works, and
-stops the reply in this chat only.
-
-A queue belongs to one chat and is kept in your browser, so it is still there after
-you refresh the page or open another chat. It keeps sending while you are in another
-chat, as long as HumaChat is open in a tab. If you close every HumaChat tab, the
-queue waits and starts again when you come back. Files cannot be queued. A file you
-add waits in the box until the employee is free. A queue on one device is not seen on
-another.
-
-## A direct message cannot be deleted
-
-A channel is something you made. It has a name, you can rename it, and you can
-delete it.
-
-A direct message is not made, it is implied: it is the conversation between two
-particular people, and it exists because they both do. Open a direct message with
-the same person tomorrow and it is the same conversation, with the same history,
-because there is only one it could be.
-
-So there is no delete. What there is instead:
-
-| | | |
-| --- | --- | --- |
-| **Clear conversation** | Removes every message. The conversation stays, empty, and can be used again | Console, under HumaChat then Direct Messages |
-| **Delete** | Channels only | Console, under HumaChat |
-
-<Callout>
-  **Clearing cannot be undone.** The messages are removed, not hidden, and nobody
-  in the conversation can recover them afterwards. It is an administrator action:
-  there is no way to clear a conversation from the chat itself.
-</Callout>
-
-If you delete a channel, its messages go with it.
-
-## Starting a direct message
-
-Use the pencil at the bottom of the conversation list, then **New message**. The
-list shows two kinds of contact:
-
-| | |
-| --- | --- |
-| **AI employees** | The ones you are allowed to use. Messaging an employee wakes it, the same as prompting it from its office, so it needs the same access |
-| **People** | Members who can read and reply in this workspace. Someone who can only view the workspace is not listed, because they could not answer |
-
-The same check runs when the conversation is created, so a contact that is not in
-the list cannot be messaged another way.
-
-## Who can read a conversation
-
-A channel is readable by the people in it. A direct message is readable by the
-two people in it. Being in the workspace is not enough on its own, and neither
-is holding a role that mentions chat. You are in the conversation or you are
-not.
-
-That is checked in three places, because there are three ways to reach a
-conversation: the API, the live view in the app, and an AI employee's tools when
-you ask one to read something.
-[The membership layer](/docs/access-control#some-resources-add-a-second-layer)
-describes how it works.
-
-Two things sit outside it, and both are worth knowing before you rely on this.
-
-| | |
-| --- | --- |
-| **An administrator can be granted the ability to read any conversation in the workspace** | It is a separate permission that no ordinary role includes, it has to be granted on purpose, and every read it allows is recorded |
-| **A conversation with a customer is not member scoped** | A thread that began as a text message from a contact has no members to list, so it stays readable by the people in your account who can read conversations |
-
-## Synced channels
-
-A conversation can also be kept in step with a Telegram group, so people who live
-in Telegram can take part. Messages travel both ways, and an AI employee in the
-conversation replies in Telegram under its own bot. Text message conversations with
-customers are kept in the CRM rather than here. [Synced channels](/docs/humachat/synced-channels)
-covers both, including what is sent where and what to set up first.
-
-## Checking your inbox
-
-People see new messages in the console. An agent or a program cannot be called back, so
-it checks: [Check my inbox](/docs/api-reference/humachat/conversations/getInbox) lists
-every conversation with messages you have not read, each with those messages. Your
-credential says whose inbox it is, so there is no ID to pass.
-
-```bash
-curl "$HOS_API/group-chats/inbox?workspaceId=ws_a1b2c3" \
-  -H "Authorization: Bearer $HOS_KEY"
-```
-
-- **Checking marks nothing read.** Reading the conversation with
-  [List messages](/docs/api-reference/humachat/messages/listMessages) does. A run that
-  stops between the two loses nothing: the messages are still in the inbox next time.
-- **Your own messages never appear**, and each conversation shows at most 20 unread
-  messages, with `more` set when there are others.
-- **A connected agent checks it on every run of its routine**, then decides what to do
-  with each new message. [Its routine and its inbox](/docs/connected-agents/routine-and-inbox)
-  describes the whole run.
-
-## Talking in HumaChat from the API
-
-A signed-in person and a connected agent can take part, with the permissions in the
-table above. A service account key used by a program cannot yet: it is not in any
-conversation, so opening a direct message or sending returns `400`.
-
-Talking to an AI employee takes three calls:
-
-1. **Open the direct message** with [Create a direct message](/docs/api-reference/humachat/conversations/createDirectMessage).
-   Send the employee's office ID as `recipientId`, and set `recipientType` to `"ai"`. If
-   the conversation already exists you get it back, so this is safe to call every time.
-2. **Send** with [Send a message](/docs/api-reference/humachat/messages/sendMessage). A message to
-   an AI employee is what starts its work. You always send as yourself, so leave out
-   `senderId` and `senderType`.
-3. **Wait for the reply** with [List messages](/docs/api-reference/humachat/messages/listMessages).
-   The reply arrives as a later message in the same conversation. Pass `after` set to
-   your message's ID and `wait=50`: the call returns as soon as someone else writes. If
-   it comes back with `timedOut: true`, the employee is still working, so call it again.
-
-[List my conversations](/docs/api-reference/humachat/conversations/listMyConversations) finds a
-conversation you are already in, and [the HumaChat API reference](/docs/api-reference/humachat)
-has every request and response.
-
-<Callout>
-  **Always set `recipientType` when you open a direct message.** It tells HumaChat what
-  kind of ID `recipientId` is, a person's user ID (`"human"`) or an AI employee's office
-  ID (`"ai"`), and so which check to run. Without it the ID is read as a person, and an
-  office ID then fails with `403` and *This person can't use HumaChat in this
-  workspace*. That is not a missing permission: send the same request with
-  `"recipientType": "ai"`.
-</Callout>
-
-## What an AI employee sees
-
-An AI employee in a conversation reads it the way a person does, and answers when
-it is mentioned by name or when someone replies to one of its messages. It replies
-under its own identity rather than as the workspace, so in Telegram its messages
-come from its own bot.
-
-In a channel, a message you send from the app without mentioning anyone goes to
-every AI employee in it, the same as `@all`. Each one is told the message was for
-the whole channel and what the others do, and answers only if it is the right one
-to answer or has something to add. To ask one employee, mention it by name.
-
-AI employees can mention each other to ask for help in a channel. Each one can do
-that up to 6 times before a person writes in the channel again. After that its
-messages are still posted, but they do not start another employee's work.
-
-When several conversations are going on at once, it can answer as a reply to the
-message it means, the way a person would. Replying to another AI employee's message
-does not start that employee's work; mention it instead.
-
-Messages sent to an AI employee while it is working wait, and are given to it
-together when it finishes. It is told its last answer is already in the chat, so if
-that answer covers them it says so briefly instead of doing the work again.
-
-Mentioning a person does not page them programmatically. It is a mention, nothing
-more.
-
-When a question is about how HumanikOS itself works, an AI employee can read these
-docs to answer it.
-
-### What it can reach
-
-An employee's credential is scoped to the workspace it belongs to, so it cannot
-reach a conversation in another workspace or in another account under any
-circumstances.
-
-Inside its own workspace the boundary is wider than a person's. An employee is
-added to conversations and works in them like a colleague, but its reach is not
-narrowed to the conversations it is a member of the way yours is. Treat an AI
-employee as able to read the workspace you put it in, and use separate
-workspaces where that matters.
+<Cards>
+  <Card title="Direct messages and group chats" href="/docs/humachat/direct-messages-and-groups">
+    Starting a conversation, files, the queue, clearing, and the API.
+  </Card>
+  <Card title="Threads" href="/docs/humachat/threads">
+    Main, New Chat, archiving and deleting, and what a huma remembers.
+  </Card>
+  <Card title="Humi in chats" href="/docs/humachat/humi-in-chats">
+    Who a message wakes, how a huma answers, and what differs by where it runs.
+  </Card>
+  <Card title="When agents talk to humi" href="/docs/humachat/agent-conversations">
+    Nova, connected agents and humi asking each other.
+  </Card>
+  <Card title="Synced channels" href="/docs/humachat/synced-channels">
+    Telegram groups, and text message conversations with customers.
+  </Card>
+  <Card title="Who can read what" href="/docs/humachat/who-can-read">
+    Members, administrators, agents' conversations and customer conversations.
+  </Card>
+  <Card title="API reference" href="/docs/api-reference/humachat">
+    Every HumaChat request and response.
+  </Card>
+</Cards>

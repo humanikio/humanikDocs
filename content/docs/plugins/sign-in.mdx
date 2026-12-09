@@ -1,22 +1,32 @@
 ---
+icon: pebble-integration
 title: How a plugin signs in
-description: The ten authentication types, what each one sends, and the tokens the office makes and renews itself.
+description: The ten sign-in types, what each one sends, where the credential is added, and the tokens Humanik makes and renews.
 ---
 
-Every plugin names one **authentication type**: the way the office proves who it is when it
-calls your software. The type is a protocol, not a provider. There is no "Stripe type" or
+Every plugin names one **authentication type**: the way a call proves who it is to your
+software. The type is a protocol, not a provider. There is no "Stripe type" or
 "Google type". Stripe uses `bearer`, a Google service account uses `jwt_bearer`, and the
 provider's own values (its token address, its scopes) are part of the plugin's settings.
 
-The office does all of this. On a plugin tool call, the employee never builds an authentication
-header, and the key or token is not passed through the conversation. The credential of a plugin
-you create is also in the employee's environment, so treat it as readable by that employee. What
-the employee holds, and what it does not, is on
-[Inside an office](/docs/cloud/inside-an-office#what-the-agent-does-hold).
+**The huma never signs in itself.** On a plugin call it never builds an authentication header,
+and the key or token is not passed through the conversation. A header the huma adds that looks
+like authentication is dropped. Where the credential is added depends on the huma's
+[workplace](/docs/workplaces):
+
+| | Managed agents | An office |
+| --- | --- | --- |
+| Adds the credential | A fresh process on Humanik's servers that makes one call and exits | The office |
+| The value is | Read for that one call, and removed from the result before the huma sees it | Read when the office starts the agent. It is also in the agent's environment, so treat it as readable by that huma |
+
+What an office's agent holds is on
+[Inside an office](/docs/cloud/inside-an-office#what-the-agent-does-hold). How the managed call
+is split so no secret is in the agent's reach is on
+[Managed agents](/docs/managed-agents/security#your-own-secrets-the-tool-run-layer).
 
 ## The types
 
-| Type | Use it when the API | The office sends |
+| Type | Use it when the API | The call sends |
 | --- | --- | --- |
 | `none` | Needs no credential | Nothing |
 | `bearer` | Takes a fixed key as a bearer token | `Authorization: Bearer <key>` |
@@ -44,24 +54,26 @@ fails at the first call.
 ## Fields are names, not values
 
 Every setting that ends in `Field` names a field in the plugin's secret group. It is never the
-value itself. For a Google service account, `issuerField: "CLIENT_EMAIL"` tells the office which
-field of the secret holds the service account's email. The email itself stays in the vault.
+value itself. For a Google service account, `issuerField: "CLIENT_EMAIL"` says which field of
+the secret holds the service account's email. The email itself stays in the vault.
 
 Field names are matched without regard to letter case, so `client_email` and `CLIENT_EMAIL` find
 the same field.
 
-## Tokens the office makes and renews
+## Tokens Humanik makes and renews
 
-For `oauth2_client_credentials`, `jwt_bearer` and `signed_jwt`, the office makes the access token
-itself, at the moment of a call.
+For `oauth2_client_credentials`, `jwt_bearer` and `signed_jwt`, the access token is made at the
+moment of a call, by whatever adds the credential.
 
-- **It is kept in memory only.** A token is never stored and never shown to the employee.
-- **It is reused until 60 seconds before it expires**, then a new one is made.
+- **A token is never stored and never shown to the huma.**
+- **On managed agents, every call gets a new token.** The process that makes the call asks for
+  one, uses it once and exits, so no token outlives its call.
+- **On an office, a token is kept in memory** and reused until 60 seconds before it expires, then
+  a new one is made. Changing the token settings never reuses an old token.
 - **A `401` gets one retry with a fresh token.** If the API refuses the fresh token too, the
-  error goes back to the employee as it came.
-- **Changing the token settings never reuses an old token.**
-- **The token address must be `https`.** The office checks this again before it sends a
-  credential to it.
+  error goes back to the huma as it came.
+- **The token address must be `https`.** This is checked when the plugin is saved, and again
+  before a credential is sent to it.
 
 <Callout>
   **Nova shows you the token address before it saves.** When the token address is on a different
@@ -120,7 +132,7 @@ plugin that cannot work:
 - Signing in as a person through the provider's own sign-in page (user OAuth)
 - AWS request signing and OAuth 1.0a
 - APIs that need a login session or a client certificate
-- Plugins that are MCP servers. See [Plugins and MCP](/docs/plugins/mcp#coming-soon-mcp-servers-as-plugins)
+- Plugins that are MCP servers. See [Plugins and MCP](/docs/plugins/mcp#not-available-mcp-servers-as-plugins)
 
 If the software also has a plain web API that one of the types above covers, Nova offers that
 instead.
@@ -129,7 +141,7 @@ instead.
 
 <Cards>
   <Card title="Creating a plugin" href="/docs/plugins/creating">
-    Let Nova research the type, or declare it yourself
+    Let Nova research the type
   </Card>
   <Card title="Settings and parameter defaults" href="/docs/plugins/settings">
     Where the values that are not secret go

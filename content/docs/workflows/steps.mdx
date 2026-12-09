@@ -240,11 +240,15 @@ you can build a statement in first.
 A write returns nothing unless you add `RETURNING`. Without it you get a count
 of rows changed and nothing else.
 
-## Asking an employee
+## Asking a huma
 
 | Step | Does |
 | --- | --- |
-| **Prompt Office** | hand the work to an AI employee |
+| **Prompt Office** | hand the work to the [huma](/docs/humi) that runs on an office |
+
+The step names an office, and the huma running on that office takes the work. An office with
+no huma, or whose huma has moved to another workplace, cannot take it, and the step fails.
+A huma on [managed agents](/docs/managed-agents) cannot be reached by this step today.
 
 This is the step that puts judgement inside an otherwise fixed sequence. The
 mechanical parts stay predictable and the decision happens exactly where you
@@ -252,9 +256,9 @@ put it.
 
 <Callout type="warn">
   **The handoff is one direction.** The workflow hands the work over and carries
-  straight on to the next step without waiting. The employee's reply lands in its
+  straight on to the next step without waiting. The huma's reply lands in its
   own conversation rather than coming back as a value later steps can read. Design
-  everything after this step so it does not depend on what the employee said.
+  everything after this step so it does not depend on what the huma said.
 </Callout>
 
 ## Controlling the flow
@@ -315,7 +319,7 @@ leave immediately and the last two leave four hours later. How long any one
 contact waits depends on how many arrived before it.
 
 Reach for Drip when a burst would overwhelm something downstream: a bulk import
-that would otherwise send hundreds of messages at once, or an employee that
+that would otherwise send hundreds of messages at once, or a huma that
 cannot handle every request in the same minute.
 
 <Callout>
@@ -382,11 +386,11 @@ how you write "do nothing in this case".
   <Card
     title="Workflows"
     href="/docs/workflows"
-    description="When to draw the steps, and when to ask an employee."
+    description="When to draw the steps, and when to ask a huma."
   />
   <Card
-    title="Offices and employees"
-    href="/docs/offices-and-employees"
-    description="What Prompt Office hands the work to."
+    title="Offices"
+    href="/docs/workplaces/offices"
+    description="What Prompt Office hands the work to: the huma on an office."
   />
 </Cards>

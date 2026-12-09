@@ -1,0 +1,110 @@
+---
+title: Statuses
+description: What each HumaDocs document status and signer status means, in the words the console shows, how a document moves between them, and what to do when a document needs attention.
+---
+
+Every document in HumaDocs has one status, shown as a coloured word beside it, and
+every person on it has a status of their own. This page lists each status in the
+words the console shows, what moves a document from one to the next, and what to do
+when a document needs attention. How a document is sent is on
+[Sending](/docs/signing/sending).
+
+## Document statuses
+
+| Status | Means | You can |
+| --- | --- | --- |
+| **Draft** | Not sent. You can still change everything | Edit, send, duplicate or delete it |
+| **Out for signing** | Sent. Waiting for one or more people | See each person's link, **Resend**, **New link**, or **Cancel request** |
+| **All signed** | Everyone has signed. Finishing has not started yet | Wait. It moves to **Finishing** on its own |
+| **Finishing** | Everyone has signed. The finished document is being made | Wait. It cannot be cancelled or deleted now |
+| **Completed** | The finished document is ready, and each signer has been emailed a download link | Download the signed PDF or the original, duplicate it, or delete it |
+| **Declined** | Someone declined. Nobody else can sign it | Read the reason in the activity, duplicate it as a new draft, or delete it |
+| **Cancelled** | You stopped it. Every link stopped working | Duplicate it as a new draft, or delete it |
+| **Expired** | The sign-by date passed before everyone signed. Every link stopped working | Duplicate it as a new draft, or delete it |
+| **Needs attention** | Everyone signed, but the finished document could not be made | Wait for the retries described below. You can also duplicate it as a new draft, or delete it |
+
+## How a document moves
+
+```
+Draft ──send──▶ Out for signing ──last person signs──▶ All signed ──▶ Finishing ──▶ Completed
+                     │                                                    │
+                     ├── someone declines ──▶ Declined                    └── fails ──▶ Needs attention
+                     ├── you cancel ──────▶ Cancelled                                    (retried)
+                     └── sign-by passes ──▶ Expired
+```
+
+- **Out for signing to All signed and Finishing.** When the last person finishes,
+  HumanikOS starts making the finished document straight away, without making that
+  person wait. **All signed** is shown only in the short time before that begins.
+- **Out for signing to Expired.** HumanikOS checks for documents past their sign-by
+  date every 15 minutes, so a document expires within about 15 minutes of that time.
+- **Finishing to Needs attention.** If making the finished document fails, the
+  document shows **Needs attention**. HumanikOS tries again every 15 minutes, and a
+  document stuck in **Finishing** for more than 15 minutes is tried again the same way.
+  It gives up after 5 attempts.
+
+A document cannot be cancelled once everyone has signed. A document that is out for
+signing cannot be deleted: cancel it first. A document that is being finished cannot
+be deleted until it is done.
+
+## Signer statuses
+
+Each person on a document has their own status, shown on the document page under
+**Signers**:
+
+| Status | Means |
+| --- | --- |
+| **Not sent** | Their link has not been sent yet: the document is a draft, it is not their turn in a signing order, or the message to them could not be sent |
+| **Sent** | Their link was sent, or handed over with **Links only** |
+| **Opened** | They opened their link |
+| **Signed** | They finished |
+| **Declined** | They declined. The whole document stopped |
+
+In a signing order, every person has a link as soon as the document is sent, and the
+people who sign later are sent theirs when it is their turn.
+
+## The Home tabs and the Documents page
+
+The same statuses decide where a document appears:
+
+| Where | Shows |
+| --- | --- |
+| Home, **Actions required** | Your turn to sign, and documents you sent that are **Declined**, **Expired** or **Needs attention** |
+| Home, **Drafts** | **Draft** |
+| Home, **Waiting for others** | **Out for signing**, **All signed** and **Finishing** |
+| Home, **Finalized** | **Completed** |
+| Documents, **Waiting**, **Completed**, **Need attention** | Counts of documents out for signing, completed, and needing attention |
+
+## What you should do
+
+**When a document shows Needs attention, wait first.** HumanikOS retries on its own.
+Most documents finish on a later attempt without anything from you.
+
+**When a document is Declined, read the reason.** The person who declined can give a
+reason, and you were emailed when it happened. It is also in the document's
+**Activity**. Fix what they asked about in a new draft with **Duplicate as new draft**.
+
+**When a document Expired, send a fresh copy.** An expired document cannot be
+reopened. Duplicate it, set a later sign-by date, and send it again.
+
+**When a person shows Not sent after sending, look at how they get their link.** A
+message that could not be sent leaves that person **Not sent**. The document page
+says why, and you can try again with **Resend**.
+
+## What is not guaranteed
+
+- **An exact expiry time.** A document expires on the first check after its sign-by
+  date, which runs every 15 minutes.
+- **That a document in Needs attention always finishes.** After 5 failed attempts,
+  HumanikOS stops trying.
+
+## Next steps
+
+<Cards>
+  <Card title="Sending" href="/docs/signing/sending">
+    Links, reminders and sign-by dates.
+  </Card>
+  <Card title="Templates and documents" href="/docs/signing/templates-and-documents">
+    Drafts, duplicates and signing order.
+  </Card>
+</Cards>

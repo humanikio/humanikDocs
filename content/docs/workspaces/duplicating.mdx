@@ -4,7 +4,7 @@ description: Copy a workspace's setup into a new workspace, choose whether its c
 ---
 
 Duplicating a workspace makes a second workspace in the same account, set up the way the first
-one is: its AI employees, workflows, databases, pipelines and settings. You choose whether its
+one is: its offices and their humi, workflows, databases, pipelines and settings. You choose whether its
 contacts, table rows and files come too. The original is not changed, and from the moment the
 copy is made the two are separate.
 
@@ -16,14 +16,14 @@ copy is made the two are separate.
   keeps running.
 
 If you want an empty workspace, [create one](/docs/api-reference/workspaces/workspaces/createWorkspace)
-instead. To copy a single AI employee within a workspace, see
+instead. To copy a single huma within a workspace, see
 [Duplicating a huma](/docs/humi/duplicating).
 
 ## Ways to start one
 
 - **In the console.** Choose **Duplicate…** from a workspace's menu on the Workspaces page, or use
   **Duplicate this workspace** on its settings page. The dialog walks through four steps: the
-  copy's name, its AI employees and scheduled tasks, its data, and a review of every choice before
+  copy's name, its humi and scheduled tasks, its data, and a review of every choice before
   you start.
 - **Call the API** with [Duplicate a workspace](/docs/api-reference/workspaces/workspaces/duplicateWorkspace).
 
@@ -34,7 +34,7 @@ permission it takes to change the original and to create a workspace.
 
 | The copy gets | The copy does not get |
 | --- | --- |
-| Its AI employees, each as a new office with its own machine | HumaChat conversations |
+| Its offices, each with a copy of the huma on it and a machine of its own | HumaChat conversations |
 | Workflows and their folders, turned off | Phone numbers and email addresses |
 | Databases, tables and buckets | Calendars and booking links |
 | Data sources, each with a new ingest URL | Browsers and Telegram groups |
@@ -52,10 +52,12 @@ permission it takes to change the original and to create a workspace.
 - **Data sources get new ingest URLs.** Anything that sends data to the original keeps sending it
   to the original. The copy's report lists each new URL; point a sender at it when the copy
   should receive its data.
-- **You copy only what you can read.** An AI employee, database or workflow you do not have
+- **You copy only what you can read.** A huma, database or workflow you do not have
   access to is left out, and the report says so.
-- **Each AI employee is copied the way [Duplicating a huma](/docs/humi/duplicating)
+- **Each huma is copied the way [Duplicating a huma](/docs/humi/duplicating)
   copies it**, with or without its memory as you choose.
+- **Only humi on an office are copied.** A copy is made office by office, so a huma that runs
+  on [managed agents](/docs/managed-agents), or is not placed anywhere, is not copied today.
 
 ## The knowledge base
 
@@ -125,14 +127,14 @@ carries on from where it got to, so nothing is copied twice.
 
 If you would rather start again, delete the copy with
 [Delete a workspace](/docs/api-reference/workspaces/workspaces/deleteWorkspace). That removes
-everything the copy made, its AI employees included.
+everything the copy made, its humi included.
 
 ## Reconnect what the copy needs
 
 The report's `notCopied` list names what the original had and the copy does not: its phone
 numbers, email addresses, calendars, browsers and Telegram groups. Each of these belongs to one
-workspace at a time, so the copy gets its own, if it needs them, from the console. Each AI
-employee's own report lists what that employee needs reconnecting.
+workspace at a time, so the copy gets its own, if it needs them, from the console. Each
+office's own report lists what its huma needs reconnecting.
 
 ## Next steps
 
@@ -145,7 +147,7 @@ employee's own report lists what that employee needs reconnecting.
   <Card
     title="Duplicating a huma"
     href="/docs/humi/duplicating"
-    description="How each AI employee is copied."
+    description="How each huma is copied."
   />
   <Card
     title="Workspaces"

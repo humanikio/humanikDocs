@@ -49,7 +49,7 @@ branch is watched and what the last push did.
 | The commit message holds `[skip deploy]` or `[skip ci]` | Push again without it, or use **Manual deploy** |
 | The push changed no file in the service's **Folder** | Expected in a monorepo. Use **Manual deploy** to deploy anyway |
 | The service is stopped | Press **Start**, or deploy it by hand |
-| **After checks pass** is set and a check failed | Fix the check, or deploy by hand |
+| **After checks pass** is set and a check failed | Fix the check, or deploy by hand. See [After checks pass](/docs/cloud/deployments-and-logs#after-checks-pass) for what counts as passed |
 | The webhook could not be added | The connected GitHub account must be an admin of the repository. Fix that, then press **Retry** |
 
 A missed push is deployed by the catch-up check within 10 minutes. See

@@ -1,6 +1,6 @@
 ---
 title: Templates and documents
-description: A template is a PDF prepared once. A document is one copy of it, sent to real people.
+description: A template is a PDF prepared once. A document is one copy of it, sent to real people. Roles, fields, the editors, what they do not edit, and signing order.
 ---
 
 HumaDocs keeps two things apart:
@@ -178,20 +178,26 @@ If every role has the same number, everyone is invited at once. Every person has
 soon as the document is sent. A person who opens their link before their turn sees who signs
 first, and can sign with the same link when their turn comes.
 
+## What the editor does not do
+
+The template and document editors place fields on top of a PDF. They do not change the
+PDF itself:
+
+- **No text editing.** The words printed in the PDF cannot be changed in HumaDocs. To
+  change the wording, edit the PDF in another program, or ask Nova or a huma with PDF
+  tools to do it and save the new file in a bucket. Then use **Replace PDF**, and the
+  fields stay where they were.
+- **No scanned text.** A scanned PDF is a picture of a page. Nova cannot read words on
+  it, so its fields are placed by hand.
+- **No changes after sending.** Once a document is sent, its PDF and fields cannot
+  change. Duplicate it and change the new draft.
+
 ## Statuses
 
-| Status | Means |
-| --- | --- |
-| Draft | Not sent. You can still change everything |
-| Out for signing | Sent. Waiting for one or more people |
-| Completing | Everyone has signed. The finished document is being made |
-| Completed | The finished document is ready |
-| Declined | Someone declined. Nobody else can sign it |
-| Cancelled | You stopped it. Every link stopped working |
-| Expired | The sign-by date passed before everyone signed |
-
-A document cannot be cancelled once everyone has signed. A document that is out for signing
-cannot be deleted; cancel it first.
+A document moves from **Draft** to **Out for signing** to **Completed**, or stops at
+**Declined**, **Cancelled** or **Expired** on the way. A document that is out for
+signing cannot be deleted; cancel it first. Every status, in the console's words, is
+on [Statuses](/docs/signing/statuses).
 
 ## Next steps
 
@@ -202,8 +208,8 @@ cannot be deleted; cancel it first.
     description="Links, reminders and sign-by dates."
   />
   <Card
-    title="Nova and HumaDocs"
-    href="/docs/signing/nova-and-humadocs"
-    description="What Nova can do in HumaDocs."
+    title="Statuses"
+    href="/docs/signing/statuses"
+    description="What each document and signer status means."
   />
 </Cards>

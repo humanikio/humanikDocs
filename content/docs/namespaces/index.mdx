@@ -1,4 +1,5 @@
 ---
+icon: pebble-data
 title: Namespaces
 description: Where your data lives, and the unit you grant access to.
 ---
@@ -8,7 +9,7 @@ job sites in another, personnel in a third.
 
 It is two things at once, and the second one is the reason to think about it
 carefully. A namespace is where data lives, and it is also **the unit of
-access**. When you give an AI employee or a colleague access to data, you give
+access**. When you give a huma or a colleague access to data, you give
 it to a namespace.
 
 ## What is inside one
@@ -22,7 +23,7 @@ it to a namespace.
 ```
 
 **Tables** hold structured records. A table of orders has columns and rows, and
-an employee can query it directly.
+a huma can query it directly.
 
 **Files** are documents. They live in buckets, which are the file side of the
 same namespace. See [Files](/docs/namespaces/files).
@@ -37,20 +38,20 @@ them. See [Sources](/docs/namespaces/sources).
 Every workspace you create starts with one namespace already in it, `knowledgeBase`. It has a
 `documents` bucket with a `/knowledgeBase/company/` folder, for documents about your company and
 how you work: what you sell, where you work, how you like things done. Nova looks for it at the
-start of each new chat, and your AI employees can read it like any other files. It is yours to
+start of each new chat, and your humi can read it like any other files. It is yours to
 edit, add to or delete.
 ## Access is granted per namespace
 
 This is the part worth reading twice, because it decides how you should organise
 your data.
 
-An employee, a person, or an API key is granted `datasource:read` or
+A huma, a person, or an API key is granted `datasource:read` or
 `datasource:manage` **on a namespace**. There is no narrower grant. Everything in
 that namespace is included: every table, every bucket, every file.
 
 <Callout type="warn">
   **There are no per-bucket or per-file permissions.** Access to a namespace is
-  access to all of it. If some documents should be visible to one employee and
+  access to all of it. If some documents should be visible to one huma and
   not another, they belong in separate namespaces, not in separate buckets inside
   one.
 </Callout>
@@ -62,17 +63,17 @@ The two permissions and what they cover are listed under
 
 Organise namespaces around **who should see what**, not around what the data is
 about. A single namespace holding both the price list and the personnel files is
-one grant away from showing an employee the personnel files.
+one grant away from showing a huma the personnel files.
 
 | You want | Do this |
 | --- | --- |
-| Every employee reads the product catalogue | One namespace, granted widely |
+| Every huma reads the product catalogue | One namespace, granted widely |
 | Only the hiring office reads applications | A separate namespace, granted to that office |
-| An employee writes orders but only reads stock | Two namespaces, `manage` on one, `read` on the other |
+| A huma writes orders but only reads stock | Two namespaces, `manage` on one, `read` on the other |
 
-## How an employee uses it
+## How a huma uses it
 
-An employee does not receive database credentials, and never connects to
+A huma does not receive database credentials, and never connects to
 anything directly. It asks the platform, the platform checks the grant, and the
 answer comes back.
 

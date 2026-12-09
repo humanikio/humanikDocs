@@ -1,10 +1,10 @@
 ---
 title: Who answers
-description: Sending a number to your employee, to your people in order, or to both.
+description: Sending a number to your huma, to your people in order, or to both.
 ---
 
 Every number decides for itself who picks up. One line can go straight to an
-employee while another rings three people first and falls back to the employee
+huma while another rings three people first and falls back to the huma
 behind them.
 
 <AnswerModes />
@@ -40,7 +40,7 @@ is on by default and can be turned off.
 </Step>
 
 <Step>
-**If nobody takes it**, `staff-first` hands the call to the employee, and
+**If nobody takes it**, `staff-first` hands the call to the huma, and
 `staff-only` goes to voicemail.
 </Step>
 
@@ -67,13 +67,13 @@ Requiring a keypress makes the difference visible. A voicemail box does not pres
 Turn it off only where every number in the ring order is a phone that a person
 actually answers.
 
-## What the employee says first
+## What the huma says first
 
-When an employee answers, it opens the call. The default is a short line asking
+When a huma answers, it opens the call. The default is a short line asking
 how it can help.
 
 You can replace it with your own, per number, and an empty greeting is a real
-setting: the employee answers and says nothing, leaving the caller to speak
+setting: the huma answers and says nothing, leaving the caller to speak
 first.
 
 <Callout type="warn">
@@ -83,16 +83,16 @@ first.
   second.
 </Callout>
 
-## When the employee cannot take the call
+## When the huma cannot take the call
 
-An employee that has been idle is not running, and starting one takes longer than
-a caller will wait. When a call arrives for a sleeping employee the caller rings
+An office that has been idle is not running, and starting one takes longer than
+a caller will wait. When a call arrives for a huma whose office is asleep the caller rings
 for about eight seconds and reaches voicemail, while the machine wakes in the
 background. The next call connects normally.
 
 This applies to `ai` and to `staff-first` after the cascade has run out. See
 [The path of a call](/docs/phone/how-a-call-works) for why it works this way, and
-[Where offices run](/docs/cloud/offices) for keeping an employee awake.
+[Where offices run](/docs/cloud/offices) for keeping an office awake.
 
 ## Configuring it
 
@@ -103,8 +103,8 @@ settings and their defaults are listed in
 
 <Callout type="warn">
   **A new number answers nothing until you choose.** The default is
-  `voicemail-only`. Handing a number to an employee does not by itself put that
-  employee on the phone: you may have done that so it can send texts. Turning
+  `voicemail-only`. Handing a number to an office does not by itself put its
+  huma on the phone: you may have done that so it can send texts. Turning
   answering on is a separate choice, made on the number's Routing tab.
 </Callout>
 

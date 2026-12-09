@@ -1,4 +1,5 @@
 ---
+icon: pebble-billing
 title: Billing and budgets
 description: What costs money, how it is paid for, and how to put a limit on it.
 ---
@@ -6,7 +7,7 @@ description: What costs money, how it is paid for, and how to put a limit on it.
 Two things cost money, with separate prices, and both are paid from the same
 prepaid credit balance:
 
-- **Model use**: the words an AI employee, Nova or a cloud browser sends to and
+- **Model use**: the words a [huma](/docs/humi), Nova or a cloud browser sends to and
   gets back from a model. Priced per token.
 - **Machine time**: the machines on [Humanik Cloud](/docs/cloud) that offices,
   cloud browsers and web services run on. Priced per hour, by machine size, and
@@ -24,14 +25,16 @@ This section is about the two usage meters that sit on top of it.
 | --- | --- | --- |
 | What it measures | Tokens in and out of a model | Hours a machine runs |
 | Priced | Per token, at what the model costs | Per hour, by machine size. See [Pricing](/docs/cloud/pricing) |
-| Who does it | Nova, AI employees, cloud browsers | Offices, cloud browsers and web services |
+| Who does it | Nova, humi, cloud browsers | Offices, cloud browsers and web services |
 | Paid from | Your prepaid credit, or your own model account | Your prepaid credit, once an hour |
 | Can be limited by a budget | **Yes** | **No** |
 | When credit runs out | Refused at five cents or less, when automatic top ups are off | Every machine stops if the balance is below zero after an hourly charge |
 
-**An AI employee uses both.** Its office is charged for the hours it is awake,
-and each piece of model work it does is charged on top of that. Both come out of
-the same balance.
+**A huma on an office uses both.** The office is charged for the hours it is awake,
+and each piece of model work the huma does is charged on top of that. Both come out of
+the same balance. A huma on [managed agents](/docs/managed-agents) has no machine of its
+own, so it uses model use only. See
+[Billing and fallback](/docs/managed-agents/billing-and-fallback).
 
 <Callout type="warn">
   **Only one of the two can be limited by a budget.** A budget covers model use.
@@ -57,20 +60,47 @@ total" is answered by reading both.
 
 ## Who pays for model use
 
-Every piece of model work is paid one of two ways, decided by which model
-account it runs on.
+Every piece of model work is billed in one of three modes, decided by where the model
+ran. Usage records and the console's billing pages name the mode: **Platform**,
+**Your key** or **Tether ($0)**.
 
-| | **Our model account** | **Your own model account** |
-| --- | --- | --- |
-| Who pays the provider | We do, and charge your credit | You do, directly |
-| Draws on your credit | Yes | **No. We never bill it** |
-| Appears in usage records | Yes, with what was charged | Yes, with what it cost you, and nothing charged |
-| Can be limited by a budget | Yes | **Yes** |
+| | **Platform** (our model account) | **Your key** (your own model account) | **Tether ($0)** (a machine you own) |
+| --- | --- | --- | --- |
+| Who pays the provider | We do, and charge your credit | You do, directly | Nobody. Your machine did the thinking |
+| Draws on your credit | Yes | **No. We never bill it** | **No. Recorded at $0** |
+| Appears in usage records | Yes, with what was charged | Yes, with what it cost you, and nothing charged | Yes, with nothing charged |
 
-The second column is the one most people do not expect. When an employee runs
-on [your own model account](/docs/models/your-own-key), the provider bills you
+The second column is the one most people do not expect. When a huma, an office or Nova
+runs on [your own model account](/docs/models/your-own-key), the provider bills you
 and we charge nothing. We still record what the work cost, so you can see it,
 and a budget can still limit it.
+
+The third column is [Tether](/docs/devices): your machine thinks, Humanik acts. A huma set
+to think with your machine is recorded at $0. **A Tether run that fell back** to the
+platform default, because the machine could not answer, is billed as **Platform**, to your
+credit.
+
+### Ran on
+
+Each usage record made since December 2, 2026 also says where the run ran. The console shows
+it as **Ran on**, and the API returns it as `runLocation`:
+
+- **Where it ran:** Humanik Cloud (managed agents or Nova), an office by name, or a machine
+  by name.
+- **What it thought with:** Platform model, Your key, **Tether Model on** a machine, or
+  **Tether Runtime on** a machine.
+- **Fell back to platform**, when the run asked for Tether and the platform default answered
+  instead.
+
+Older records say "Not recorded". [Usage records](/docs/spend/usage) covers reading them.
+
+<Callout type="warn">
+  **A huma on managed agents is reported under Nova today.** Its usage records have the
+  kind `nova` and no office id, so filtering usage by office does not find it. The record's
+  `runLocation` names the huma. **Budgets have no huma scope:** a budget can cover the
+  account, a workspace or one office, so a huma on managed agents is limited by its
+  workspace's and the account's budgets, not by a budget of its own.
+</Callout>
 
 **The default model choice spends credit.** Leaving the model set to automatic
 is not a free option. It picks a model for you and charges it like any other,
@@ -79,7 +109,7 @@ even when your workspace has your own account available. See
 
 ## The checks before model work runs
 
-Work by Nova and by AI employees passes the same checks, in order, before it
+Work by Nova and by humi passes the same checks, in order, before it
 starts and again while it runs:
 
 ```
@@ -138,8 +168,8 @@ compute is checked at `console`.
 | --- | --- |
 | See the balance, usage, invoices, compute cost and every budget | `billing:read` @ `console` |
 | Configure automatic top ups, add or remove cards, buy credit, manage any budget | `billing:manage` @ `console` |
-| See the budgets on one workspace and its employees | `workspace:read` @ that workspace |
-| Create and change budgets on one workspace and its employees | `workspace:manage` @ that workspace |
+| See the budgets on one workspace and its offices | `workspace:read` @ that workspace |
+| Create and change budgets on one workspace and its offices | `workspace:manage` @ that workspace |
 
 The built-in [Console Admin](/docs/access-control/roles) (`console-admin`) role holds both billing
 permissions, and the account owner is never refused. `workspace-admin` holds
@@ -169,7 +199,7 @@ balance is $1 or more. See
 
 [List compute charges](/docs/api-reference/billing/compute/listComputeCharges)
 shows each hourly charge per service, and matches each machine to its office, so
-you can see which employee it belongs to.
+you can see which office it belongs to.
 [List compute bills](/docs/api-reference/billing/compute/listComputeBills)
 shows each hourly charge as a whole, with the balance before and after.
 
@@ -204,7 +234,7 @@ Change them with
   <Card
     title="Budgets"
     href="/docs/spend/budgets"
-    description="Limits for the account, a workspace or one employee, and what happens at them."
+    description="Limits for the account, a workspace or one office, and what happens at them."
   />
   <Card
     title="Billing API"

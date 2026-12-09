@@ -136,8 +136,8 @@ components:
           type: string
           readOnly: true
           description: |
-            Assigned on create. Present on responses, ignored in a request body —
-            the contact to update is named in the path.
+            Assigned on create. Present on responses, ignored in a request body.
+            The contact to update is named in the path.
         displayName:
           type: string
           description: The full name. Falls back to a formatted phone number when no name is given.

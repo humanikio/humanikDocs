@@ -1,4 +1,5 @@
 ---
+icon: pebble-office
 title: Inside an office
 description: How an office gives its agent one set of tools over MCP, how plugins become tools and instructions, why the agent framework is a replaceable part, and what keeps the agent apart from the platform.
 ---
@@ -48,14 +49,15 @@ The tool list holds two kinds of tool:
 | Kind | What it is |
 | --- | --- |
 | **Built in** | The HumanikOS tools every office has: CRM, calendars, browsers, documents, schedules, websites, phone calls and more |
-| **From plugins** | Tools for the [plugins](/docs/plugins) attached to this office, loaded when the office starts |
+| **From plugins** | Tools for the [plugins](/docs/plugins) of the huma that runs on this office, loaded when the office starts |
 
 If a plugin tool has the same name as a built-in tool, the built-in tool is used.
 
-The same list is used everywhere an employee works. The agent on the office
-machine reads it over MCP, an employee working on
-[your own device](/docs/devices/tool-calls) is given the same tools, and so is
-[Nova](/docs/nova). A tool behaves the same way wherever it is called from.
+On an office, the agent reads this list over MCP, and an office whose model runs on
+[your own machine](/docs/devices/tool-calls) is given the same tools. A huma on
+[managed agents](/docs/managed-agents) gets its tools a different way: the list is built for
+each run, filtered by the huma's native skills and by the roles of its own service account.
+See [How it is built](/docs/managed-agents/how-it-is-built#the-tools-a-run-can-use).
 
 **Long tools are kept alive.** While a tool is still running, the tool server
 tells the framework so every 15 seconds, so a slow call is not cut off for
@@ -87,7 +89,7 @@ Claude Code run mode gets the office's tools over a bridge. OpenClaw run mode
 exists there too, but it is not offered by default and uses only its own local
 tools. More on
 this, and on the model each office thinks on, is on
-[Frameworks and models](/docs/frameworks).
+[An office](/docs/workplaces/offices).
 
 ## How plugins reach the agent
 
@@ -111,8 +113,9 @@ that succeeds does. See [Checking a plugin](/docs/plugins/checking).
 tool, the office adds the credential to the request, so the agent does not have
 to handle it.
 
-**Changes apply when the office restarts.** Adding, editing or removing a plugin,
-a skill or a secret takes effect the next time the office starts. The console
+**Changes apply when the office's agent restarts.** Adding, editing or removing a plugin,
+a skill or a secret takes effect the next time the agent on the office starts. Changes to
+the huma's soul and memory apply straight away. The console
 lists changes that are waiting. See
 [Configuration is read at startup](/docs/cloud/offices#configuration-is-read-at-startup).
 
@@ -134,18 +137,18 @@ The list above is exact, and so is this one. The agent's environment does hold:
 
 - **Credentials for plugins you create yourself.** They are there so the agent
   and the commands it runs can use them. Treat any credential you give a plugin
-  as readable by that employee.
-- **The office's own HumanikOS identity**, so it can act as that employee.
+  as readable by the huma on this office.
+- **The office's own HumanikOS identity**, so it can act for the huma that runs there.
 - **The office's phone credentials**, when the office has a phone number.
 
-Give each plugin a credential with only the access that employee needs.
+Give each plugin a credential with only the access that huma needs.
 
 ## Next steps
 
 <Cards>
   <Card
     title="Frameworks and models"
-    href="/docs/frameworks"
+    href="/docs/workplaces/offices"
     description="What runs on the machine, how the environment is built, and choosing a model."
   />
   <Card
@@ -154,8 +157,8 @@ Give each plugin a credential with only the access that employee needs.
     description="Connect a system once and every tool and instruction is made from it."
   />
   <Card
-    title="Tool calls from your devices"
+    title="Tool calls and your machine"
     href="/docs/devices/tool-calls"
-    description="How an employee on your own machine uses the same tools."
+    description="How a tool call travels when the model runs on your own machine."
   />
 </Cards>

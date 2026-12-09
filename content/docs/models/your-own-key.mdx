@@ -3,7 +3,7 @@ title: Bring your own key
 description: Running on your own vendor account instead of platform credit.
 ---
 
-If you already have an account with a model vendor, your AI employees can use it.
+If you already have an account with a model vendor, your humi, offices and Nova can use it.
 Work is billed to you by them, at your rates, and nothing goes through your
 platform credit.
 
@@ -16,11 +16,11 @@ agreements apply, which they cannot when the account is ours.
 **Far more models.** An OpenRouter account opens 300 or so models across
 essentially every vendor, and the list is live rather than a set we curate.
 
-**Claude at all.** Claude models cannot be bought with platform credit. Your own
-Anthropic account is the only way to reach them.
+**Claude by name.** Claude models are not listed under platform models in Nova's
+picker. Your own Anthropic account is the way to pick one.
 
-**As narrow as you like.** The choice goes down to a single office, and for Nova
-down to a single person. It is not an account-wide switch.
+**As narrow as you like.** The choice goes down to a single huma or office, and for
+Nova down to a single person. It is not an account-wide switch.
 
 ## Two kinds of account
 
@@ -66,6 +66,16 @@ This is what makes the model list honest: a workspace sees "your key" models
 Before removing a workspace's access, the console can show you which offices that
 would revert to platform billing. Worth looking at, because those offices do not
 change until they restart.
+
+## Opting a huma in
+
+A [huma](/docs/humi) uses your account when its **Thinks with** page is set to
+**Your own keys**, with the provider and model. That needs `huma:manage` on the huma.
+See [Thinks with](/docs/humi/thinks-with).
+
+The key is used only when the workspace holds one for that model's provider. If it does
+not, the huma's runs use our account and are billed to your credit, with no separate
+warning. Give the workspace the key first, then pick the model.
 
 ## Opting an office in
 
@@ -126,9 +136,8 @@ at most once every 24 hours, however many requests move in that time. The
 fallback is not shown in the bell.
 
 This email is sent for offices only today. A huma on
-[managed agents](/docs/workplaces/managed-agents) that cannot reach its own
-machine and runs on platform credit instead is billed the same way, but no
-email is sent for it yet.
+[managed agents](/docs/managed-agents) whose run moves to platform credit is billed
+the same way, but no email is sent for it.
 
 ## And then choose a model
 
@@ -159,7 +168,7 @@ credential and using it are different privileges.
 ## What this does not do
 
 **It does not cap spend.** Your vendor bills you directly. A
-[spending limit](/docs/spend) can still cap what employees spend on your own
+[spending limit](/docs/spend) can still cap what is spent on your own
 account, which is the only control that reaches money we never touch.
 
 **There is no per-key usage report.** We record who assigned what and when.
@@ -183,6 +192,6 @@ Attributing spend to a particular key is your vendor's dashboard, not ours.
   <Card
     title="Spending"
     href="/docs/spend"
-    description="Capping what employees spend, including on your own account."
+    description="Capping what is spent, including on your own account."
   />
 </Cards>

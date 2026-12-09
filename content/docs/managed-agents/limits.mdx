@@ -1,0 +1,109 @@
+---
+title: Limits
+description: Every number that limits a huma's run on managed agents, what you see when one is reached and what to do, and what managed agents do not do today.
+---
+
+A huma on managed agents runs inside limits that keep one turn, one huma and one
+account from holding more than their share. Each limit below has its value, what
+it is measured from, what you see when it is reached and what to do about it.
+
+This page covers the limits on a run, the busy answers, and the things managed
+agents do not do today. How a turn works is on
+[One turn](/docs/managed-agents/one-turn). Limits on spending are on
+[Billing and fallback](/docs/managed-agents/billing-and-fallback).
+
+## Limits on a run
+
+| Limit | Value | What you see when it is reached |
+| --- | --- | --- |
+| **Run deadline** | 600 seconds by default. You can set 30 to 900 seconds on the huma's **Config** page | The run fails: "run deadline reached (the huma's timeout is N s)" |
+| **Passes in one turn** | 10 model calls | The huma is asked once more, with no tools, to sum up what it did and what is left. That summary is the reply |
+| **Turns in one chat at a time** | 1 | `409 run_in_progress`: "This huma is still working on the last message in this chat." |
+| **Conversations one huma is in at once** | 4 by default. You can set 1 to 16 on the huma's **Config** page | `429 huma_busy`: "This huma is already in N conversations at once, its limit. Try again when one finishes." |
+
+**The run deadline is measured from when the service starts the run**, and it
+covers the whole turn: every model call, every tool call and the final reply. A
+turn that is waiting on a slow plugin or a slow model still counts down. Raise
+the deadline for a huma whose work takes long, or ask it for smaller pieces of
+work per message.
+
+**`409` and `429` clear on their own.** Both mean a turn is still going. Wait
+for it to end and send the message again. If a huma is often busy, raise how many
+conversations it may be in at once.
+
+## Busy answers inside a run
+
+These do not stop the turn. The huma is told, and it can try again or say so in
+its reply.
+
+| What is busy | Limit | What happens |
+| --- | --- | --- |
+| **Humanik tools** | A share of calls at once for each account | The service waits and tries again by itself. If it is still busy, the huma is told Humanik is busy and to try again shortly |
+| **Plugin calls** | 8 at once on one server, and up to 50 waiting | Beyond that, the huma is told "the plugin runner is busy (too many plugin calls at once); try again in a moment" |
+
+## Limits on one plugin call
+
+| Limit | Value |
+| --- | --- |
+| The request to your system | 30 seconds |
+| The whole call, from start to finish | 70 seconds, then the process is stopped |
+| Reading the plugin's secrets | 10 seconds |
+| The response read back from your system | 100,000 characters |
+
+More on plugin calls is on [Custom Plugins](/docs/plugins).
+
+## What managed agents do not do today
+
+- **A run cannot be cancelled outside HumaChat.** **Stop** in a
+  [HumaChat](/docs/humachat) thread ends a run at once. A run started from the
+  huma's own chat in the console, or through the API, cannot be cancelled today:
+  it ends when the reply is done, or at its run deadline (600 seconds by
+  default). Keep the deadline short for a huma that does not need long turns.
+- **Plugin calls are not held for approval today.** A huma calls its plugins with
+  no card, including calls that change or delete data in your own system. Give
+  each plugin a credential with only the access that huma needs. See
+  [Approvals and cards](/docs/managed-agents/approvals-and-cards).
+- **Only the reply's text reaches HumaChat.** Cards and files a huma posts during
+  a HumaChat run do not appear in the thread.
+- **No files kept between turns.** There is no working folder. If a huma needs
+  one, move it to [an office](/docs/workplaces/offices).
+- **No phone calls.** A call to the huma's number goes to voicemail while it runs
+  on managed agents. An office's own Telegram or WhatsApp bot does not work here
+  either. Text messages and Telegram chats synced into HumaChat do reach the
+  huma, through HumaChat. Email and web chat do not reach a huma on managed
+  agents.
+- **Some native skills have no tools here.** `nova`, `twilio-calling`,
+  `connected-apps`, `image-gen`, `mockup-gen` and `logo-gen` give a huma no tools
+  on managed agents. The skills that need a computer of their own
+  (`phoenix5-code`, `phoenix5-runtime`, `phoenix5-env`, `phoenix-projects` and
+  `deployment`) are never on here.
+- **The Tools and Session settings on the Config page do not apply.** They are
+  for an office.
+- **No per-call log view.** An office has a logs page for its own machine.
+  Managed agents have no machine of their own, so a failed plugin call is shown
+  on the plugin itself, which keeps the last failure.
+- **A change applies from the next run.** A run uses the huma's definition as it
+  was when the run started. A plugin linked, or a setting changed, during a turn
+  is used from the next message.
+- **A run is not resumed.** If a run is cut short when Humanik replaces one of
+  its servers, nothing picks it up again. Send the message again.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="One turn"
+    href="/docs/managed-agents/one-turn"
+    description="Every way a turn can end, and what the run route answers."
+  />
+  <Card
+    title="An office"
+    href="/docs/workplaces/offices"
+    description="The workplace with a computer of its own, for what managed agents do not do."
+  />
+  <Card
+    title="Security"
+    href="/docs/managed-agents/security"
+    description="How far a tricked agent can get inside these limits."
+  />
+</Cards>

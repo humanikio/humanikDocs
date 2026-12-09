@@ -1,0 +1,91 @@
+---
+title: Memory and files
+description: A huma's Soul and Operating text, how every save becomes a version you can restore, its memory files, the limits on each, and what happens to files on an office's disk.
+---
+
+A huma's **mind** is two texts you write, **Soul** and **Operating**, and its
+**memory**: files the huma and you keep about its work. All of it is stored on
+the huma, so it is the same wherever the huma runs, and it goes with the huma
+when it moves.
+
+This page covers Soul and Operating, how versions work and how to restore one,
+memory files and their limits, who may read and change each part, and the files
+that are not part of the mind. In the console all of it is under **Mind**, in
+the tabs **Soul**, **Operating** and **Memory**.
+
+## Soul and Operating
+
+| Text | What it is for |
+| --- | --- |
+| **Soul** | Who this huma is: its character, its voice and what it cares about. It reads this at the start of every run |
+| **Operating** | How this huma works: the rules, routines and limits it follows on every job |
+
+Each one can be up to 64,000 characters. A longer text is refused with `400`
+and `invalid_input`.
+
+Reading them needs `huma:inspect` on the huma. Saving needs `huma:manage`. Nova
+can read and change them too, when you ask it.
+
+## Every save is a version
+
+**Saving adds a version.** Each save keeps the new text and records when it was
+saved and by whom. Saving the same text again adds nothing; the console says
+"Nothing changed, so no new version was added."
+
+**Versions** lists them newest first, up to 200. Open one to read it.
+
+**Restoring copies an old text forward.** **Restore this version** saves the old
+text again as a new version, noted as restored from the one you picked. The
+versions after it stay, so a restore can itself be undone by restoring the
+version before it.
+
+**When a change reaches the huma.** On managed agents, from the huma's next
+run. On an office, at once: Soul and Operating apply live there. See
+[Change notices](/docs/humi/change-notices).
+
+## Memory files
+
+A huma's memory is a set of markdown files, such as its main memory file and a
+daily note. The huma writes them as it works, and you can read, add, change and
+delete them on the **Memory** tab.
+
+| Rule | Detail |
+| --- | --- |
+| **Path** | Relative, and ending in `.md` |
+| **Size** | Up to 5 MB a file. A larger file is refused |
+| **Kinds in the console** | **Main**, **Daily**, and, when present, **Dreaming** and **Other** |
+| **Who wins** | If you save a file, your save wins over the huma's next copy of that file |
+| **Deleting** | A deleted file is gone from the huma. Deleting needs `huma:manage` |
+
+**New file**, **Edit** and **Delete** need `huma:manage`. Reading needs
+`huma:inspect`.
+
+**How a huma on managed agents uses its memory.** Each run carries an index of
+its memory files and its main memory file, cut at 20,000 characters. Turning off **Memory search** in
+[Config](/docs/humi/thinks-with#config) leaves its memory out of each run. The
+files are kept either way.
+
+**Put anything the huma must keep in its memory.** Memory belongs to the huma
+and goes with it. A note the huma left only in a file on an office's disk does
+not.
+
+## Files that are not part of the mind
+
+| Files | Belong to | When the huma moves |
+| --- | --- | --- |
+| Soul, Operating, memory files | The huma | They go with it |
+| The working folder and other files on an office's disk | The office | They stay with the office |
+| Files in a workspace's storage, or attached to a message | The workspace | Unchanged. The huma reaches them through its tools and roles |
+
+An office saves its working folder while it sleeps, so files on its disk last
+between turns. They are still the office's. See
+[An office](/docs/workplaces/offices) and
+[Moving a huma](/docs/workplaces/moving-a-huma).
+
+## Next steps
+
+<Cards>
+  <Card title="Change notices" href="/docs/humi/change-notices" description="When a change to Soul, Operating or memory reaches the huma." />
+  <Card title="Moving a huma" href="/docs/workplaces/moving-a-huma" description="What goes with a huma when it moves, and what stays." />
+  <Card title="Duplicating a huma" href="/docs/humi/duplicating" description="Copy a huma's mind and setup into a new office." />
+</Cards>

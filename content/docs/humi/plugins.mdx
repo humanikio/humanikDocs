@@ -1,0 +1,80 @@
+---
+title: Plugins on a huma
+icon: pebble-integration
+description: How a plugin belongs to one huma, how one is added, where it can run, and what the Plugins tab shows. The full detail is in Humanik Custom Plugins.
+---
+
+A **plugin** is software a huma can call: a connection to an API, stored as a
+record on the huma, with a skill compiled from it so the huma knows how to use
+it. Each plugin belongs to one huma, and goes with that huma when it moves.
+
+This page is the short version, from the huma's side: how a plugin is added,
+where it can run, what the **Plugins** tab shows, and who may change it.
+Everything about how a plugin is made, compiled, called and checked is in
+[Humanik Custom Plugins](/docs/plugins).
+
+## How a plugin is added
+
+There is no form to fill in by hand. A plugin is added in one of two ways:
+
+| Way | Where |
+| --- | --- |
+| **Set up with Nova** | Nova reads the service's documentation, asks you for the credentials in a secure form, compiles the plugin and checks it with a real call. See [Creating a plugin](/docs/plugins/creating) |
+| **Browse library** | Install a plugin your account already keeps in its library of Global Humanik Custom Plugins |
+
+Adding a plugin needs `huma:manage` on the huma. Reading the Plugins tab needs
+`huma:inspect`.
+
+## Where a plugin can run
+
+| The huma runs on | Its plugins |
+| --- | --- |
+| Managed agents | Run. Each call is made by a process on Humanik's servers that exists for that call only, and the agent never holds the credential |
+| An office | Run. The office adds the credential to each call, and the agent's environment holds the credential |
+| No workplace | Do not run until the huma is placed |
+
+**Thinking with your own machine does not move plugin calls.** A plugin call is
+always made where the huma runs, never on your machine. The difference in what
+the agent can read is set out on
+[Secrets in each workplace](/docs/workplaces#secrets-in-each-workplace).
+
+**Plugin calls are not held for approval today.** A huma calls a connected
+service directly, with no card for a person to approve, including calls that
+change or delete data. Give each plugin a credential with only the access the
+huma needs. A read-only key is the safest choice for a plugin that only looks
+things up.
+
+## The Plugins tab
+
+Open the huma, then **Plugins**. The list has the columns **Plugin**,
+**Platform**, **Tools on**, **Status** and **Made by**.
+
+| Status | Means |
+| --- | --- |
+| **On** | The huma can call it |
+| **Off** | Kept, and not callable |
+| **Needs sign-in again** | The credential stopped working, and must be given again |
+| **Has an error** | The plugin could not be used |
+
+Open a plugin to see its **Overview**, its compiled **Skill**, its **Tools**
+(each endpoint the huma can call, with its own **Turn on** and **Turn off**),
+its **Secrets** (pointers into a vault, never values) and its **Compile**
+history. A banner shows when its last call failed.
+
+**Remove** takes the plugin off the huma: "The huma can no longer call it, and
+the skill compiled from it is removed. The secrets it pointed at stay in their
+vault."
+
+## Where its secrets live
+
+A plugin points at a secret in the huma's own vault, or at a secret your account
+shares with the workspace. It never holds the value. See
+[Vault and secrets](/docs/humi/vault).
+
+## Next steps
+
+<Cards>
+  <Card title="Humanik Custom Plugins" href="/docs/plugins" description="What a plugin is, how it is compiled, and how a call is made." />
+  <Card title="Vault and secrets" href="/docs/humi/vault" description="Where a plugin's credentials live, and who may reveal them." />
+  <Card title="Skills and native skills" href="/docs/humi/skills" description="The skill compiled from each plugin, and the other skills a huma has." />
+</Cards>

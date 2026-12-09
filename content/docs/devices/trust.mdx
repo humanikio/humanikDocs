@@ -1,104 +1,121 @@
 ---
-title: One catalog, two environments
-description: Where an agent's tools run across your machine, the cloud and its office, and what never leaves each place.
+icon: pebble-devices
+title: What your machine holds
+description: "What a machine that thinks for a huma holds, what it never holds, how it proves who it is, and the three limits that keep your machine and your company's data apart."
 ---
 
-HumanikOS runs an employee in **two environments at once**: the machine you enrol, and the
-**office sandbox** HumanikOS runs for that employee. The point of the system is that you do not
-have to choose between them. The same employee does local work on your hardware and credentialed
-work in its office, inside a single turn, and you never wire the two together by hand.
+A machine that thinks for a huma holds its own key, its own accounts, and what
+the agent reads during a turn. It never holds a plugin secret, a Humanik model
+key, or the right to decide what a huma may do. Those stay in Humanik Cloud.
 
-This page is the whole picture in one place: the three ways an agent acts, where each one runs,
-and the three things that stay put no matter which one it is. The pages it links to explain each
-mechanism in detail.
+This page lists both sides plainly, explains how the machine proves who it is,
+and shows the three limits that keep your computer and your company's data
+apart. How a tool call crosses between the two is on
+[Cloud Hands, in six steps](/docs/devices/cloud-hands).
 
-## Three ways an agent acts
+## What the machine holds
 
-An agent never experiences the two environments as separate. Everything is a tool with a name.
-But *where* a tool runs decides what it can touch and what crosses the connection between your
-machine and HumanikOS.
+| On the machine | What it is | Who controls it |
+| --- | --- | --- |
+| **Its private key** (`identity.json` in `~/.humanikd`) | Made on the machine at enrolment. Only the public half is ever sent | You. Back it up |
+| **Its config** (`config.yaml`) | The run mode and the ceiling | You |
+| **The agent program's own account** | Claude Code's sign-in, plan and connectors. For OpenClaw, its own model key file | You |
+| **The conversation, on Tether Runtime** | Claude Code keeps each chat's session on the machine, in a folder tied to the workspace | Claude Code, on the machine |
+| **Everything the agent reads in a turn** | The newest message, its images, the huma's skills, and the result of every Humanik tool it calls | The agent, during the turn |
+| **A signed file address, for one file move** | A short-lived address to upload or download one file directly | Expires after use |
 
-<WhereToolsRun />
+**Tool results are data on your machine.** When the agent on your machine calls
+a Humanik tool, the answer comes back to the machine so the agent can read it.
+If the huma looks up a customer, that customer's details are on the machine for
+that turn, in the agent's session. Treat a machine that thinks for a huma like
+any computer that sees your company's data.
 
-Those three modes are reached through **one tool catalog**, defined once in the office sandbox.
-The office's own agent uses the catalog inside the sandbox. When the turn runs on your machine
-instead, the same catalog is bridged to the agent there. One list, one definition, whichever
-machine does the work.
+**The program on the machine uses its own model provider.** On Tether Runtime,
+Claude Code sends the turn to its model under the Claude account it is signed
+into on the machine, or the provider you route it through. On Tether Model,
+Ollama answers on the machine itself and nothing leaves it.
 
-## Where each tool runs
-
-| The agent is… | Runs where | Bounded by | Credentials it holds |
-| --- | --- | --- | --- |
-| Using a tool on your machine | Your machine, in a workspace directory the daemon derives | **Your ceiling**, in a file you write | Only the connectors you set up locally |
-| Running a job sent from the cloud | Your machine, within that same ceiling | **Your ceiling** | Same as above |
-| Using an office tool over the bridge | The **office sandbox**, never your hardware | The **employee's permissions**, in the office | The office's own credentials — never copied to you |
-
-The first two stay on your machine and answer to the ceiling you set. The third runs in the
-sandbox under the office's permissions. Your machine receives the result, not the credential and
-not the code.
-
-## Three things that stay put
-
-**Your keys stay in the office.** The credentials your plugins use, such as your Stripe key,
-your CRM token or an internal API credential, are written into a vault the office reads. They
-become tools the employee calls, but the values are never sent to your machine, never written
-there, and not readable from it. This machine receives responses, not keys. In the office, the
-employee itself can read those credentials, so give each plugin only the access it needs. See
-[Plugins and secrets](/docs/plugins) and
-[what the agent does hold](/docs/cloud/inside-an-office#what-the-agent-does-hold).
-
-**Your ceiling bounds your machine, and nothing widens it.** The ceiling lives in a config file
-on your hardware, written by you. HumanikOS never sends a working directory or a permission
-mode. Local tools a job asks for are cut down to your ceiling, never widened. The office's own
-tools are listed for the turn, but they run in the office, not on your machine. If HumanikOS
-were compromised tomorrow, it still could not widen what any enrolled machine is permitted to do. See
-[the rule that makes this safe](/docs/devices#the-rule-that-makes-this-safe).
-
-**Each hop proves who it is.** The connection your machine opens is outbound only; there is no
-inbound port. Your machine signs what it sends with a key that never leaves the device, and the
-office a tool call belongs to is taken from the job on our side, never from anything the machine
-claims about itself. The identity of a request is established server-side and cannot be forged by
-a compromised machine.
+## What the machine never holds
 
 <Callout>
-  **One catalog is the reason a device is not a lesser employee.** An agent on your laptop
-  reaches the same software as one in the cloud, because both read the same catalog. Build a
-  plugin once, enable its endpoints, and every agent, in the office or on an enrolled
-  machine, can call them, with the credential staying in the office.
+  **Your machine never holds a plugin credential.** A plugin call made during a
+  Tether turn comes back to Humanik Cloud and runs where the huma runs. Your
+  Stripe key or CRM token is never written to, sent to, or readable from a
+  machine you connected.
 </Callout>
 
-## The three boundaries, held by three parties
+| Never on the machine | Why |
+| --- | --- |
+| **Plugin secrets and the huma's vault** | Read in Humanik Cloud, for the one call that needs them |
+| **Humanik's model keys** | The machine thinks with its own model or its own program's account |
+| **The run's session token** | It stays in Humanik Cloud. A tool call from the machine carries only the tool's name and its arguments |
+| **Permission decisions** | Every Humanik tool call is checked on Humanik's servers, against the huma's roles, at the time of the call |
+| **A path or permission chosen by Humanik** | humanikd derives the working folder itself, and the ceiling is yours |
 
-The guarantees above are not one setting. Work reaching an enrolled machine passes three separate
-boundaries, held by three different people, and they compose without leaking into each other.
+## How the machine proves who it is
 
-| Boundary | Held by | Decides |
+**When it connects, not on every message.** humanikd dials out to Humanik Cloud.
+The gateway sends a fresh random challenge, and the machine signs it with its
+private key. The gateway checks the signature against the public key from
+enrolment and checks that the machine is not revoked. Only then can work reach
+the machine. The steps are on
+[How work reaches your machine](/docs/devices/how-work-reaches-it).
+
+After that, the connection itself identifies the machine. The messages on it are
+not signed one by one.
+
+**Humanik decides who a call is for, not the machine.** A tool call from the
+machine names a tool and its arguments, nothing more. Humanik takes the
+workspace, the huma and the run from the job it sent, never from anything the
+machine says about itself. A machine that was tampered with cannot ask Humanik
+to act for another workspace or another huma.
+
+**Revocation is checked when a connection is made.** Revoking a machine closes
+its live connection at once, and a machine that tries to connect again is
+refused. If you no longer trust a machine, also stop humanikd on it. See
+[Revoking a machine](/docs/devices/how-work-reaches-it#revoking-a-machine).
+
+## Three limits, held by three parties
+
+| Limit | Held by | Decides |
 | --- | --- | --- |
-| **The ceiling** | You, on your machine | What may be done **to your machine** |
-| **The allocation** | An administrator, in the console | Which workspace may use the machine, and which employee is attached to it |
-| **The employee's permissions** | The [Humanik IAM layer](/docs/access-control) | What the employee may reach **in its office** |
+| **The ceiling** | You, on the machine | What may be done **to your machine** |
+| **The workspace assignment** | An account manager (`tenant:manage`), in the console | Which workspaces may use the machine at all |
+| **The huma's roles** | The [Humanik IAM layer](/docs/access-control) | What the huma may reach **in Humanik Cloud** |
 
-Widening the ceiling does not grant the employee more access to company data. Granting the
-employee a broader role does not let it do more on your laptop. An administrator pointing an
-office at a machine grants the right to think there, not to act beyond the ceiling. The full
-treatment is [Three limits, and none can widen another](/docs/devices#three-limits-and-none-can-widen-another).
+They do not widen each other. Widening the ceiling does not give the huma more
+access to company data. Giving the huma a broader role does not let it do more
+on your computer. Assigning the machine to a workspace lets humi there think on
+it, and nothing more. The full treatment is
+[Three limits, and none can widen another](/docs/devices#three-limits-and-none-can-widen-another).
+
+## What you should do
+
+**Set the ceiling for what you would let a colleague do unattended.** Anyone who
+may use a huma that thinks with your machine can cause work to run there,
+inside the ceiling, without asking you. See
+[The rule that makes this safe](/docs/devices#the-rule-that-makes-this-safe).
+
+**Use a separate Claude Code setup on a machine other people's work runs
+through.** It keeps your personal hooks, notes and connectors out of their jobs.
+See [Claude Code](/docs/devices/frameworks/claude-code).
+
+**Back up `identity.json`.** Without it, the machine cannot connect as itself
+again, and you add it again with a new code.
+
+## What is not guaranteed
+
+- **The machine sees what the huma reads.** Tool results reach the machine so the
+  agent can use them. Humanik keeps secrets off the machine, not the data the
+  huma works with.
+- **Revocation is not continuous.** It is checked when a connection is made.
+- **Your own MCP servers and connectors are outside Humanik's checks.** They run
+  under the accounts you signed in, bounded by your ceiling.
 
 ## Next steps
 
 <Cards>
-  <Card
-    title="How a tool call travels"
-    href="/docs/devices/tool-calls"
-    description="The bridge, the services involved, and what crosses your connection on one call."
-  />
-  <Card
-    title="Tools your machine does not hold"
-    href="/docs/devices/office-tools"
-    description="A worked example of a turn split between your machine and the office."
-  />
-  <Card
-    title="Plugins and secrets"
-    href="/docs/plugins"
-    description="Connecting software an employee can use, and where its credentials live."
-  />
+  <Card title="Cloud Hands, in six steps" href="/docs/devices/cloud-hands" description="How a turn uses Humanik's tools without holding a secret." />
+  <Card title="How a tool call travels" href="/docs/devices/tool-calls" description="One call, hop by hop, on managed agents and on an office." />
+  <Card title="How work reaches your machine" href="/docs/devices/how-work-reaches-it" description="The connection, the challenge, and revocation." />
 </Cards>

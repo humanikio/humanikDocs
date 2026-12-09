@@ -1,8 +1,16 @@
 {
   "title": "HumaChat",
+  "root": true,
   "pages": [
+    "---Start here---",
     "index",
+    "direct-messages-and-groups",
+    "threads",
+    "---Humi and agents---",
+    "humi-in-chats",
     "agent-conversations",
-    "synced-channels"
+    "---Channels and access---",
+    "synced-channels",
+    "who-can-read"
   ]
 }

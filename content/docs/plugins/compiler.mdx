@@ -1,0 +1,217 @@
+---
+icon: pebble-integration
+title: The compiler
+description: How a plugin record becomes the skill a huma reads and the tools it calls. Each stage, each check and refusal, the lock stamps, the live check and the audit.
+---
+
+**The compiler** is the part of Humanik that turns a plugin into something a huma can use. Its
+input is the plugin record. Its output is a **skill** on the huma, the document the huma reads,
+and the plugin's **tools**, the endpoints it may call by name. The console's **Compile** page on
+each plugin shows what the compiler last did, and its **Made by** field says "The plugin
+compiler", or "The plugin compiler, with a passing live test" once a live call has proven the
+skill.
+
+It is not one step. It is five, and they run at different times.
+
+<GeneratedDiagram
+  src="/diagrams/plugins/compiler"
+  width={1400}
+  height={354}
+  alt="The compiler as a pipeline. The plugin record, with its settings, tools and secret names but never secret values, goes into the compiler, which runs five stages in order: A, declare tools; B, skill sync; C, skill writer; D, live check, which earns the Verified stamp; and E, audit. Declare tools produces the plugin's tools. The skill writer produces the huma's skill text."
+  caption="Stages A to E run in order. The compiler reads the names of the secrets a plugin points at, never their values."
+/>
+
+| Stage | Runs | Changes |
+| --- | --- | --- |
+| **A. Declare tools** | When Nova declares endpoints, during setup or when you ask | The plugin's tools |
+| **B. Skill sync** | After every save: a new plugin, a change, a library sync, a pointer added or removed | Which skill belongs to the plugin, and whether it is on |
+| **C. Skill writer** | Started by the skill sync, in the background. Also when you ask Nova to recompile | The skill's text |
+| **D. Live check and stamp** | When Nova checks or verifies the plugin | Whether the skill is **Verified** |
+| **E. Audit** | At the end of a setup, and when you ask Nova to review a plugin | Nothing. It only reports |
+
+## The input
+
+- **The plugin record**, read fresh each time: its name, platform, base address, sign-in type,
+  settings, declared tools with their parameters, and any documentation or specification links.
+- **The names of the secrets it points at**, never their values.
+- **The skill's current text and its lock**: **Generated**, **Manual** or **Verified**. The lock
+  decides what the writer may do with the old text.
+
+## A. Declare tools
+
+Nova turns endpoints from a specification, or from the software's documentation, into the
+plugin's tools. Each endpoint is checked on its own. One that fails a check is skipped and named,
+and the rest are still declared.
+
+| Check | An endpoint is skipped when |
+| --- | --- |
+| Method | It is not `GET`, `POST`, `PUT`, `PATCH` or `DELETE` |
+| Path | It does not start with `/`, or it includes a site address. The site comes from the plugin, never from a tool |
+| Path placeholders | A `{placeholder}` in the path is not declared as a parameter with `in: "path"` |
+| Parameter names | A name is not 1 to 64 characters of letters, digits, `_`, `.` or `-`. This is the model providers' own rule, so a tool that breaks it could not be offered to the model at all |
+| Parameter place | A parameter does not say `in`: `path`, `query`, `header` or `body` |
+
+The whole request is refused when no endpoints were supplied (`no endpoints supplied`) or when
+every one was skipped (`every endpoint was rejected`).
+
+A tool with no name of its own is named from the plugin's platform, its method and its path, with
+version segments and placeholders left out, up to 64 characters: for example
+`stripe_get_invoices`. Declaring again merges by tool name, so a second declaration adds and
+updates tools without dropping the others, unless Nova is asked to replace the whole list.
+
+## B. Skill sync
+
+The skill sync runs after every save, and decides which skill belongs to the plugin.
+
+- **The skill's name** is the one the plugin already links to. A new plugin's skill is named from
+  its platform, for example `google-analytics`. The link means the same plugin always updates the
+  same skill, never a second one.
+- **A plugin that is not on** has its skill turned off. Turning the plugin on again turns the
+  skill on.
+- **A locked skill keeps its text.** For a **Manual** or **Verified** skill, the sync refreshes
+  only its status and the list of secrets it needs.
+- **Otherwise the skill writer starts**, in the background. The save does not wait for it.
+
+## C. The skill writer
+
+A model reads the plugin and writes the skill's text.
+
+**What it is given.** Instructions with four sets of rules, in this order: how calls are made,
+how sections are laid out, how each operation is shown with an example, and how arguments must
+match the declared parameters. Then the plugin as data: its name, its id, platform, base address,
+sign-in type, settings and enabled tools with their parameters. A plugin with no tools gets one or
+two example calls instead, marked as unverified suggestions. Last, the old text and the rule for
+using it.
+
+**What the skill may never contain.** An authentication or setup section, header formats,
+tokens, signing steps, environment variables, `curl`, `fetch`, `wget` or any shell command, or the
+name of a credential. The huma never signs in itself and never runs a command to call a plugin, so
+a skill that described either would describe work the huma does not do. See
+[Plugin skills](/docs/plugins/skills#a-skill-contains-no-credentials-and-no-commands).
+
+**How the old text is used**, by its lock:
+
+| Old text is | The writer |
+| --- | --- |
+| **Manual** | Keeps the wording, examples and order. Changes only what the plugin now contradicts |
+| **Verified** | Keeps every endpoint, parameter and response shape exactly. Wording and order may improve; paths may not change |
+| **Generated** | Reuses the structure, and works every claim out again from the plugin record |
+
+The **Generated** rule is the strictest on purpose. An endpoint in an unproven skill was written
+by an earlier run of the same writer, so treating it as evidence would let one guess become
+permanent by repetition.
+
+**Refusals.** The writer stops, and the old text stays, when:
+
+| Refusal | Means |
+| --- | --- |
+| `Plugin skill has no sourceRef` | The skill has lost its link to a plugin |
+| `Linked integration not found: {id}` | The plugin the skill links to was removed |
+| `Plugin is not active (status: {status})` | The plugin is not on |
+| `Failed to parse JSON: ...` or `Invalid output structure from LLM` | The model's answer could not be read, even after repair |
+
+**It will not write a skill that knows less.** When there is old text, a new text that drops more
+than one heading, or is more than 25% shorter, is refused. The writer tries up to 3 times, naming
+the missing headings each time. If all 3 come back short, the old skill is kept and the compile
+says so: "Regeneration knows less than the version it would replace ... Kept the existing skill."
+The usual cause is a plugin with no declared endpoints, which leaves the writer nothing to work
+claims out from. Declare its tools, then recompile.
+
+<Callout type="warn">
+  **Skills have no version history.** A section lost from a skill cannot be recovered. That is
+  why the writer refuses to shrink one, rather than trusting the newer text.
+</Callout>
+
+**Writing the result.**
+
+- An automatic compile never overwrites a **Manual** or **Verified** skill. It skips it quietly.
+- When you ask Nova to recompile, a locked skill is written too.
+- After a write the skill is **Manual** if it was **Manual** before, and **Generated** otherwise.
+  The writer never makes a skill **Verified**; only stage D does.
+- The first line of the skill says what it is: "Verified skill", "Manually authored skill", or
+  "Unverified skill. Generated from documentation and NOT yet confirmed by a live API call". The
+  huma reads that line too.
+
+## D. Live check and stamp
+
+A skill becomes **Verified** only by a real call that passed.
+
+**Which tools can be checked for the stamp.** A declared tool that is on, uses `GET` or `HEAD`,
+and has no path parameter. A call that changes something is never made to earn the stamp. The
+check is skipped, with one of these reasons, when:
+
+| Reason given | Means |
+| --- | --- |
+| "This huma runs on no office, and not on live managed agents, so a live test call cannot run yet." | The huma is not placed in a workplace that can make the call |
+| `no read-only declared endpoint to call` | The plugin has no enabled `GET` or `HEAD` tool |
+| `every declared read endpoint requires a path parameter` | Every read needs an ID it does not have |
+
+**Where the call is made.** Never by a separate tester. It is made where the huma's own
+calls are made: by its office, or on Humanik's servers for a huma on managed agents. So a passing
+check proves the same path the huma uses. Only a `2xx` answer passes.
+
+A check can also be refused before it starts:
+
+| Answer | Means |
+| --- | --- |
+| "This huma has no identity (service account) yet, so it cannot make a plugin call." | Managed agents: the huma has no identity of its own to read its vault with |
+| "the office did not answer within 60s" | Office: the office is not running, or is still starting. Wait until it runs and check again |
+
+**The stamp.** When the call passed, the skill is stamped **Verified** together with the sign-in
+the call actually used. A **Verified** stamp without that record is refused, and the skill is
+published as **Manual** instead. So the stamp cannot be claimed, only earned, and it always says
+which sign-in it was earned with.
+
+How to ask for a check, and what it shows you, is on [Checking a plugin](/docs/plugins/checking).
+
+## E. The audit
+
+The audit reads the plugin, its pointers and its skill, and reports what is wrong. It never
+repairs anything: it tells Nova, and Nova asks you before it changes anything.
+
+| Finding | Level |
+| --- | --- |
+| No base address; no sign-in type | Error |
+| A `bearer`, `oauth2` or `api_key` sign-in with nowhere to put the credential | Error |
+| A sign-in type that gets a token, with no token settings | Error |
+| No tools, or every tool off | Warning |
+| A path placeholder not declared `in: "path"`; a parameter with no `in` | Error |
+| A setting that breaks the [settings rules](/docs/plugins/settings) | Error or warning |
+| A required path parameter with no default | Information |
+| No secret pointed at (except for `none`); a field the sign-in reads that the secret does not have; a secret with several fields and none chosen; a secret with no readable fields | Error |
+| The skill names a secret or variable that is not given to the huma | Error |
+| The skill names any secret or variable at all | Warning |
+| A **Verified** skill with no record of the sign-in it was earned with, or with a different sign-in from the plugin's | Error |
+| `curl` or an `Authorization` header in the skill | Warning |
+| A **Verified** skill on a plugin with no tools on | Warning |
+| No skill linked to the plugin | Warning |
+
+## The output
+
+| Where | What |
+| --- | --- |
+| The huma's skill | The text with its first line, a one-line description, the lock (**Generated**, **Manual** or **Verified**), the sign-in a **Verified** stamp was earned with, and the list of secrets it needs |
+| The plugin's tools | One per declared endpoint, each with its parameters and on or off |
+| The **Compile** page | **Status**, **Made by**, **Last compile**, **Last change**, **Made from template** for a library copy, and **Skill text** with its lock |
+
+The **Skill text** lock on the **Compile** page says what each stamp means:
+
+| Lock | Console line |
+| --- | --- |
+| **Generated** | The compiler wrote it, and writes it again when the plugin changes. |
+| **Manual** | Written by a person. Automatic compiles leave it as it is. |
+| **Verified** | Passed a live test. Automatic compiles leave it as it is. |
+
+## Next steps
+
+<Cards>
+  <Card title="Plugin skills" href="/docs/plugins/skills">
+    The document the huma reads, and what makes it worth trusting
+  </Card>
+  <Card title="Checking a plugin" href="/docs/plugins/checking">
+    Ask for a live call and read what it sent
+  </Card>
+  <Card title="Skills" href="/docs/humi/skills">
+    Skills in general, and the protocol compiler
+  </Card>
+</Cards>

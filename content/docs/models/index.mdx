@@ -1,9 +1,10 @@
 ---
+icon: pebble-models
 title: Models
-description: What your AI employees think on, and who pays for it.
+description: What your humi and Nova think on, and who pays for it.
 ---
 
-Every AI employee and every Nova conversation runs on a model. By default that
+Every [huma](/docs/humi) and every Nova conversation runs on a model. By default that
 model is ours, and the cost comes out of your credit.
 
 You can change that in two different ways, and they are not variations of one
@@ -34,7 +35,8 @@ workspace holds it.
 </Step>
 
 <Step>
-**Opt an office in**, if you want that employee using it rather than credits.
+**Opt a huma or an office in**, if you want it using your account rather than credits.
+A huma does this on its **Thinks with** page (see [below](#how-a-huma-picks-its-model)).
 </Step>
 
 <Step>
@@ -45,7 +47,7 @@ workspace holds it.
 
 <Callout type="warn">
   **Steps 1 to 3 change nothing on their own.** It is entirely possible to store
-  a key, assign every workspace, opt in every office, and still be billed for
+  a key, assign every workspace, opt in every huma and office, and still be billed for
   every message, because nobody performed step 4. It is the step most often
   skipped, and the only one that has an effect you can see on an invoice.
 </Callout>
@@ -84,6 +86,25 @@ The same model can appear in two sections at once, which looks redundant and is
 not: one row spends your account and the other spends your credit. That is why
 the section a model sits under matters more than its name.
 
+This table is Nova's model picker. A huma chooses on its own page, described next.
+
+## How a huma picks its model
+
+A huma does not use anyone's Nova choice. It has its own setting, on its **Thinks with**
+page, and every run of that huma uses it, whoever started the run. The page offers three
+kinds:
+
+| Kind | Runs on | Billed to |
+| --- | --- | --- |
+| **Humanik platform** | Our account, on the model you pick, or Auto | Your credit |
+| **Your own keys** | Your Anthropic or OpenRouter account, when the workspace holds a key for that model's provider | Your vendor invoice. If the workspace holds no key for that provider, the run uses our account and your credit |
+| **Tether by Humanik** | A machine of yours. Your machine thinks. Humanik acts. See [Tether](/docs/devices) | Nobody. Tether runs are recorded at $0 |
+
+Changing it needs `huma:manage` on the huma. On [managed agents](/docs/managed-agents), new
+runs use the new choice and a run already going keeps its model.
+[Thinks with](/docs/humi/thinks-with) in the Humi section covers the page, the machine and
+model choice, and what happens when the machine is offline.
+
 ## What each workspace can see
 
 The picker shows a workspace **only the providers that workspace has been given**.
@@ -94,24 +115,30 @@ somewhere*.
 One consequence worth knowing before you go looking for a model that is missing:
 
 <Callout type="warn">
-  **Claude models require your own Anthropic account.** They cannot be bought
-  with platform credit. A workspace without an Anthropic assignment does not see
+  **Claude models in the picker require your own Anthropic account.** They are not
+  listed under platform models. A workspace without an Anthropic assignment does not see
   them greyed out, it does not see them at all.
 </Callout>
 
-That is about choosing a Claude model in the picker. An office that is not on your own
-account runs on the platform default, **Claude Sonnet 4.5**, on our account and billed to
-your credit, unless its `fallbackModelId` names another model.
+That is about choosing a Claude model by name in the picker. The platform default is a
+separate thing: the model we run on our account when a run falls back, or when nothing else
+applies. It is billed to your credit.
 
-## Nova and offices behave oppositely
+| Who | Platform default |
+| --- | --- |
+| Nova, when a run falls back | **Claude Sonnet 5** |
+| A huma on [managed agents](/docs/managed-agents), when a run falls back | **Claude Sonnet 5** |
+| An office that is not on your own account | **Claude Sonnet 4.5**, unless its `fallbackModelId` names another model |
+
+## Nova, humi and offices pick up a change at different times
 
 The same setup lands at different times depending on who is thinking.
 
-| | Nova | An office |
-| --- | --- | --- |
-| Decides which model on | Every message | Once, when it starts |
-| Chosen by | Each person, for themselves | The office's own configuration |
-| A change applies | Next message | **Next restart** |
+| | Nova | A huma on managed agents | An office |
+| --- | --- | --- | --- |
+| Decides which model on | Every message | Every run | Once, when it starts |
+| Chosen by | Each person, for themselves | The huma's **Thinks with** page | The office's own configuration |
+| A change applies | Next message | Next run. A run already going keeps its model | **Next restart** |
 
 So removing a workspace's access stops Nova immediately and does **not** stop an
 office that is already running. An office keeps whatever it booted with until it
@@ -145,8 +172,13 @@ worth holding onto: **Nova asks every time, an office asks once.**
     description="Per person, per office, and when a smaller model is the right call."
   />
   <Card
+    title="Thinks with"
+    href="/docs/humi/thinks-with"
+    description="How a huma picks its model: Humanik platform, your own keys or Tether."
+  />
+  <Card
     title="Spending"
     href="/docs/spend"
-    description="The two meters, and capping either kind of spend."
+    description="The two meters, the billing modes, and capping spend."
   />
 </Cards>

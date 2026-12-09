@@ -10,6 +10,9 @@ before the working day starts.
 It runs as you, with your permissions and on your budget, whether or not you are
 signed in.
 
+This page is about Nova's own scheduled tasks: the ones a person sets up for their Nova, owned
+by that person. It does not describe the scheduled work of a [huma](/docs/humi).
+
 ## Creating one
 
 You do not create these in a settings screen. You ask Nova, in conversation. In the
@@ -59,7 +62,7 @@ reschedule, disable, run one now, or delete it.
 </Steps>
 
 <Callout>
-  **There is no endpoint that creates one, deliberately.** Every scheduled task
+  **There is no endpoint that creates a Nova scheduled task, deliberately.** Every one
   exists because a person asked Nova for it: by approving a card in the app, or by
   asking in a text from their verified phone. A scheduled task cannot create another
   one by itself. An endpoint that made one directly would be a second way in with no
@@ -92,10 +95,10 @@ working on, and because the task fires with that person's full permissions.
   operational need. Seeing one does not allow editing or deleting it.
 </Callout>
 
-**A service account API key cannot create one.** When a program asks Nova for a
-scheduled task with a key, Nova replies that it cannot, and nothing is scheduled. See
-[Scheduled tasks and API keys](/docs/nova/approvals#scheduled-tasks-and-api-keys) for
-why, and what to do instead.
+**A service account API key cannot create a Nova scheduled task.** When a program asks
+Nova for one with a key, Nova replies that it cannot, and nothing is scheduled. See
+[Nova scheduled tasks and API keys](/docs/nova/approvals#nova-scheduled-tasks-and-api-keys)
+for why, and what to do instead.
 
 ## How permissions are applied
 
@@ -151,7 +154,7 @@ goes, and you are there to fix it.
 
 ## Running one now
 
-Running a task off schedule queues it. It does not run in the moment you press
+Running a Nova scheduled task off schedule queues it. It does not run in the moment you press
 the button: the scheduler picks it up on its next pass, a few seconds later. The
 API says the same thing by answering `202`, which means queued rather than
 finished.

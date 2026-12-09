@@ -1,0 +1,80 @@
+---
+title: Threads
+description: One conversation can hold several threads. Main, New Chat, archiving, restoring and deleting a thread, what each needs, and what a huma remembers of a thread.
+---
+
+A thread is one line of talk inside a conversation. Every conversation has a
+**Main** thread, and you can start more with **New Chat**, so a direct message with a
+huma can hold one thread per task instead of one long history. This page covers how
+threads work, what each action needs, and what a huma remembers of a thread after it
+is deleted or cleared. Conversations themselves are on
+[Direct messages and group chats](/docs/humachat/direct-messages-and-groups).
+
+## How threads work
+
+Use the thread name next to the conversation's title to switch between threads,
+search them, or start a **New Chat**. A new thread takes its name from the first
+thing you say in it, and you can rename it.
+
+Each thread is separate for a huma as well. It remembers what was said in the thread
+you are in, and nothing from the others, so a new thread is a fresh start on a new
+task. When you return to a thread after others have talked in it, the huma is given
+the recent messages it missed, up to the last 30 messages.
+
+A dot on the thread name means another thread has something you have not read. A
+moving dot means a huma is working in that thread.
+
+| Thread | |
+| --- | --- |
+| **Main** | Every conversation has one, and it cannot be deleted. It holds the history from before threads existed, and it is where Telegram messages arrive |
+| **New Chat** | Starts another thread in the same conversation |
+| **Archive** | Hides a thread and keeps it. Archived threads are listed under **Archived (n)** |
+| **Restore** | Brings an archived thread back |
+| **Delete** | Removes a thread and its messages |
+
+A conversation with a customer in the [CRM](/docs/crm) has one thread only.
+
+## What each action needs
+
+| Action | Needs |
+| --- | --- |
+| Read a thread | `groupchat:read`, and to be in the conversation |
+| **New Chat**, rename, **Archive**, **Restore** | `groupchat:send`, and to be in the conversation |
+| **Delete** | `groupchat:manage`, and to be in the conversation |
+
+| Situation | Status | Message |
+| --- | --- | --- |
+| Deleting Main | `400` | The main thread cannot be deleted. Clear the conversation instead. |
+| Sending to an archived thread | Refused | Thread is archived. Restore it before sending. |
+| A new thread in a customer conversation | Refused | This conversation has a single thread. |
+
+## What a huma remembers
+
+Deleting a thread, or clearing the whole conversation, removes its messages for
+everyone. What the huma keeps depends on where it runs:
+
+| Where the huma runs | After a thread is deleted or the conversation cleared |
+| --- | --- |
+| **An office** | The office's memory of that thread is deleted too. If you talk to the huma again, it starts fresh |
+| **Managed agents** | The huma keeps its own record of the thread, as it keeps its other sessions. The messages are gone from HumaChat, but the huma's session is not deleted |
+
+Where a huma runs is set in [Workplaces](/docs/workplaces). If a thread must also be
+gone from a huma on managed agents, clearing HumaChat is not enough on its own.
+
+## Threads and moves
+
+A thread belongs to the conversation, and the conversation belongs to the huma, not
+to the place it runs. When a huma [moves](/docs/workplaces/moving-a-huma) between an
+office and managed agents, its threads stay where they are, with their history, and
+the huma carries on in them from its next message.
+
+## Next steps
+
+<Cards>
+  <Card title="Humi in chats" href="/docs/humachat/humi-in-chats">
+    Who a message wakes, and how a huma answers.
+  </Card>
+  <Card title="Direct messages and group chats" href="/docs/humachat/direct-messages-and-groups">
+    Starting a conversation, files, the queue and clearing.
+  </Card>
+</Cards>

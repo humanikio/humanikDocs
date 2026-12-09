@@ -23,8 +23,8 @@ const OS_SUB: Record<OsId, string> = {
   linux: 'x86_64 and ARM64',
 };
 const OS_GETS: Record<OsId, string> = {
-  macos: 'humanikd and the Humanik OS app',
-  windows: 'humanikd and the Humanik OS app',
+  macos: 'humanikd and the Humanik app',
+  windows: 'humanikd and the Humanik app',
   linux: 'humanikd only. There is no Linux app',
 };
 
@@ -91,12 +91,12 @@ function Program({ icon, name, kind, children, href }: { icon: ReactNode; name: 
 export function TwoPrograms() {
   return (
     <div className="not-prose my-6 grid gap-3 sm:grid-cols-2">
-      <Program icon={<Terminal className="h-5 w-5" />} name="humanikd" kind="The program that does the work · macOS, Windows, Linux" href="/docs/devices/humanikd">
+      <Program icon={<Terminal className="h-5 w-5" />} name="humanikd" kind="The program that does the work · macOS, Windows, Linux" href="/docs/app/humanikd">
         Runs in the background on your computer. It connects out to HumanikOS, receives jobs, and runs them here with Ollama,
         Claude Code or OpenClaw. You drive it from a terminal.
       </Program>
-      <Program icon={<AppWindow className="h-5 w-5" />} name="Humanik OS" kind="The desktop app · macOS and Windows" href="/docs/devices/desktop-app">
-        A window on top of humanikd: chats with your employees, this machine&apos;s status, settings and log, updates, and
+      <Program icon={<AppWindow className="h-5 w-5" />} name="Humanik app" kind="The desktop app · macOS and Windows" href="/docs/app">
+        A window on top of humanikd: chats with your humi, this machine&apos;s status, settings and log, updates, and
         notifications. Optional. humanikd runs the same without it.
       </Program>
     </div>

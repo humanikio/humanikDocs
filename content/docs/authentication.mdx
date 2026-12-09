@@ -1,4 +1,5 @@
 ---
+icon: pebble-key
 title: Authentication
 description: Service account API keys, how to send them, and how revocation behaves.
 ---
@@ -37,6 +38,9 @@ curl "$HOS_API/offices" \
 
 Every example in these docs assumes those two variables are exported.
 
+The full key is also accepted in an `X-API-Key` header instead of `Authorization`. When both
+are sent, `X-API-Key` is used. The examples in these docs use the bearer form.
+
 ## Creating a key
 
 Keys are minted in the console, not with a key. Creating a service account
@@ -56,6 +60,10 @@ console scope and a signed in user.
   no endpoint that returns it again. If you lose it, mint a new key. You cannot
   recover the old one.
 </Callout>
+
+A [huma](/docs/humi)'s own service account never has a key. HumanikOS makes that account
+when the huma is created, and nobody signs in with it. See
+[Humi and the Office Agent role](/docs/access-control/roles#humi-and-the-office-agent-role).
 
 You can give a key an expiry date when you create it. After that date the key
 gets `401` on every request, the same as a revoked key.
@@ -117,7 +125,9 @@ denied, so you can grant exactly that and no more:
 }
 ```
 
-Scopes are `console`, `workspace/{id}`, and `office/{id}`.
+The `resource` is a path. It is `console`, `workspace/{id}`, or a path inside a workspace,
+such as `workspace/{id}/office/{id}` or `workspace/{id}/huma/{humaId}`. See
+[Actions](/docs/access-control/actions).
 
 ## Next steps
 

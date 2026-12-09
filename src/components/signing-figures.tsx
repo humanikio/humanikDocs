@@ -151,11 +151,20 @@ const LIFECYCLE: Stage[] = [
   },
 ];
 
-export function SigningLifecycle() {
+/**
+ * The lifecycle figure. `compact` draws each step's actor, title and tags only, for a page whose
+ * own text lists the steps in full: the plain-text copies of a page (/llms-full.txt) hold the
+ * page's words, not a figure's, so the page text is the one that carries the explanation.
+ */
+export function SigningLifecycle({ compact = false }: { compact?: boolean }) {
   return (
     <Figure
       label="How a document moves from prepared to signed, and what protects each step"
-      caption="Each step names who acts. The tags are the protections that apply at that step. Encryption covers every value and signature a signer enters, and the finished file."
+      caption={
+        compact
+          ? 'Each step names who acts. The tags are the protections that apply at that step. The steps are described in full below.'
+          : 'Each step names who acts. The tags are the protections that apply at that step. Encryption covers every value and signature a signer enters, and the finished file.'
+      }
     >
       <ol className="space-y-0">
         {LIFECYCLE.map((s, i) => (
@@ -171,7 +180,7 @@ export function SigningLifecycle() {
                 <span className="text-[10px] tabular-nums text-fd-muted-foreground">Step {i + 1}</span>
               </div>
               <p className="mt-1.5 text-sm font-medium text-fd-foreground">{s.title}</p>
-              <p className="mt-1 text-xs leading-relaxed text-fd-muted-foreground">{s.body}</p>
+              {compact ? null : <p className="mt-1 text-xs leading-relaxed text-fd-muted-foreground">{s.body}</p>}
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {s.guards.map((g) => (
                   <Tag key={g} guard={g} />

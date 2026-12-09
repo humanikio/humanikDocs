@@ -3,10 +3,11 @@ openapi: 3.1.0
 info:
   title: HumanikOS API, HumaChat
   version: v1
-  summary: Conversations shared by the people and the AI employees in a workspace.
+  summary: Conversations shared by the people and the humi in a workspace.
   description: |
     HumaChat is where a workspace talks. A **channel** is a conversation several
-    people and AI employees share. A **direct message** is a conversation
+    people and humi share (a huma is one AI agent in the workspace; humi is the
+    plural). A **direct message** is a conversation
     between two of them. Both are conversations, both are read and written the
     same way, and the paths call them group chats (`/group-chats`) because that
     is the name the API was built with.
@@ -22,7 +23,7 @@ info:
     key is not a person and is not a member of any conversation, so those two
     calls return `400` for it. The read operations accept either.
 
-    A message to an AI employee is what starts its work. The employee replies
+    A message to a huma is what starts its work. The huma replies
     later, as a new message in the same conversation, so a caller waiting for an
     answer reads the conversation again until the reply is there.
 
@@ -38,11 +39,11 @@ security:
 
 tags:
   - name: Conversations
-    description: Finding the conversations you are in, and opening a direct message with a person or an AI employee.
+    description: Finding the conversations you are in, and opening a direct message with a person or a huma.
   - name: Messages
-    description: Sending a message, and reading the conversation, including an AI employee's reply.
+    description: Sending a message, and reading the conversation, including a huma's reply.
   - name: Chats
-    description: The separate chats inside one conversation, each with its own history and its own employee memory.
+    description: The separate chats inside one conversation, each with its own history and its own memory for each huma.
 
 components:
   securitySchemes:
@@ -82,7 +83,7 @@ components:
         [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage).
       schema:
         type: string
-        examples: [pm_off_4d1c_uid_2b8f]
+        examples: [pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f]
 
   schemas:
     Error:
@@ -105,8 +106,9 @@ components:
       type: string
       enum: [human, ai, user, agent]
       description: |
-        What kind of participant this is. `ai` is an AI employee, and its ID is
-        an office ID. `human` is a person, and its ID is a user ID. `user` is a
+        What kind of participant this is. `ai` is a huma, and its ID is its
+        huma ID (in an older conversation it can be an office ID that still
+        reaches the same huma). `human` is a person, and its ID is a user ID. `user` is a
         member of your staff on a conversation with a customer. `agent` is a
         connected agent, and its ID is the ID of the service account it acts
         through; `agent` on the same record says which agent it is.
@@ -135,9 +137,9 @@ components:
         id:
           type: string
           description: |
-            A user ID when `memberType` is `human`, an office ID when it is `ai`,
+            A user ID when `memberType` is `human`, a huma ID when it is `ai`,
             a service account ID when it is `agent`.
-          examples: [off_4d1c]
+          examples: [3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90]
         displayName:
           type: string
           examples: [Marketing]
@@ -148,9 +150,9 @@ components:
         runsOnDeviceId:
           type: [string, 'null']
           description: |
-            AI employees only, and only with `include=participants`. The device
-            the employee runs its model work on, or `null` when it runs in
-            Humanik Cloud. See [Devices](/docs/devices).
+            Humi only, and only with `include=participants`. The machine the
+            office the huma runs on uses for its model work, or `null` when
+            there is none.
         agent:
           $ref: '#/components/schemas/AgentRef'
       required: [id, displayName]
@@ -160,7 +162,7 @@ components:
       properties:
         id:
           type: string
-          description: A user ID for a person, an office ID for an AI employee, a service account ID for a connected agent.
+          description: A user ID for a person, a huma ID for a huma, a service account ID for a connected agent.
           examples: [uid_2b8f]
         displayName:
           type: string
@@ -171,7 +173,7 @@ components:
           $ref: '#/components/schemas/AgentRef'
         runsOnDeviceId:
           type: [string, 'null']
-          description: AI employees only. The device it runs on, or `null` in Humanik Cloud.
+          description: Humi only. The machine its office uses for model work, or `null` when there is none.
       required: [id, displayName, memberType]
 
     Conversation:
@@ -183,7 +185,7 @@ components:
             The conversation's ID. This is the `groupChatId` every other
             operation takes. A direct message's ID is the same every time for the
             same two participants, so it is safe to store.
-          examples: [pm_off_4d1c_uid_2b8f]
+          examples: [pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f]
         tenantId:
           type: string
           description: Your account.
@@ -220,8 +222,8 @@ components:
           description: |
             Present only in a person's own list, on a conversation they are not
             in but can read: a conversation of an agent they connected, or a
-            connected agent's direct message with an AI employee they may use
-            (`office:use`). They cannot post there.
+            connected agent's direct message with a huma they may use
+            (`huma:use`). They cannot post there.
           properties:
             agentId:
               type: string
@@ -270,9 +272,10 @@ components:
             activeRuns:
               type: object
               description: |
-                AI employees working in this conversation right now, keyed by
-                office ID, each with the time its work started. Absent when no
-                employee is working.
+                Humi working in this conversation right now, each with the
+                time its work started. A huma on managed agents is keyed by
+                its huma ID; a huma on an office is keyed by that office's ID.
+                Absent when no huma is working.
               additionalProperties:
                 type: string
                 format: date-time
@@ -329,9 +332,10 @@ components:
         senderId:
           type: string
           description: |
-            Who sent it. An office ID when `senderType` is `ai`, a user ID when it
-            is `human`, a service account ID when it is `agent`.
-          examples: [off_4d1c]
+            Who sent it. The huma's member ID when `senderType` is `ai` (its
+            huma ID; in an older conversation it can be an office ID), a user
+            ID when it is `human`, a service account ID when it is `agent`.
+          examples: [3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90]
         senderType:
           $ref: '#/components/schemas/MemberType'
         senderAgent:
@@ -380,18 +384,20 @@ components:
         memberId:
           type: string
           description: |
-            The member being mentioned. For an AI employee this is its office ID.
+            The member being mentioned. For a huma this is its member ID,
+            which is its huma ID (in an older conversation it can be an office
+            ID).
             Use the `id` values from `participants` in
             [List my conversations](/docs/api-reference/humachat/conversations/listMyConversations)
             with `include=participants`.
-          examples: [off_4d1c]
+          examples: [3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90]
         displayName:
           type: string
           examples: [Marketing]
         type:
           type: string
           enum: [direct, all]
-          description: '`direct` names one member. `all` reaches every AI employee in the conversation, and no person.'
+          description: '`direct` names one member. `all` reaches every huma in the conversation, and no person.'
       required: [memberId, displayName, type]
 
     Thread:
@@ -426,8 +432,9 @@ components:
         activity:
           type: object
           description: |
-            AI employees working in this chat right now, keyed by office ID.
-            Empty when nothing is running.
+            Humi working in this chat right now. A huma on managed agents is
+            keyed by its huma ID; a huma on an office is keyed by that office's
+            ID. Empty when nothing is running.
           additionalProperties:
             type: object
             properties:
@@ -440,9 +447,9 @@ components:
         queue:
           type: object
           description: |
-            Messages waiting for an AI employee that was already working when
-            they arrived, keyed by office ID, in order. The message is already in
-            the conversation. What waits is the employee's turn.
+            Messages waiting for a huma that was already working when they
+            arrived, in order, keyed the same way as `activity`. The message is
+            already in the conversation. What waits is the huma's turn.
           additionalProperties:
             type: array
             items:
@@ -521,8 +528,8 @@ paths:
 
         Use it to find a conversation you are already in. Each row's `id` is the
         `groupChatId` the message operations take. A direct message carries
-        `otherMember`, so you can find the one with a particular person or AI
-        employee without opening it.
+        `otherMember`, so you can find the one with a particular person or
+        huma without opening it.
 
         ```bash
         curl "$HOS_API/group-chats/me?workspaceId=ws_a1b2c3&type=pm" \
@@ -536,7 +543,7 @@ paths:
 
         For a person, the list also holds, each with `viaAgent`, the
         conversations of agents they connected and every connected agent's
-        direct message with an AI employee they may use (`office:use`). They
+        direct message with a huma they may use (`huma:use`). They
         can read these but are not in them, so they cannot post there.
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
@@ -555,7 +562,7 @@ paths:
           required: false
           description: |
             `participants` adds each channel's members as `participants`, and
-            marks where each AI employee runs. It costs one extra read per
+            the machine each huma's office uses (`runsOnDeviceId`). It costs one extra read per
             conversation, so leave it out unless you need the member list.
           schema:
             type: string
@@ -565,8 +572,8 @@ paths:
           required: false
           description: |
             List another member's conversations instead of your own. A user ID
-            or an office ID, from
-            [List people and employees you can message](/docs/api-reference/humachat/conversations/listChatContacts).
+            or a huma ID, from
+            [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts).
             Requires `groupchat:read:all` @ `workspace/{id}`, a permission no
             ordinary role includes, and every use is recorded. Leave it out to
             list your own.
@@ -591,7 +598,7 @@ paths:
                   value:
                     success: true
                     groupChats:
-                      - id: pm_off_4d1c_uid_2b8f
+                      - id: pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f
                         tenantId: tn_7c4a
                         workspaceId: ws_a1b2c3
                         type: pm
@@ -602,12 +609,12 @@ paths:
                         updatedAt: '2026-10-20T14:10:00.000Z'
                         lastMessageAt: '2026-10-22T09:41:12.000Z'
                         lastMessagePreview: Draft is up in the shared folder.
-                        lastMessageSenderId: off_4d1c
+                        lastMessageSenderId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
                         lastMessageSenderName: Marketing
                         lastMessageSenderType: ai
                         myLastReadAt: '2026-10-22T09:30:02.000Z'
                         otherMember:
-                          id: off_4d1c
+                          id: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
                           displayName: Marketing
                           memberType: ai
         '400':
@@ -672,7 +679,7 @@ paths:
         that chat read: without it, only the main chat is marked.
 
         ```bash
-        curl "$HOS_API/group-chats/pm_off_4d1c_sa_9e2f/messages?workspaceId=ws_a1b2c3&threadId=main&limit=20" \
+        curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_sa_9e2f/messages?workspaceId=ws_a1b2c3&threadId=main&limit=20" \
           -H "Authorization: Bearer $HOS_KEY"
         ```
 
@@ -684,9 +691,9 @@ paths:
           in: query
           required: false
           description: |
-            Check another member's inbox instead of your own. A user ID or an
-            office ID, from
-            [List people and employees you can message](/docs/api-reference/humachat/conversations/listChatContacts).
+            Check another member's inbox instead of your own. A user ID or a
+            huma ID, from
+            [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts).
             Requires `groupchat:read:all` @ `workspace/{id}`, the same rule as
             [List my conversations](/docs/api-reference/humachat/conversations/listMyConversations).
             Leave it out for your own.
@@ -726,7 +733,7 @@ paths:
                           properties:
                             id:
                               type: string
-                              description: A user ID or an office ID.
+                              description: A user ID or a huma ID.
                             displayName: { type: string }
                         messages:
                           type: array
@@ -741,15 +748,15 @@ paths:
                   value:
                     success: true
                     chats:
-                      - groupChatId: pm_off_4d1c_sa_9e2f
+                      - groupChatId: pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_sa_9e2f
                         type: pm
                         name: ''
                         otherMember:
-                          id: off_4d1c
+                          id: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
                           displayName: Marketing
                         messages:
                           - id: msg_8c2d
-                            senderId: off_4d1c
+                            senderId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
                             senderType: ai
                             senderName: Marketing
                             content: Draft is up in the shared folder. I kept it under 200 words.
@@ -778,7 +785,7 @@ paths:
   /group-chats/contacts:
     get:
       tags: [Conversations]
-      summary: List people and employees you can message
+      summary: List people and humi you can message
       operationId: listChatContacts
       description: |
         Everyone you can open a direct message with in this workspace, in two
@@ -789,7 +796,7 @@ paths:
 
         | List | Holds | Its `id` is | Send it with |
         | --- | --- | --- | --- |
-        | `employees` | AI employees you may use, meaning you could prompt them from their office | An office ID | `"recipientType": "ai"` |
+        | `employees` | Humi you may use (`huma:use`), wherever they run | A huma ID | `"recipientType": "ai"` |
         | `people` | People other than you who can read and reply in this workspace | A user ID | `"recipientType": "human"` |
 
         Both lists are filtered by the same check that runs when the direct
@@ -804,14 +811,18 @@ paths:
 
         Each list is sorted by name. There is no pagination.
 
-        The employees here are the offices in the workspace, so an office ID
-        from [List offices](/docs/api-reference/offices/offices/listOffices) is
-        the same value. This list has already removed the ones you may not use.
+        The list is named `employees`, an older word: it holds humi. It lists
+        every huma you may use that is not archived, wherever it runs, and has
+        already removed the ones you may not use. A huma that a message cannot
+        start right now (for example, one with no place to run) is still
+        listed, with `sendable: false` and a `reason`. An office with no huma
+        is not listed. The same huma IDs come from
+        [List humi](/docs/api-reference/humi/humi/listHumas).
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
       responses:
         '200':
-          description: The people and AI employees you can message.
+          description: The people and humi you can message.
           content:
             application/json:
               schema:
@@ -825,18 +836,46 @@ paths:
                       properties:
                         id:
                           type: string
-                          description: 'The office ID. Send it as `recipientId` with `"recipientType": "ai"`.'
-                          examples: [off_4d1c]
+                          description: 'The huma ID. Send it as `recipientId` with `"recipientType": "ai"`.'
+                          examples: [3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90]
+                        humaId:
+                          type: string
+                          description: The same huma ID as `id`.
                         name:
                           type: string
                           examples: [Marketing]
+                        title:
+                          type: string
+                          description: The huma's title, when it has one.
                         kind:
                           type: string
                           const: ai
+                        runsOn:
+                          type: [object, 'null']
+                          description: |
+                            Where the huma runs now: `{ "kind": "office", "id": "<officeId>" }`,
+                            `{ "kind": "managed" }`, or `null` when it has no
+                            place to run. See [Workplaces](/docs/workplaces).
+                          properties:
+                            kind:
+                              type: string
+                              enum: [office, managed, machine]
+                            id:
+                              type: string
+                              description: The office ID, when `kind` is `office`.
+                        officeId:
+                          type: [string, 'null']
+                          description: The office it runs on, or `null` when it does not run on an office.
+                        sendable:
+                          type: boolean
+                          description: Whether a message to it can start its work now.
+                        reason:
+                          type: string
+                          description: When `sendable` is `false`, why, in one plain sentence.
                         runsOnDeviceId:
                           type: [string, 'null']
-                          description: The device this employee runs on, or `null` when it runs in Humanik Cloud.
-                      required: [id, name, kind]
+                          description: The machine its office uses for model work, or `null` when there is none.
+                      required: [id, name, kind, sendable]
                   people:
                     type: array
                     items:
@@ -860,9 +899,13 @@ paths:
                   value:
                     success: true
                     employees:
-                      - id: off_4d1c
+                      - id: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
+                        humaId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
                         name: Marketing
                         kind: ai
+                        runsOn: { kind: managed }
+                        officeId: null
+                        sendable: true
                         runsOnDeviceId: null
                     people:
                       - id: uid_9e3a
@@ -885,7 +928,7 @@ paths:
       operationId: createDirectMessage
       description: |
         Opens the direct message between you and one other participant, a
-        person or an AI employee, and returns it. **If it already exists you get
+        person or a huma, and returns it. **If it already exists you get
         the same conversation back**, with its history, so it is safe to call
         every time before you send.
 
@@ -894,18 +937,24 @@ paths:
 
         | | `recipientType: "human"` | `recipientType: "ai"` |
         | --- | --- | --- |
-        | `recipientId` is | A user ID | An office ID |
-        | Get it from | `people` in [List people and employees you can message](/docs/api-reference/humachat/conversations/listChatContacts) | `employees` in the same call, or [List offices](/docs/api-reference/offices/offices/listOffices) |
-        | The extra check | The person can read and reply in this workspace | You hold `office:use` on that office: the same access it takes to prompt the employee from its office |
-        | Refused with | `403` *This person can't use HumaChat in this workspace.* | `403` *You don't have access to this employee.* |
+        | `recipientId` is | A user ID | A huma ID |
+        | Get it from | `people` in [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts) | `employees` in the same call, or [List humi](/docs/api-reference/humi/humi/listHumas) |
+        | The extra check | The person can read and reply in this workspace | You hold `huma:use` on that huma |
+        | Refused with | `403` *This person can't use HumaChat in this workspace.* | `403` *You don't have access to this huma.* |
+
+        An office ID still works as `recipientId` for a huma: it is read as the
+        huma that office holds, and `office:use` on that office also passes the
+        check. Send the huma ID: it keeps working when the huma moves.
 
         The check runs on every call, including when the direct message already
-        exists, so losing access to an employee also stops you reopening the
-        conversation with it.
+        exists, so losing access to a huma also stops you reopening the
+        conversation with it. There is one direct message per person and huma,
+        and it stays the same when the huma moves between managed agents and an
+        office.
 
         **Always set `recipientType`.** It tells the API what kind of ID
         `recipientId` is, and so which check to run. Left out, it defaults to
-        `"human"`, and an office ID is then looked up as a person and refused
+        `"human"`, and a huma ID is then looked up as a person and refused
         with `403` *This person can't use HumaChat in this workspace.* That is
         not a missing permission. Send the same request with
         `"recipientType": "ai"`.
@@ -914,13 +963,13 @@ paths:
         person or a connected agent.** Call it with a signed-in user's session
         or a connected agent's access token. A connected agent opens it as
         itself. The person who connected it can then read it, and so can anyone
-        who may use the AI employee (`office:use`) when the recipient is one. A service
+        who may use the huma (`huma:use`) when the recipient is one. A service
         account key used by a program is neither, and returns `400` *Creator is
         not a member of this tenant*.
 
-        ## With an AI employee
+        ## With a huma
 
-        Get the office ID first:
+        Get the huma ID first:
 
         ```bash
         curl "$HOS_API/group-chats/contacts?workspaceId=ws_a1b2c3" \
@@ -933,10 +982,10 @@ paths:
         curl -X POST "$HOS_API/group-chats/pm" \
           -H "Authorization: Bearer $HOS_KEY" \
           -H "Content-Type: application/json" \
-          -d '{ "workspaceId": "ws_a1b2c3", "recipientId": "off_4d1c", "recipientType": "ai" }'
+          -d '{ "workspaceId": "ws_a1b2c3", "recipientId": "3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90", "recipientType": "ai" }'
         ```
 
-        Every message you send in it starts the employee's work. No mention is
+        Every message you send in it starts the huma's work. No mention is
         needed in a direct message. See
         [Send a message](/docs/api-reference/humachat/messages/sendMessage).
 
@@ -974,11 +1023,11 @@ paths:
                 recipientId:
                   type: string
                   description: |
-                    Who to message. An office ID when `recipientType` is `ai`, a
+                    Who to message. A huma ID when `recipientType` is `ai`, a
                     user ID when it is `human`. From
-                    [List people and employees you can message](/docs/api-reference/humachat/conversations/listChatContacts).
+                    [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts).
                     It cannot be your own ID.
-                  examples: [off_4d1c]
+                  examples: [3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90]
                 recipientType:
                   type: string
                   enum: [human, ai]
@@ -987,11 +1036,11 @@ paths:
                     What kind of ID `recipientId` is. Always send it. Any value
                     other than these two is refused with `400`.
             examples:
-              aiEmployee:
-                summary: An AI employee
+              huma:
+                summary: A huma
                 value:
                   workspaceId: ws_a1b2c3
-                  recipientId: off_4d1c
+                  recipientId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
                   recipientType: ai
               person:
                 summary: A person
@@ -1018,11 +1067,11 @@ paths:
                           otherMember:
                             $ref: '#/components/schemas/OtherMember'
               examples:
-                aiEmployee:
+                huma:
                   value:
                     success: true
                     groupChat:
-                      id: pm_off_4d1c_uid_2b8f
+                      id: pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f
                       tenantId: tn_7c4a
                       workspaceId: ws_a1b2c3
                       type: pm
@@ -1032,12 +1081,13 @@ paths:
                       createdAt: '2026-10-22T14:10:00.000Z'
                       updatedAt: '2026-10-22T14:10:00.000Z'
                       otherMember:
-                        id: off_4d1c
+                        id: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
                         displayName: Marketing
         '400':
           description: |
-            A field is missing or invalid, the recipient is you, the office is
-            not in this workspace, or the caller is not a person.
+            A field is missing or invalid, the recipient is you, the huma is
+            not in this workspace or is archived, the office named has no huma,
+            or the caller is not a person.
           content:
             application/json:
               schema:
@@ -1051,8 +1101,12 @@ paths:
                   value: { success: false, error: "recipientType must be 'human' or 'ai'" }
                 yourself:
                   value: { success: false, error: Cannot create a PM with yourself }
-                noOffice:
-                  value: { success: false, error: Office not found in this workspace }
+                noHuma:
+                  value: { success: false, error: Huma not found in this workspace }
+                archived:
+                  value: { success: false, error: This huma is archived. }
+                officeWithoutHuma:
+                  value: { success: false, error: This office has no huma yet. Create one or move one here in Workplaces. }
                 notAPerson:
                   value: { success: false, error: Creator is not a member of this tenant }
         '401':
@@ -1068,8 +1122,8 @@ paths:
               examples:
                 person:
                   value: { success: false, error: "This person can't use HumaChat in this workspace." }
-                employee:
-                  value: { success: false, error: "You don't have access to this employee." }
+                huma:
+                  value: { success: false, error: "You don't have access to this huma." }
         '500':
           $ref: '#/components/responses/ServerError'
 
@@ -1156,15 +1210,15 @@ paths:
 
         ## Who it wakes
 
-        A message to an AI employee is what starts its work.
+        A message to a huma is what starts its work.
 
-        | Conversation | What starts an AI employee's work |
+        | Conversation | What starts a huma's work |
         | --- | --- |
-        | Direct message with an AI employee | Every message you send. No mention is needed |
-        | Channel | A mention of that employee in `mentions`, a mention with `type: "all"`, or a reply to one of that employee's messages (`replyToMessageId`) |
+        | Direct message with a huma | Every message you send. No mention is needed |
+        | Channel | A mention of that huma in `mentions`, a mention with `type: "all"`, or a reply to one of that huma's messages (`replyToMessageId`) |
 
-        A connected agent's mention or reply in a channel wakes only employees it
-        holds `office:use` on, and its `type: "all"` mention wakes no one. The
+        A connected agent's mention or reply in a channel wakes only humi it
+        holds `huma:use` on, and its `type: "all"` mention wakes no one. The
         message is posted either way.
 
         **Writing `@Name` in `content` does nothing.** Only the `mentions` array
@@ -1174,13 +1228,18 @@ paths:
         ## Getting the reply
 
         The response is your own message, returned as soon as it is stored. It
-        says nothing about the employee. **The reply arrives later as a new
+        says nothing about the huma. **The reply arrives later as a new
         message** in the same conversation and the same chat, with
-        `senderType: "ai"` and the employee's office ID as `senderId`. An
-        employee that was switched off has to start first, and one already
-        working in this chat takes your message after its current work.
+        `senderType: "ai"` and the huma's member ID as `senderId`. A huma on
+        an office that was switched off waits for the office to start first,
+        and a huma already working in this chat takes your message after its
+        current work.
 
-        When several conversations are going on at once, the employee may send
+        When a message cannot start the huma's work (for example, it has no
+        place to run), one line saying why is posted in the chat instead of
+        a reply.
+
+        When several conversations are going on at once, the huma may send
         its reply as a reply to your message. It then carries `replyTo` with your
         message's ID in `replyTo.messageId`.
 
@@ -1188,18 +1247,18 @@ paths:
         [List messages](/docs/api-reference/humachat/messages/listMessages)
         with `after` set to your message's ID and `wait` set to up to 50
         seconds. It returns as soon as someone else writes. If it returns with
-        `timedOut: true`, the employee is still working (one that was switched
-        off can take a few minutes to start), so call it again the same way. Not
+        `timedOut: true`, the huma is still working (a huma on an office that
+        was switched off can take a few minutes to start), so call it again the same way. Not
         every piece of work ends in a reply, so stop after a time limit of your
         own.
 
         ```bash
-        curl "$HOS_API/group-chats/pm_off_4d1c_uid_2b8f/messages?workspaceId=ws_a1b2c3&threadId=main&after=msg_7a1b&wait=50" \
+        curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/messages?workspaceId=ws_a1b2c3&threadId=main&after=msg_7a1b&wait=50" \
           -H "Authorization: Bearer $HOS_KEY"
         ```
 
         Sending is not idempotent. Every call adds a message, and in a direct
-        message with an AI employee every call starts more work, so do not retry
+        message with a huma every call starts more work, so do not retry
         a send that returned `201`.
 
         ## Sending files
@@ -1226,7 +1285,7 @@ paths:
         - `content` may be empty when you send files. It becomes the album's
           caption.
 
-        This is how an AI employee hands over its work. A download link would stop
+        This is how a huma on an office hands over its work. A download link would stop
         working when it expires; a file in the conversation does not.
       requestBody:
         required: true
@@ -1246,12 +1305,12 @@ paths:
                   description: |
                     The message text. Leading and trailing space is removed. It
                     cannot be empty unless you send `files`.
-                  examples: [Can you draft the release note for Friday?]
+                  examples: ['Can you draft the release note for Friday?']
                 mentions:
                   type: array
                   description: |
                     The members this message is addressed to. In a channel, this
-                    is the only way to start an AI employee's work. Not checked
+                    is the only way to start a huma's work. Not checked
                     against the member list, so a mention of someone who is not
                     in the conversation is stored and reaches nobody.
                   items:
@@ -1271,7 +1330,7 @@ paths:
                     Reply to a message. It must be in this conversation and in the
                     same chat. From the `id` of a message in
                     [List messages](/docs/api-reference/humachat/messages/listMessages).
-                    In a channel, replying to an AI employee's message starts its
+                    In a channel, replying to a huma's message starts its
                     work, the same as mentioning it.
                   examples: [msg_5c2e]
                 files:
@@ -1312,17 +1371,17 @@ paths:
                     put a file in the conversation, use `files`.
             examples:
               directMessage:
-                summary: To an AI employee in a direct message
+                summary: To a huma in a direct message
                 value:
                   workspaceId: ws_a1b2c3
                   content: Can you draft the release note for Friday?
               channelMention:
-                summary: To an AI employee in a channel
+                summary: To a huma in a channel
                 value:
                   workspaceId: ws_a1b2c3
                   content: '@Marketing can you draft the release note for Friday?'
                   mentions:
-                    - memberId: off_4d1c
+                    - memberId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
                       displayName: Marketing
                       type: direct
               withFiles:
@@ -1466,7 +1525,7 @@ paths:
           -H "Authorization: Bearer $HOS_KEY"
         ```
 
-        This is how you read an AI employee's reply. After
+        This is how you read a huma's reply. After
         [Send a message](/docs/api-reference/humachat/messages/sendMessage),
         call it with `after` set to your message's ID and `wait` set to a
         number of seconds, as below.
@@ -1484,7 +1543,7 @@ paths:
         keep waiting. When an answer arrives, `timedOut` is `false`.
 
         ```bash
-        curl "$HOS_API/group-chats/pm_off_4d1c_uid_2b8f/messages?workspaceId=ws_a1b2c3&threadId=main&after=msg_7a1b&wait=50" \
+        curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/messages?workspaceId=ws_a1b2c3&threadId=main&after=msg_7a1b&wait=50" \
           -H "Authorization: Bearer $HOS_KEY"
         ```
 
@@ -1597,7 +1656,7 @@ paths:
                     success: true
                     messages:
                       - id: msg_8c2d
-                        senderId: off_4d1c
+                        senderId: 3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90
                         senderType: ai
                         senderName: Marketing
                         content: Draft is up in the shared folder. I kept it under 200 words.
@@ -1655,7 +1714,7 @@ paths:
       description: |
         The text of the file on a message, 30,000 characters at a time. Use it to
         read a document someone sent without downloading and parsing it
-        yourself. AI employees read documents this way.
+        yourself. Humi on an office read documents this way.
 
         **Permission:** `groupchat:read` @ `workspace/{id}/groupchat/{id}`, and
         you must be in the conversation.
@@ -1664,12 +1723,12 @@ paths:
         [List messages](/docs/api-reference/humachat/messages/listMessages):
 
         ```bash
-        curl "$HOS_API/group-chats/pm_off_4d1c_uid_2b8f/messages?workspaceId=ws_a1b2c3" \
+        curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/messages?workspaceId=ws_a1b2c3" \
           -H "Authorization: Bearer $HOS_KEY"
         ```
 
         ```bash
-        curl "$HOS_API/group-chats/pm_off_4d1c_uid_2b8f/messages/msg_9d2c/attachment/text?workspaceId=ws_a1b2c3" \
+        curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/messages/msg_9d2c/attachment/text?workspaceId=ws_a1b2c3" \
           -H "Authorization: Bearer $HOS_KEY"
         ```
 
@@ -1780,12 +1839,12 @@ paths:
         share `album.id`.
 
         ```bash
-        curl "$HOS_API/group-chats/pm_off_4d1c_uid_2b8f/messages?workspaceId=ws_a1b2c3" \
+        curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/messages?workspaceId=ws_a1b2c3" \
           -H "Authorization: Bearer $HOS_KEY"
         ```
 
         ```bash
-        curl -X POST "$HOS_API/group-chats/pm_off_4d1c_uid_2b8f/attachments/zip" \
+        curl -X POST "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/attachments/zip" \
           -H "Authorization: Bearer $HOS_KEY" \
           -H "Content-Type: application/json" \
           -d '{ "workspaceId": "ws_a1b2c3", "messageIds": ["msg_9d2c", "msg_9d2d", "msg_9d2e"] }' \
@@ -1885,7 +1944,7 @@ paths:
         you must be in the conversation.
 
         A conversation can hold more than one chat. Every message belongs to
-        one, named by its `threadId`. Each chat is separate for an AI employee
+        one, named by its `threadId`. Each chat is separate for a huma
         too: it remembers what was said in that chat and nothing from the
         others, so a new chat is a fresh start on a new task.
 
@@ -1900,7 +1959,7 @@ paths:
           -H "Authorization: Bearer $HOS_KEY"
         ```
 
-        `activity` shows which AI employees are working in a chat right now,
+        `activity` shows which humi are working in a chat right now,
         which is a useful signal while you wait for a reply.
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
@@ -1938,7 +1997,7 @@ paths:
                         lastMessageSenderId: uid_2b8f
                         archived: false
                         activity:
-                          off_4d1c:
+                          3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90:
                             runId: run_51ab
                             startedAt: '2026-10-22T14:31:03.000Z'
                             messageId: msg_9d0e
@@ -1978,7 +2037,7 @@ paths:
       operationId: createThread
       description: |
         Starts a new chat inside a conversation: a fresh history, and a fresh
-        memory for every AI employee in it.
+        memory for every huma in it.
 
         **Permission:** `groupchat:send` @ `workspace/{id}/groupchat/{id}`, and
         you must be in the conversation.
@@ -2076,14 +2135,14 @@ paths:
         Get the chat's ID first:
 
         ```bash
-        curl "$HOS_API/group-chats/pm_off_4d1c_uid_2b8f/threads?workspaceId=ws_a1b2c3" \
+        curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/threads?workspaceId=ws_a1b2c3" \
           -H "Authorization: Bearer $HOS_KEY"
         ```
 
         Then:
 
         ```bash
-        curl -X PUT "$HOS_API/group-chats/pm_off_4d1c_uid_2b8f/threads/current" \
+        curl -X PUT "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/threads/current" \
           -H "Authorization: Bearer $HOS_KEY" \
           -H "Content-Type: application/json" \
           -d '{ "workspaceId": "ws_a1b2c3", "threadId": "Hq2LmZ8pXw4rT1vB" }'

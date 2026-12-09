@@ -1,21 +1,26 @@
 {
-  "title": "Your Machines",
+  "title": "Tether",
   "root": true,
   "pages": [
-    "---Get started---",
+    "---Start here---",
     "index",
-    "install",
+    "cloud-hands",
+    "setup",
+    "example",
+    "---Your machine---",
+    "[The Humanik app](/docs/app)",
+    "[Install the app](/docs/app/install)",
     "run-modes",
-    "humanikd",
-    "desktop-app",
-    "---Frameworks---",
     "frameworks",
+    "browser",
     "---How it works---",
     "trust",
     "how-work-reaches-it",
     "tool-calls",
     "office-tools",
-    "example",
-    "browser"
+    "---Limits and cost---",
+    "fallback",
+    "limits",
+    "billing"
   ]
 }

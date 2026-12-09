@@ -1,30 +1,32 @@
 ---
 title: Synced channels
-description: Keep a HumaChat conversation in step with a Telegram group, and where text message conversations with customers live.
+description: Keep a HumaChat conversation in step with a Telegram group, what a huma does there depending on where it runs, and where text message conversations with customers live.
 ---
 
 A synced channel is another place the same conversation appears. A message sent in
 HumaChat reaches it, and a message sent there appears in HumaChat.
 
-Telegram is the channel you can connect. Text message conversations with customers
-work differently, and they are covered at the end of this page.
+Telegram is the channel you can connect. This page covers what connecting does, what
+to set up first, what a [huma](/docs/humi) does in a synced group, and how to
+disconnect. Text message conversations with customers work differently, and they are
+covered at the end of this page.
 
 ## What connecting does
 
 Connecting a conversation creates a private Telegram group for it, named after the
-conversation, and adds the people and AI employees who are in the conversation at
-that moment. From then on:
+conversation, and adds the people who are in the conversation at that moment. From
+then on:
 
 | Direction | What happens |
 | --- | --- |
 | **Telegram to HumaChat** | A message appears under the name of the person who wrote it. It always lands in the conversation's **Main** chat, because Telegram has no separate chats |
-| **HumaChat to Telegram** | A person's message is posted in the group by a shared HumanikOS account, starting with **From:** and their name. An AI employee's reply is posted by that employee's own bot |
+| **HumaChat to Telegram** | A person's message is posted in the group by a shared HumanikOS account, starting with **From:** and their name. A reply from a huma on an office is posted by its own bot |
 
 <Callout type="warn">
   **Every chat in the conversation is sent to Telegram, not only Main.** If a
-  conversation has several chats, messages from all of them appear in the one
-  Telegram group, including an employee's replies in them. Replies from Telegram
-  come back into Main. Keep a task you do not want in the Telegram group in a
+  conversation has several threads, messages from all of them appear in the one
+  Telegram group, including a huma's replies in them. Replies from Telegram come
+  back into Main. Keep a task you do not want in the Telegram group in a
   conversation that is not synced.
 </Callout>
 
@@ -43,15 +45,16 @@ The username is checked against Telegram when you link, so it has to exist. If y
 do not have one, set it in Telegram first, under Settings then Username. Nobody can
 do this for someone else, because it is their account.
 
-**2. Each AI employee that should take part needs its own bot.** An employee speaks
-in Telegram under its own name, so it needs its own Telegram bot rather than
-borrowing anyone else's:
+**2. Each huma that should speak in Telegram needs its own bot, set on its office.**
+A huma speaks in Telegram under its own name, so it needs its own Telegram bot rather
+than borrowing anyone else's. The bot belongs to the office the huma runs on, so only
+a huma on an office can post in Telegram (see [Humi in a synced group](#humi-in-a-synced-group)):
 
 1. Open [@BotFather](https://t.me/BotFather) in Telegram.
 2. Send `/newbot`, or pick a bot you already made.
 3. Copy the HTTP API token it gives you.
-4. In the workspace, open the office, then the employee, then **Gateways**, and
-   paste the token into the Telegram card.
+4. In the workspace, open the huma's office, then **Gateways**, and paste the token
+   into the Telegram card.
 
 <Callout type="warn">
   **That token is a credential.** Anyone holding it can act as that bot. Paste it
@@ -73,11 +76,8 @@ When it finishes, it tells you who was added. Anyone who could not be added is
 named, so you know who still has a step to do, and there is an invite link you can
 copy and share.
 
-There is one other place to connect: starting a private chat with an employee from
-its office on the Board. When both you and the employee are ready (your account is
-linked and the employee has a bot), that dialog offers **Create the private
-Telegram chat now**. The usual New message and New group flows do not connect
-Telegram. Connect from the header afterwards.
+The usual **New message** and **New group** flows do not connect Telegram. Connect
+from the header afterwards.
 
 The icons beside a conversation's name show where it is synced. Click them to see
 everyone in the conversation and where each of them stands with the Telegram group:
@@ -87,7 +87,6 @@ everyone in the conversation and where each of them stands with the Telegram gro
 | **In group** | They are in the Telegram group and their messages sync |
 | **Invite sent** | Their privacy settings refused a direct add, so they were sent an invite link to accept |
 | **+** | They are ready but not in the group yet. Shown only to people who can manage the conversation. Choose it to add them |
-| **Set up bot** | An AI employee whose office has no Telegram bot yet. It opens the office's **Gateways** page |
 | **Link Telegram** | You have not linked your own Telegram account yet. It opens your profile |
 | **Has not linked Telegram** | Another person who has not linked their account. Only they can do that |
 
@@ -101,8 +100,19 @@ Nothing here fails loudly, which is why the order matters.
 | --- | --- |
 | A person has not linked Telegram | They are named after you connect, as somebody who could not be added |
 | Their Telegram privacy settings refuse group invitations | They are sent an invite link instead, and have to accept it |
-| An AI employee has no bot | It is not added. It still answers in HumaChat, and its replies are not posted in Telegram |
+| A huma's office has no bot | Its replies are not posted in Telegram. It still answers in HumaChat |
 | Someone joined the Telegram group some other way | Their messages are not brought into HumaChat. Only people added through the sync are recognised |
+
+## Humi in a synced group
+
+| Where the huma runs | In the Telegram group |
+| --- | --- |
+| **An office, with a bot** | Its replies are posted by its own bot. A message or reply in Telegram that is meant for it wakes it |
+| **An office, with no bot** | Its replies are not posted in Telegram. It still answers in HumaChat |
+| **Managed agents** | A message in Telegram can wake it, and its answer appears in HumaChat only. Its answers are not posted to Telegram today |
+
+Where a huma runs is set in [Workplaces](/docs/workplaces). If a synced group needs a
+huma's answers in Telegram, run that huma on an office with its own bot.
 
 ## Changes after connecting
 
@@ -113,7 +123,6 @@ changes on its own.
 | --- | --- |
 | **Someone joins the conversation later** | They are not added to Telegram automatically. Anyone who can manage the conversation adds them with **+** in the list above. An administrator can also add them from the Console, under **HumaChat**, on the conversation's Telegram card |
 | **Someone links Telegram after you connected** | The same: **+** appears next to their name once they have linked |
-| **An AI employee gets a bot after you connected** | The same: **+** appears next to it once the bot is set up |
 | **Someone leaves the conversation** | They stay in the Telegram group, and anything they write there is no longer brought into HumaChat. Remove them in Telegram if they should not see it |
 
 ## Replies
@@ -126,18 +135,18 @@ is always shown. A bar above the message box shows who you are replying to; clic
 to go to that message, or press **Esc** or **×** to cancel. You can reply with text,
 a file, or several files. The reply arrives in Telegram as a Telegram reply.
 
-Replying to an AI employee's message starts its work, the same as an @mention, whether
-you reply in HumaChat or in Telegram. It is told which message the reply answers. An AI
-employee can also reply to a specific message when that makes its answer clearer, and
-its reply shows in Telegram as a reply from its bot.
+Replying to a huma's message starts its work, the same as an @mention, whether you
+reply in HumaChat or in Telegram. It is told which message the reply answers. A huma
+on an office can also reply to a specific message when that makes its answer
+clearer, and its reply shows in Telegram as a reply from its bot.
 
 Some limits apply for now:
 
 - A reply to a message sent before replies were supported still shows the quote,
   but clicking it does not take you to the original. A HumaChat reply to such a
   message arrives in Telegram as an ordinary message.
-- In a direct message, a message you send while the AI employee is still working is
-  held until it finishes, and is then sent without the reply.
+- In a direct message, a message you send while the huma is still working is held
+  until it finishes, and is then sent without the reply.
 
 ## Disconnecting
 
@@ -155,9 +164,10 @@ exists because the customer texted one of your numbers, or because someone texte
 called or emailed that contact from the CRM.
 
 These conversations are not in HumaChat's list. They are in the CRM, under
-**Conversations**, next to the contact they belong to. There, a reply from an AI
-employee or from someone on your team is sent to the customer as a text, from one of
-your numbers.
+**Conversations**, next to the contact they belong to. There, a reply from a huma on
+an office or from someone on your team is sent to the customer as a text, from one
+of your numbers. Who can read these conversations is on
+[Who can read what](/docs/humachat/who-can-read).
 
 STOP, START and HELP are handled before a message reaches the conversation, and they
 count only when they are the whole message. See
@@ -169,7 +179,7 @@ count only when they are the whole message. See
   <Card
     title="HumaChat"
     href="/docs/humachat"
-    description="Channels and direct messages for people and AI employees."
+    description="Direct messages and group chats for people and humi."
   />
   <Card
     title="Phone numbers"

@@ -1,18 +1,32 @@
 ---
+icon: pebble-integration
 title: Checking a plugin
-description: Have Nova make one real call through the office, and read exactly what it sent and what came back.
+description: Have Nova make one real call where the huma's own calls are made, and read exactly what it sent and what came back.
 ---
 
-A plugin that saves cleanly can still be wrong: the wrong authentication type, a path the API
-does not have, a setting that was never filled in. The way to know is one real call.
+A plugin that saves cleanly can still be wrong: the wrong sign-in type, a path the API does not
+have, a setting that was never filled in. The way to know is one real call.
 
-**Ask Nova to check it.** Nova makes the call through the office, the same way the employee
-would, and tells you what happened.
+**Ask Nova to check it.** Nova makes the call the same way the huma would, from the same place,
+and tells you what happened.
 
 ```
-Check the Google Analytics plugin. Run ga4_run_report for sessions by channel over the
-last 7 days, and leave the property ID out.
+Check the Google Analytics plugin on this huma. Run ga4_run_report for sessions by channel over
+the last 7 days, and leave the property ID out.
 ```
+
+A check needs `huma:manage` on the huma, because it uses the plugin's real credential.
+
+## Where the call is made
+
+A check is made where the huma's own calls are made, so a passing check proves the path the huma
+really uses.
+
+| The huma runs on | The check is made |
+| --- | --- |
+| [Managed agents](/docs/managed-agents) | On Humanik's servers, by a fresh process for that one call, exactly like the huma's own plugin calls |
+| [An office](/docs/workplaces/offices) | In the office. The office must be running. If it is asleep, ask Nova to wake it first |
+| No workplace | Nowhere. The check is refused until the huma is placed |
 
 ## A check changes nothing
 
@@ -24,57 +38,59 @@ secrets in that turn. If it finds something to fix, it tells you what and asks b
 
 | | Means |
 | --- | --- |
-| **Reached** | Whether the office answered. A check runs in the office, so the office must be running. If it is asleep, ask Nova to wake it first |
+| **Reached** | Whether the call could be made at all: the office answered, or the managed call ran |
 | **Status** | The status code your software returned |
 | **Result** | The start of the response, so you can see it is the data you expected |
-| **Sign-in used** | The authentication type and where the credential was placed, without the credential |
-| **Filled** | Every parameter the office filled in from a default, and where from: `config.PROPERTY_ID`, or `literal` for a fixed value |
+| **Sign-in used** | The sign-in type and where the credential was placed, without the credential |
+| **Filled** | Every parameter filled in from a default, and where from: `config.PROPERTY_ID`, or `literal` for a fixed value |
 
-The call goes out exactly as an employee's call would: the office signs in, fills in the
-defaults and attaches the credential. Neither you nor Nova sees the key.
+The call goes out exactly as the huma's call would: the sign-in, the defaults and the credential
+are all added the same way. Neither you nor Nova sees the key.
 
-<Callout>
-  **A check that runs while the office is still starting can fail with "the office did not
-  answer".** Wait until the office is running and check again. A failed attempt changes
-  nothing.
-</Callout>
+**When a check cannot be made**, Nova says why:
 
-## The check is written into your chat with the employee
+| Answer | Means |
+| --- | --- |
+| "the office did not answer within 60s" | The office is not running yet, or is still starting. Wait until it runs and check again. A failed attempt changes nothing |
+| "This huma has no identity (service account) yet, so it cannot make a plugin call." | The huma on managed agents has no identity of its own yet, so it cannot read its vault |
+| A refusal saying the huma runs on no office and not on managed agents | The huma is not placed in a workplace |
 
-Every check also leaves one line in [your Nova chat with that
-employee](/docs/humachat#novas-chats-with-ai-employees), so the record outlasts the
-conversation:
+## On an office, the check is written into your Nova chat
+
+For a huma that runs in an office, every check also leaves one line in your Nova chat with that
+office, so the record outlasts the conversation:
 
 ```
 Nova checked ga4_run_report on Google Analytics 4 Data API: 200. Defaults: propertyId from config.PROPERTY_ID.
 ```
 
-A failed call adds "(failed)" after the status. A check that never reached the office says
-"office not reached" and why. The line does not wake the employee.
+A failed call adds "(failed)" after the status. A check that never reached the office says so,
+and why. The line does not wake the huma. A huma on managed agents gets no such line; the result
+is in the Nova chat where you asked.
 
 ## Calls that change something
 
 A check sends a real request. For a read that is harmless. For a call that creates, changes or
-deletes something, the check really does it: confirming a "create invoice" endpoint creates an
+deletes something, the check really does it: checking a "create invoice" endpoint creates an
 invoice. So a check of anything other than a `GET` has to be marked as meant to change
 something, and it is refused otherwise. Ask for a check like that only when you mean it.
 
 So a plugin can end up part checked: its reads confirmed, its writes declared but never sent.
 
-## A check proves the plugin, not the running employee
+## A check proves the plugin as it is saved now
 
-A check reads the plugin as it is saved now. The employee uses the plugin as it was when its
-office last started. So a check can pass on a change the employee does not have yet.
-
-After changing a plugin, [restart the office](/docs/plugins#changes-reach-the-employee-when-the-office-restarts),
-then ask the employee itself to use the tool if you want to see it working end to end.
+A check reads the plugin as it is saved now. On managed agents the huma uses the same plugin from
+its next turn, so the two agree. On an office, the huma uses the plugin as it was when the
+office's gateway last restarted, so a check can pass on a change the huma does not have yet. See
+[When a change reaches the huma](/docs/plugins#when-a-change-reaches-the-huma), then ask the huma
+itself to use the tool if you want to see it working end to end.
 
 ## From a check to a verified skill
 
-A check that passes is also what earns a plugin's skill the `verified` stamp. When Nova checks a
-declared endpoint against the live API and then publishes the skill in the same turn, the skill
-is stamped `verified` and locked against routine rewrites. The stamp cannot be set any other way.
-See [Plugin skills](/docs/plugins/skills#where-the-body-came-from-matters).
+A check that passes is also what earns a plugin's skill the **Verified** stamp. When Nova checks
+a declared read endpoint against the live API and then publishes the skill in the same turn, the
+skill is stamped **Verified** and locked against automatic compiles. The stamp cannot be set any
+other way. See [Live check and stamp](/docs/plugins/compiler#d-live-check-and-stamp).
 
 ## Next steps
 
@@ -83,7 +99,7 @@ See [Plugin skills](/docs/plugins/skills#where-the-body-came-from-matters).
     What "filled" is telling you
   </Card>
   <Card title="Plugin skills" href="/docs/plugins/skills">
-    The verified stamp, and what it protects
+    The Verified stamp, and what it protects
   </Card>
   <Card title="How a plugin signs in" href="/docs/plugins/sign-in">
     When the status is a 401

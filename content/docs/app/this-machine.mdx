@@ -1,0 +1,94 @@
+---
+title: This machine
+description: "The Humanik app's This machine area: whether humanikd is running and connected, and its tabs for run mode, access, sleep, the service, the key, the settings file, logs and updates."
+---
+
+**This machine** is where the Humanik app runs [Tether](/docs/devices) on this
+computer. It shows whether [humanikd](/docs/app/humanikd) is running and
+connected, and it sets everything humanikd does here.
+
+This page covers each tab in the app's order. Setting up the program behind the
+run mode (Claude Code, OpenClaw or Ollama) is on
+[Frameworks and models](/docs/app/frameworks-and-models).
+
+## The tabs
+
+| Tab | What it is for |
+| --- | --- |
+| **Overview** | What needs you right now |
+| **Run mode** | The one program every job on this computer goes to |
+| **Access** | What jobs may do on this computer |
+| **Sleep** | When humanikd keeps the computer awake |
+| **Service** | The background service humanikd runs as |
+| **Link and key** | This computer's enrolment and its key |
+| **Settings file** | The config file itself |
+| **Logs** | humanikd's log |
+| **Updates** | Versions and updates for humanikd, the app and the programs that do the work |
+
+## Overview
+
+**Overview** lists what needs you, such as humanikd not running, a framework
+that is too old, or a Claude Code that cannot be found. It also says when
+humanikd or the app is out of date.
+
+## Run mode
+
+**Run mode** is the main setting for this computer. It chooses the one program
+that every job goes to: Claude Code or OpenClaw (frameworks, which run the whole
+job with tools) or Ollama (a model, which answers with text only).
+
+The run mode decides the Tether kind: Ollama makes this a Tether Model machine,
+and Claude Code or OpenClaw a Tether Runtime machine. How to choose is on
+[Run modes](/docs/devices/run-modes).
+
+## Access
+
+**Access** sets what jobs may do on this computer. It is the same
+[ceiling](/docs/devices#the-rule-that-makes-this-safe) as the config file, in a
+form. A job may ask for part of the ceiling, and never more. Humanik cannot
+widen it.
+
+## Sleep
+
+**Sleep** decides when humanikd keeps the computer awake: never, while a job runs
+(the default), or all the time.
+
+## Service
+
+**Service** is the background service that runs humanikd and starts it when you
+log in. It is the same service as `humanikd service`. How it runs on each system
+is on [humanikd](/docs/app/humanikd#how-it-runs).
+
+## Link and key
+
+**Link and key** shows this computer's enrolment and this machine's key. The key
+is `identity.json` in `~/.humanikd`. Without it, this computer cannot connect as
+itself again, and you add it again with a new code from **Add machine**. See
+[humanikd](/docs/app/humanikd#its-files).
+
+## Settings file
+
+**Settings file** shows the config file itself, `config.yaml`. Every settings
+page can show the change to the file before you save. Saving keeps the old file
+as `config.yaml.bak` and restarts humanikd, because humanikd reads the file only
+when it starts.
+
+## Logs
+
+**Logs** shows humanikd's log, `serve.log`. It is the first place to look when
+something is wrong.
+
+## Updates
+
+**Updates** updates humanikd and the app, and lists the version of each program
+this computer uses for work (Claude Code, OpenClaw, Ollama). One older than
+humanikd works with is flagged, and Claude Code can be updated from there. How
+an update runs is on [Updating](/docs/app/updating).
+
+## Next steps
+
+<Cards>
+  <Card title="Frameworks and models" href="/docs/app/frameworks-and-models" description="Claude Code, OpenClaw, Ollama, and linking this computer's Chrome." />
+  <Card title="Run modes" href="/docs/devices/run-modes" description="What your machine runs for a huma: Tether Model or Tether Runtime." />
+  <Card title="Updating" href="/docs/app/updating" description="Update humanikd and the app from the app or with the install command." />
+</Cards>

@@ -1,248 +1,106 @@
 ---
+icon: pebble-integration
 title: Plugin skills
-description: The document generated from a plugin, and what makes it worth trusting.
+description: The document the compiler writes from a plugin, what it never contains, and what Generated, Manual and Verified mean.
 ---
 
-Connecting software gives an employee two separate things.
+Connecting software gives a huma two separate things.
 
-The **plugin** is the connection: a host, an authentication scheme, and a
-reference to a credential. It is what the office uses to actually make a call.
+The **plugin** is the connection: a host, a sign-in type, and a pointer to a credential. It is
+what a call actually goes through.
 
-The **skill** is a Markdown document describing that software, generated from the
-plugin record. It is what the employee reads to know the connection exists
-and what to do with it.
+The **skill** is a document describing that software, written from the plugin record by
+[the compiler](/docs/plugins/compiler). It is what the huma reads to know the connection exists
+and what to do with it. You see it on the plugin's **Skill** page.
 
 <Callout>
-  **This page is about skills that come from a plugin.** For what a skill
-  is in general, how it reaches the employee, and how it differs from a protocol,
-  see [Skills and protocols](/docs/skills-and-protocols).
+  **This page is about skills that come from a plugin.** For what a skill is in general, how it
+  reaches a huma, and how it differs from a protocol, see
+  [Skills](/docs/humi/skills).
 </Callout>
 
-## How the document gets written
+## The record is the input
 
-Two steps, both automatic.
+Everything the skill says about your software is derived from what the plugin declares: its
+tools, their parameters, its settings. That is why
+[declaring endpoints](/docs/plugins/creating#endpoints-are-the-part-that-matters) is the highest
+value thing you can do to a plugin. A plugin with no endpoints gets a skill with one or two
+example calls, marked as unconfirmed.
 
-<Steps>
+The skill also states the plugin's id, so the huma knows which plugin a call should go to. See
+[Calling a plugin](/docs/plugins/calling).
 
-<Step>
-**Sync.** The plugin is linked to a skill document. The link is a stable
-back reference, so the same plugin always updates the same skill rather than
-creating a second one.
-</Step>
+**A compiled skill cannot be edited by hand.** The **Skill** page says so: change the plugin and
+the compiler writes the skill again. To change what the skill says, change the plugin, or ask
+Nova to rewrite it.
 
-<Step>
-**Compile.** A model reads the plugin record and writes the body: what the
-software is, what each declared endpoint does, and what arguments it takes. It is
-also shown the version it is replacing, so a rewrite builds on what is already
-there instead of starting from nothing.
-</Step>
-
-</Steps>
-
-The record is the input. Everything the document says about your software is
-derived from what the plugin declares, which is why
-[declaring endpoints](/docs/plugins/creating#endpoints-are-the-part-that-matters)
-is the highest value thing you can do to a connection.
-
-## What a regeneration keeps
-
-A rewrite is shown the previous body, and what it may do with that body depends on
-what the body was worth.
-
-| Previous `contentSource` | What the rewrite does with it |
-| --- | --- |
-| `manual` | Preserves it. Wording, examples and ordering stay, and only what the plugin contradicts is changed |
-| `verified` | Reproduces every endpoint, parameter and response shape exactly. Prose and ordering may improve, paths may not change |
-| `generated` | Reuses the structure, and re-derives the claims from the plugin record |
-
-The `generated` rule is the strictest on purpose. An endpoint in an unconfirmed
-document was written by a previous run of the same process, so treating it as
-evidence would let one guess become permanent by repetition.
-
-<Callout type="warn">
-  **A rewrite that would know less than the document it replaces is refused.**
-  When a plugin declares no endpoints, there is little for a rewrite to
-  re-derive claims from, and the result can be a thinner document than the one it
-  replaces. That is not an improvement: skills have no version history, so a
-  section lost this way cannot be recovered. A rewrite that drops whole sections
-  is retried with the missing headings named, and if it still comes back short,
-  the existing skill is kept and the compile reports why. The usual cause is a
-  plugin with no declared endpoints.
-</Callout>
-
-## A generated skill contains no credentials and no commands
+## A skill contains no credentials and no commands
 
 Read one and you will notice two absences. Both are deliberate.
 
-**There is no authentication section.** The employee never authenticates. The
-office attaches the key and signs the request, so a document telling the employee
-how to build an auth header would be describing work it does not do.
+**There is no authentication section.** The huma never signs in. The credential is added to the
+request for it, so a document telling the huma how to build an auth header would be describing
+work it does not do.
 
-**There are no shell commands.** No `curl`, no `fetch`, no scripts. An employee
-calls a plugin as a tool, and an employee running on
-[a machine you own](/docs/devices) has no shell in the office at all. A document
-full of commands works in one place and fails in the other.
+**There are no shell commands.** No `curl`, no `fetch`, no scripts. A huma calls a plugin as a
+tool, in every [workplace](/docs/workplaces). A huma on managed agents cannot run commands at all, and a
+huma that [thinks with your machine](/docs/workplaces/machines) does not get your plugin's secret
+there. A document full of commands would work in one place and fail in the others.
 
 <Callout type="warn">
-  **An older skill may still carry both.** Generated documents used to include an
-  authentication section and command examples. If you are reading one that does,
-  it was written under the previous behaviour. Regenerating it produces the
-  current shape.
+  **An older skill may still carry both.** Generated skills used to include an authentication
+  section and command examples. If you are reading one that does, it was written under the
+  previous rules. Ask Nova to recompile it and it takes the current shape.
 </Callout>
 
-## The two ways an employee calls a plugin
+## Generated, Manual and Verified
 
-### A named tool, when the plugin declares one
+Every skill has a lock, shown as **Skill text** on the plugin's **Compile** page. The lock is
+about the **text**, not about where the plugin came from.
 
-Every enabled endpoint on a plugin becomes a tool the employee can call by
-name. The tool carries its own parameter schema, so the employee is working from
-a documented contract rather than a guess.
-
-**Prefer this wherever you can.** It is the difference between an employee that
-knows an endpoint takes `invoiceId` in the path and one that is inferring it.
-
-### `hos_plugin_request`, for everything else
-
-A plugin with no endpoints declared is still fully callable. The huma names
-the plugin by its ID and supplies a path, and Humanik does the rest:
-
-```
-hos_plugin_request({
-  pluginId: "int_7d3a1f",
-  method: "GET",
-  path: "/v1/invoices/inv_7Kd2mQ",
-  query: { expand: "customer" }
-})
-```
-
-Humanik resolves the host, attaches the credential, signs the request and
-sends it. The key never enters the conversation.
-
-`pluginId` takes the plugin's ID only, never its name. The ID decides where the
-request goes and which credential is attached. No [parameter defaults](/docs/plugins/settings)
-apply here, because this tool has no declared parameters to fill.
-
-### How the huma knows which ID to send
-
-Three things tell the huma, on every turn, before it makes a call:
-
-1. **Standing rules.** Every huma's instructions include the same short section on
-   plugins: use a declared tool first, otherwise `hos_plugin_request` with the
-   plugin's ID, and how to retry a call that failed because of how it was sent.
-   Humanik keeps this text in one place, so every huma follows the same rules.
-2. **The tool itself.** The description of `hos_plugin_request` lists the huma's
-   plugins as `ID = name`, built from the plugins it has right now.
-3. **The plugin's skill.** It states the plugin's ID again, next to how to use
-   its endpoints.
-
-If the huma still sends something else, such as a plugin's name, Humanik refuses
-the call before anything is sent, and the refusal lists every ID with its name.
-The huma corrects the call on its next try. A wrong ID can never send a request
-to another host or with another credential, because the ID is checked against
-the huma's own plugins and the ID alone decides both.
-
-The huma also uses this tool to retry a declared tool's call another way when
-that call fails, for example with another path or another body format.
-
-<Callout>
-  **The host is not a parameter.** An employee can only reach software you already
-  connected. It cannot be talked into sending your credential somewhere else,
-  because it never names a destination: it names one of your connections. The
-  worst case is misuse of an API you chose to connect.
-</Callout>
-
-Two properties worth knowing:
-
-**Query parameters go in `query`, not inside `path`.** For a plugin that
-signs its requests, the query string is part of what gets signed, so a parameter
-smuggled into the path is not covered by the signature.
-
-**An unknown ID is an error, not a guess.** If the huma asks for a plugin it
-does not have, or gives a name instead of an ID, the error lists the ID and name
-of every plugin it does have.
-
-**Request bodies are JSON unless the plugin says otherwise.** Some APIs, Stripe
-among them, accept only web-form bodies. A plugin, or one of its endpoints, can be
-set to send web-form bodies (`bodyEncoding: "form"`), and a single
-`hos_plugin_request` call can choose either format for itself. Nested values are
-written as `items[0][price]=...`, the common convention for web forms.
-
-This works identically on a machine you own. The call is made by the office, so
-no credential is copied to the device. See
-[Tools your machine does not hold](/docs/devices/office-tools).
-
-## Where the body came from matters
-
-Every skill records a `contentSource`, which is about the **body** rather than
-the origin:
-
-| `contentSource` | Means | Protected from sync |
+| Lock | Means | An automatic compile |
 | --- | --- | --- |
-| `generated` | Derived from documentation, unconfirmed | No |
-| `manual` | Written or edited by a person | Yes |
-| `verified` | Proven against the live API | Yes |
+| **Generated** | The compiler wrote it from the plugin and documentation. Not proven | Writes it again when the plugin changes |
+| **Manual** | Written by a person, through Nova, without a passing live call | Leaves it as it is |
+| **Verified** | Proven by a live call that passed | Leaves it as it is |
 
-When a plugin syncs, it skips skills whose body is `manual` or `verified`.
-A routine sync cannot discard a proven procedure or a human edit.
-
-<Callout type="warn">
-  **Editing a skill's body marks it `manual` automatically.** Sending `content`
-  without setting `contentSource` stamps it, on the reasoning that a human edit
-  is human authorship. That is usually what you want. It is a surprise if you did
-  not expect it.
-</Callout>
-
-<Callout type="warn">
-  **Regenerating replaces the body, and a `verified` stamp does not survive it.**
-  Locking protects a skill from routine sync, not from an explicit regenerate. A
-  `manual` body keeps its stamp and its wording is preserved, but a `verified` one
-  drops to `generated`: the proof was about the previous text, and it does not
-  carry over to text that has just been rewritten. Re-run verification to earn it
-  back. A regenerate that fails changes nothing.
-</Callout>
-
-Only one route produces `verified`, and it is worth asking for. See
-[Proving the skill is a separate ask](/docs/plugins/creating#proving-the-skill-is-a-separate-ask).
+The first line of the skill says the same thing to the huma: "Verified skill", "Manually authored
+skill", or "Unverified skill. Generated from documentation and NOT yet confirmed by a live API
+call".
 
 <Callout>
-  **`verified` cannot be claimed, only earned.** There is no parameter that sets
-  it. Publishing a skill resolves the stamp from whether a real call against a
-  declared endpoint actually succeeded in that same cycle, so neither you nor an
-  employee can assert it. If nothing was proven, the skill publishes as
-  `generated` and says so in its own first line.
+  **Verified cannot be claimed, only earned.** No setting or parameter makes a skill
+  **Verified**. Publishing a skill reads whether a live call against a declared endpoint passed in
+  that same run, and records the sign-in that call used. If nothing was proven, the skill is
+  published as **Manual** and says so in its own first line. See
+  [Live check and stamp](/docs/plugins/compiler#d-live-check-and-stamp).
 </Callout>
 
-## Changing the credential does not rewrite the document
+<Callout type="warn">
+  **Asking for a rewrite replaces the text, and a Verified stamp does not survive it.** A lock
+  protects a skill from automatic compiles, not from a rewrite you ask for. A **Manual** skill
+  keeps its stamp and its wording is preserved. A **Verified** one becomes **Generated**: the proof
+  was about the earlier text, and it does not carry over to text that has just been rewritten.
+  Check it again to earn the stamp back. A rewrite that fails changes nothing.
+</Callout>
 
-A plugin points at one or more secret groups. The groups supply the credential
-the office attaches to each plugin call, and the values put in the employee's
-environment.
+How the writer treats each kind of old text, and why it refuses to shrink a skill, is on
+[The skill writer](/docs/plugins/compiler#c-the-skill-writer).
 
-Linking or unlinking a group does not reach every part at once:
+## Changing the credential does not prove the skill again
+
+A plugin points at one or more secrets. Adding or removing a pointer is a save, so it starts the
+compiler like any other change.
 
 | What changes | When |
 | --- | --- |
-| The skill records you list, including the variables a skill records | Immediately |
-| Which groups plugin tool calls use, and the values in the employee's environment | At the office's next restart |
-| The skill's own text | Only when you recompile |
+| The list of secrets the skill needs | At once |
+| The text of a **Generated** skill | Rewritten in the background, by the automatic compile |
+| The text of a **Manual** or **Verified** skill | Only when you ask Nova to recompile |
+| Which secret the huma's calls use | On managed agents, from the next turn. On an office, when the office's gateway restarts. See [When a change reaches the huma](/docs/plugins#when-a-change-reaches-the-huma) |
 
-The records are derived from the connection every time it changes. The running
-office reads its plugins when it starts, so it keeps using the old groups until it
-restarts. The text is written by a compile, and linking a secret does not run one.
-How the office reads plugins and credentials is on
-[Inside an office](/docs/cloud/inside-an-office#how-plugins-reach-the-agent).
-
-<Callout type="warn">
-  **Recompile after changing what is connected.** Until you do, the document can
-  still describe the previous credential, and the document is what the employee
-  reads. The console offers the rebuild at the moment you make the change. A
-  compile also re-checks the text against what is really injected, and reports any
-  variable it names that does not exist.
-</Callout>
-
-Because the credential changed, this is also the moment to prove the connection
-again. A `verified` stamp was earned against the previous credential, and it says
-nothing about the new one.
+Because the credential changed, this is also the moment to prove the connection again. A
+**Verified** stamp was earned with the previous credential, and it says nothing about the new one.
 
 ## When a skill and a connection disagree
 
@@ -250,54 +108,19 @@ They fail differently, and the difference tells you where to look.
 
 | Symptom | Where the problem is |
 | --- | --- |
-| The employee calls an endpoint that does not exist | The skill. Its body describes something the API does not have |
-| The employee calls the right endpoint and gets a `401` | The connection. Either the stored credential is rejected, or the authentication type on the plugin does not match what the API expects |
-| A red warning on the plugin, saying a call failed | Neither, yet. The console recorded a real failure. Open the logs it links to and the response says which |
-| The employee does not try at all | The skill. Its description did not match the task |
-| The employee reports the plugin is not connected | The connection. It is not attached to this office |
+| The huma calls an endpoint that does not exist | The skill. It describes something the API does not have |
+| The huma calls the right endpoint and gets a `401` | The connection. The stored credential is rejected, or the sign-in type does not match what the API expects |
+| The plugin shows **Last call failed** | Neither, yet. A real call failed. The banner says what came back. See [When a call fails](/docs/plugins/failures) |
+| The huma does not try at all | The skill. Its description did not match the task |
+| The huma says the plugin is not connected | The connection. The plugin is not on this huma, it is **Off**, or the change has not reached the huma yet |
 
-Editing a skill to describe an endpoint does not make that endpoint reachable,
-and deleting a skill does not revoke a credential.
-
-## When a call fails, the console says so
-
-Employees call plugins on their own, often while nobody is looking. So a
-failed call is recorded rather than lost.
-
-Every call an employee makes is logged against the plugin it used. A call
-that returns an error, times out, or never reaches the host also marks the
-plugin, and the console shows a warning on it with the response that came
-back. **The people who can see the huma's work are notified**: on an office,
-everyone who can read the office, and the notification opens that office's logs
-already filtered to the plugin. On managed agents or a machine, everyone who can
-inspect the huma, and the notification opens the huma's plugin page.
-
-The warning stays until someone marks it reviewed. Marking it reviewed records
-that a person looked; it does not claim the plugin is fixed, and **the next
-failure raises it again on its own**.
-
-Every failure is recorded and counted, but a plugin that keeps failing does not
-fill your notifications. Failures are grouped into one notification per huma and
-plugin. While it is unread, each new failure updates it with the latest response
-and adds to its count, without pinging again. Once you read it, the next failure
-pings again.
+Changing a skill's text to describe an endpoint does not make that endpoint reachable, and
+removing a skill does not revoke a credential.
 
 ## Next steps
 
 <Cards>
-  <Card
-    title="Skills and protocols"
-    href="/docs/skills-and-protocols"
-    description="What a skill is in general, and the rule that is not a skill at all."
-  />
-  <Card
-    title="Creating a plugin"
-    href="/docs/plugins/creating"
-    description="Declaring endpoints yourself, or having Nova research and prove them."
-  />
-  <Card
-    title="Plugins and secrets"
-    href="/docs/plugins"
-    description="Where credentials live, and why a plugin only points at one."
-  />
+  <Card title="The compiler" href="/docs/plugins/compiler" description="Each stage between a plugin record and the skill." />
+  <Card title="Calling a plugin" href="/docs/plugins/calling" description="Declared tools and hos_plugin_request." />
+  <Card title="Skills" href="/docs/humi/skills" description="What a skill is in general, and how one reaches a huma." />
 </Cards>

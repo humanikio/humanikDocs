@@ -1,18 +1,19 @@
 ---
 title: Choosing a model
-description: Per person, per office, and when a smaller model is the better answer.
+description: Per person, per huma, per office, and when a smaller model is the better answer.
 ---
 
-Two separate choices, made by different people at different times.
+Separate choices, made by different people at different times.
 
 | | Who chooses | When it applies |
 | --- | --- | --- |
 | **Nova** | Each person, for themselves | The next message |
+| **A huma** | Whoever holds `huma:manage` on it, on its **Thinks with** page | Its next run on managed agents |
 | **An office** | Whoever configures the office | The next restart, see below |
 
 Nova's choice is personal: two people in one workspace can be on different
-models, and neither affects the other. An office's choice is the office's, and
-everyone it works for gets it.
+models, and neither affects the other. A huma's choice is the huma's, and an office's
+choice is the office's: everyone they work for gets it.
 
 ## Choosing for yourself in Nova
 
@@ -40,6 +41,12 @@ See [List models](/docs/api-reference/nova/preferences/listNovaModels) and
   does not resolve is stored happily and shows up as a failed message later. Take
   it from the list rather than typing it.
 </Callout>
+
+## Choosing for a huma
+
+A [huma](/docs/humi) picks its model on its **Thinks with** page: **Humanik platform**,
+**Your own keys** or **Tether by Humanik**. [How a huma picks its model](/docs/models#how-a-huma-picks-its-model)
+sums up what each one costs, and [Thinks with](/docs/humi/thinks-with) covers the page.
 
 ## Choosing for an office
 
@@ -104,11 +111,12 @@ The two choices are governed differently, which matches who they affect.
 | --- | --- |
 | See what models a workspace can reach | `nova:read` @ workspace |
 | Change your own model in Nova | `nova:manage` @ workspace |
+| Change a huma's model or machine (**Thinks with**) | `huma:manage` @ that huma |
 | Change an office's model or machine | `office:manage` @ that office |
 
-Your Nova choice is yours alone, so it needs no authority over anyone else. An
-office's choice affects everything that office does for everybody, which is why
-it sits with whoever administers the office.
+Your Nova choice is yours alone, so it needs no authority over anyone else. A
+huma's or an office's choice affects everything it does for everybody, which is why
+it sits with whoever manages that huma or office.
 
 Neither lets you add a provider. Bringing a vendor account or a machine into a
 workspace is owner-only and console-only. See
@@ -126,7 +134,7 @@ answer is constrained by the task, so extra reasoning buys little.
 
 **Reach for the strongest model when the work is genuinely open.** Multi-step
 plans where one wrong turn wastes the rest, writing that has to be good rather
-than correct, reading code, anything where the employee has to decide what the
+than correct, reading code, anything where the huma has to decide what the
 question even is.
 
 A useful test: **if you could describe the answer's shape before seeing it, a
@@ -141,13 +149,13 @@ judgement.
 
 Nothing requires one model everywhere. A common arrangement:
 
-- The office that handles inbound triage runs on something small and quick
-- The office that drafts customer-facing replies runs on the strongest you have
-- People running Nova pick per person, because their work varies more than an
-  office's does
+- The huma that handles inbound triage runs on something small and quick
+- The huma that drafts customer-facing replies runs on the strongest you have
+- People running Nova pick per person, because their work varies more than a
+  huma's does
 
-Since an office's choice is per office, this costs nothing to arrange beyond
-deciding it.
+Since each huma and each office has its own choice, this costs nothing to arrange
+beyond deciding it.
 
 ## Next steps
 

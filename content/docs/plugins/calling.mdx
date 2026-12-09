@@ -1,0 +1,122 @@
+---
+icon: pebble-integration
+title: Calling a plugin
+description: The two ways a huma calls a plugin, declared tools and hos_plugin_request, how it picks the plugin, and what every call is checked against.
+---
+
+A huma calls a plugin as a tool, in every [workplace](/docs/workplaces). It never sends a request
+itself, never names a site address, and never handles the credential. There are two kinds of
+tool.
+
+| | A declared tool | `hos_plugin_request` |
+| --- | --- | --- |
+| **Exists when** | The plugin declares the endpoint and it is on | The huma has at least one plugin it can call |
+| **Named** | By the tool's own name, for example `stripe_get_invoice` | Always `hos_plugin_request` |
+| **Its arguments** | The parameters the endpoint declares, each with its type and place | Which plugin, a method and a path, and optionally a query, a body and headers |
+| **Defaults from settings** | Yes | No |
+| **Best for** | Everything you can declare | Endpoints nobody declared, and a second attempt when a declared call failed because of how it was sent |
+
+## A declared tool, when the plugin has one
+
+Every enabled endpoint on a plugin becomes a tool the huma calls by name. The tool carries its own
+parameter schema, so the huma works from a documented contract rather than a guess. Parameters
+with a default can be left out and are filled in from the plugin's
+[settings](/docs/plugins/settings). A required parameter that is still missing after the defaults
+is refused before anything is sent.
+
+**Prefer this wherever you can.** It is the difference between a huma that knows an endpoint
+takes `invoiceId` in the path and one that is inferring it. Turn a tool off on the plugin's
+**Tools** page and the huma no longer sees it.
+
+## `hos_plugin_request`, for everything else
+
+A plugin with no endpoints declared is still callable. The huma gives `hos_plugin_request` the
+plugin's id, a method and a path, and Humanik does the rest: it takes the site address from the
+plugin record, adds the credential, signs the request if the plugin signs, and sends it. The key
+never enters the conversation.
+
+| What the huma gives | Rules |
+| --- | --- |
+| **The plugin** | The plugin's id. It decides both where the request goes and which credential is added |
+| **Method** | `GET`, `POST`, `PUT`, `PATCH` or `DELETE` |
+| **Path** | A path on the plugin's site, starting with `/`. Never a full address |
+| **Query** | Query parameters, kept apart from the path |
+| **Body** | The request body, for a method that sends one |
+| **Headers** | Extra headers. Any header that looks like authentication is dropped |
+
+**Query parameters go in the query, not inside the path.** For a plugin that signs its requests,
+the query string is part of what gets signed, so a parameter put into the path by hand would not
+be covered by the signature in the same way.
+
+No [parameter defaults](/docs/plugins/settings) apply here, because this tool has no declared
+parameters to fill. One more reason to declare endpoints.
+
+## How the huma picks the plugin
+
+Several things tell the huma which plugin a call should go to, on every turn, before it makes
+one:
+
+1. **Standing rules.** Every huma's instructions include the same short section on plugins: use a
+   declared tool first, otherwise `hos_plugin_request` with the plugin's id; a call refused
+   because of how it was sent may be tried another way, for example with another path; a
+   service's own answer, such as a declined card, is not fixed by sending the call again; never
+   set an authentication header, run a command, or invent a plugin or an endpoint.
+2. **The plugin's skill.** It states the plugin's id, next to how to use its endpoints. See
+   [Plugin skills](/docs/plugins/skills).
+3. **The tool's own description.** Where it lists the huma's plugins, that list is there to help
+   the model choose.
+
+Only one thing is enforced: **the check made when the call is run.** The plugin named must be one
+of this huma's own plugins. A list in a tool's description is a hint to the model, not a check,
+and no model is forced to follow it. So the check does not trust it: a call naming a plugin this
+huma does not have is refused before any secret is read and before anything is sent, and the
+refusal lists the plugins the huma does have. The huma corrects the call on its next try.
+
+<Callout>
+  **The site address is not something the huma can choose.** A call names one of your plugins,
+  never a destination, and the plugin decides the address. A huma cannot be talked into sending
+  your credential to another site. The worst case is misuse of an API you chose to connect, with
+  the access you gave its credential. See [Limits and safety](/docs/plugins/limits).
+</Callout>
+
+## What every call is checked against
+
+Before anything is sent:
+
+| Check | Refused when |
+| --- | --- |
+| The plugin | It is not one of this huma's plugins, or it has no site address |
+| The method | It is not one of the five above |
+| The path | It is empty, does not start with `/`, starts with `//`, is a full address, or contains a `..` segment, written plainly or percent-encoded |
+| Placeholders | The path still contains a `{placeholder}`. The huma must put a real value in |
+| Declared parameters | A required parameter is missing after defaults. When its default reads a setting that is not set, the refusal tells the huma to ask you rather than look the value up |
+
+A refusal comes back to the huma as an error it can read, so it can correct the call. It is not
+counted as a failure of your software.
+
+After the call:
+
+| Outcome | The huma sees |
+| --- | --- |
+| A `2xx` answer | The answer, up to 100,000 characters |
+| Any other status | The plugin's name, the status, and the start of the answer |
+| No answer within 30 seconds | That the plugin did not answer in time |
+
+Every call that reaches your software, or tries to, is recorded against the plugin. A failure is
+reported to the people who look after the huma. See [When a call fails](/docs/plugins/failures).
+
+## On your own machine
+
+A huma that [thinks with your machine](/docs/workplaces/machines) calls plugins the same way.
+Its runtime gets the huma's plugin tools from Humanik, and each call is sent back to Humanik and
+run by the huma's workplace. The credential is never sent to your machine; your machine receives
+only the result. See
+[Cloud Hands](/docs/devices/cloud-hands).
+
+## Next steps
+
+<Cards>
+  <Card title="Limits and safety" href="/docs/plugins/limits" description="Time and size limits, calls at once, and what is not held for approval." />
+  <Card title="When a call fails" href="/docs/plugins/failures" description="The Last call failed banner and the bell notice." />
+  <Card title="Plugins and MCP" href="/docs/plugins/mcp" description="How the tool list reaches the huma in each place." />
+</Cards>

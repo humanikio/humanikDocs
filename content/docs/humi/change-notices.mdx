@@ -1,0 +1,68 @@
+---
+title: Change notices
+description: Every change to a huma is recorded as a notice. When each kind of change takes effect on managed agents, on an office and with no workplace, and what Apply now does.
+---
+
+Every change to a huma, such as a new soul text, a skill turned off or a new
+model, is recorded as a **change notice**. The notice says what changed, who
+changed it, and when the change reaches the huma. The **Changes** band on the
+huma's **Overview** lists the ones still waiting.
+
+This page covers when each kind of change takes effect in each workplace, what
+the band shows, and what **Apply now** does. What belongs to a huma is on
+[Humi](/docs/humi).
+
+## When a change takes effect
+
+The answer depends on where the huma runs, because an office starts its agent
+once and keeps it running, while managed agents read the huma afresh for every
+run.
+
+| Change | On managed agents | On an office | With no workplace |
+| --- | --- | --- | --- |
+| Soul, Operating, identity, memory | From the next run | At once (applied live) | When it next runs somewhere |
+| Thinks with and Config | From the next run | When the office's gateway restarts | When it next runs somewhere |
+| Skills turned on or off, native skills | From the next run | When the office's gateway restarts | When it next runs somewhere |
+| Protocols and plugins | From the next run | When the office's gateway restarts | When it next runs somewhere |
+
+**A run already going is not changed.** On managed agents each run reads the
+huma once, when it starts, so a change you save during a run applies to the
+next one.
+
+**On an office, the gateway restart is not a machine restart.** The gateway is
+the part of the office that runs the agent. Restarting it reloads the huma's
+setup and keeps the machine, its files and its working folder. The office also
+restarts its gateway on its own when it is idle.
+
+## The Changes band
+
+The band is labelled **Changes**, with the number of notices beside it.
+Each line says what changed and shows one of three pills:
+
+| Pill | Means |
+| --- | --- |
+| **Live** | Applied. The huma has the change |
+| **Waiting** | Saved on the huma, and not yet in use where it runs |
+| **Failed** | Applying it failed. Try **Apply now** again |
+
+A waiting line says when it will apply: "Applies when the office's gateway
+restarts", or "Applies when this huma next runs".
+
+## Apply now
+
+**Apply now** needs `huma:manage` on the huma.
+
+**On an office,** it restarts the office's gateway when any waiting notice
+needs a restart. When the restart finishes, those notices read **Live**. If the
+restart fails, those notices read **Failed**.
+
+Use it when you want a change on an office in use now, rather than at the
+office's next idle restart.
+
+## Next steps
+
+<Cards>
+  <Card title="Thinks with" href="/docs/humi/thinks-with" description="The model settings, and when a change to them applies." />
+  <Card title="An office" href="/docs/workplaces/offices" description="What the office keeps running, and what a restart does." />
+  <Card title="Moving a huma" href="/docs/workplaces/moving-a-huma" description="What a move does to a huma and its place." />
+</Cards>

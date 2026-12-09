@@ -1,26 +1,30 @@
 ---
 title: Workplaces
+icon: pebble-office
 description: Where a huma runs, managed agents or an office, how a huma can also think with a machine you own, and what changes between them.
 ---
 
 A **workplace (`runsOn`)** is where a huma runs. You can place a huma on
 **managed agents**, where Humanik Cloud runs it on the Humanik Nova Framework
 with no computer of its own, or on **an office**, a computer of its own in
-Humanik Cloud that runs OpenClaw. Separately from where it runs, a huma can
+Humanik Cloud that runs OpenClaw. A huma runs in one workplace at a time, and a
+new huma has none until you place it. Separately from where it runs, a huma can
 **think with** a machine you own, through Tether.
 
 This page covers how workplaces fit with the rest of HumanikOS, the places
-themselves, what changes between them, and where a huma's secrets are used in
-each. The huma is the same huma wherever it runs: its mind, skills, plugins and
-vault belong to it, not to the place. That is explained on [Humi](/docs/humi).
+themselves, what changes between them, a huma with no workplace, and where a
+huma's secrets are used in each. The huma is the same huma wherever it runs:
+its mind, skills, plugins and vault belong to it, not to the place. That is
+explained on [Humi](/docs/humi).
 
 ## Where it fits in HumanikOS
 
 | Part of HumanikOS | How it relates to a workplace |
 | --- | --- |
 | [Humi](/docs/humi) | The identity that runs in a workplace. Its mind, skills, plugins and vault belong to it and move with it |
+| [Managed agents](/docs/managed-agents) | The workplace with no computer of its own. How it is built, one turn, billing and limits |
 | [Humanik Cloud](/docs/cloud) | Runs managed agents, and the machine behind every office |
-| [Devices](/docs/devices) | How a machine you own is connected, so a huma can think with it |
+| [Tether](/docs/devices) | How a machine you own is connected, so a huma can think with it |
 | [Humanik IAM](/docs/access-control) | A huma acts with its own roles in every workplace, checked on every tool call |
 | [Billing and spend](/docs/spend) | An office bills machine time while it is awake, plus model use. Managed agents bill model use only. Model calls a machine of yours answers cost nothing |
 
@@ -30,7 +34,7 @@ vault belong to it, not to the place. That is explained on [Humi](/docs/humi).
   <Card
     icon={<PebbleMark name="cloud" />}
     title="Managed agents"
-    href="/docs/workplaces/managed-agents"
+    href="/docs/managed-agents"
     description="Humanik Cloud runs the huma for you, on the Humanik Nova Framework. There is no computer to start, stop or size."
   />
   <Card
@@ -47,11 +51,13 @@ vault belong to it, not to the place. That is explained on [Humi](/docs/humi).
   />
 </Cards>
 
-In the console, all three are listed on the **Workplaces** page, in that order.
-You choose where a huma runs in its **Runs on (`runsOn`)** setting, and which
-machine or model it uses in its **Thinks with (`inference`)** setting. The two
-settings are separate: a huma on managed agents and a huma on an office can both
-think with a machine of yours.
+In the console, all three are listed on the **Workplaces** page, as the tabs
+**Managed agents**, **Offices** and **Machines**. Seeing it needs `huma:read` on
+the workspace. You choose where a huma runs on its **Workplace** page, with
+**Change run location**, and which machine or model it uses on its
+[Thinks with (`inference`)](/docs/humi/thinks-with) page. The two settings are
+separate: a huma on managed agents and a huma on an office can both think with a
+machine of yours.
 
 ## What changes between them
 
@@ -72,6 +78,18 @@ browser, files it keeps, or tools that run for a long time, even when nobody is
 online. **Think with your machine** when you already pay for capable hardware,
 or want a model or an agent runtime that runs on your own computer.
 
+## A huma with no workplace
+
+A new huma has no workplace unless you choose one when you create it, and you
+can take a huma off its workplace at any time with **Unassign**. A huma with no
+workplace keeps everything it carries, shows **Not placed**, and cannot run. A
+message to it is answered with `409` and `huma_not_placed`: "This huma has no
+run location. Assign it in Workplaces."
+
+The **Offices** tab lists these humi in a band, **Not placed yet**. On a blank
+office's row, **Move a huma here** places one of them there, and **Create a
+huma here** makes a new one on that office.
+
 ## Secrets in each workplace
 
 Every huma has **one vault of its own**, made when the huma is made. A plugin
@@ -83,7 +101,7 @@ workplace.
 **On managed agents, no secret is ever in the agent's reach.** A plugin's secret
 is read for one call by a process that exists for that call only, and the
 result comes back with the value removed. The full model, and how far a tricked
-agent can get, is on [Managed agents](/docs/workplaces/managed-agents).
+agent can get, is on [Managed agents security](/docs/managed-agents/security).
 
 **In an office, the agent's environment holds the plugin credentials.** The
 office reads the values from the huma's vault when the agent starts, so the
@@ -101,8 +119,9 @@ needs.
 
 <Callout>
   **A huma runs in one workplace at a time.** Moving it is a change of place, not
-  a copy: everything it carries goes with it, and an office it leaves stays
-  behind, empty, ready for another huma. See
+  a copy: its mind, skills, plugins, vault and chats go with it, and an office it
+  leaves stays behind, empty, ready for another huma. Some things stay with an
+  office, such as a phone number and files on its disk. See
   [Moving a huma](/docs/workplaces/moving-a-huma).
 </Callout>
 
@@ -120,8 +139,8 @@ needs.
     description="What moves with a huma, what stays with the place, and how to move one."
   />
   <Card
-    title="Managed agents"
-    href="/docs/workplaces/managed-agents"
-    description="How the parts are split so no secret is in the agent's reach."
+    title="An office"
+    href="/docs/workplaces/offices"
+    description="What an office adds, what runs inside it, and what deleting one does."
   />
 </Cards>

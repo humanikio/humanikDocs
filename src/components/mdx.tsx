@@ -28,6 +28,7 @@ import {
   WebServiceJourney,
 } from '@/components/cloud-figures';
 import { ExplainerVideo } from '@/components/explainer-video';
+import { GeneratedDiagram } from '@/components/generated-diagram';
 import { PebbleMark } from '@/components/pebble-mark';
 import type { MDXComponents } from 'mdx/types';
 
@@ -37,6 +38,7 @@ export function getMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
     ExplainerVideo,
+    GeneratedDiagram,
     Step,
     Steps,
     Tab,

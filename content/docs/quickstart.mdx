@@ -16,8 +16,11 @@ the rest copy runnable.
 
 ## 2. List your offices
 
-An office is the computer that one AI employee, called a **huma**, works in.
-Listing them is a read only call, which makes it a safe first request.
+An office is one of the places a **huma** (an AI worker, plural **humi**) can
+run: a computer of its own in Humanik Cloud, holding one huma at a time or none.
+A workspace can also have humi on managed agents, which need no office; see
+[Workplaces](/docs/workplaces). Listing offices is a read only call, which makes
+it a safe first request.
 
 ```bash
 curl "$HOS_API/offices?workspaceId=ws_a1b2c3" \

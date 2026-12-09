@@ -1,0 +1,215 @@
+---
+icon: pebble-devices
+title: Set up a machine
+description: "From a new computer to a huma that thinks with it, in the console's order: add the machine, install humanikd, assign it to a workspace, and choose it in the huma's Thinks with setting."
+---
+
+Setting up Tether takes five steps, in the same order the console shows them on
+**Resources › Devices**: add the machine, install humanikd on it, assign it to a
+workspace, choose it in a huma's **Thinks with (`inference`)** setting, and check
+that it works.
+
+This page walks through each step and says who may do it. Installing humanikd in
+detail, with every system and every failure, is on
+[Install the Humanik app](/docs/app/install). What happens on the
+machine during a turn is on [Cloud Hands, in six steps](/docs/devices/cloud-hands).
+
+## Who does what
+
+| Step | Where | Permission |
+| --- | --- | --- |
+| Add a machine, revoke it, delete it | Console, **Resources › Devices** | `tenant:manage` on the console |
+| Assign a machine to a workspace, choose the workspace's default machine | Console, **Resources › Devices** | `tenant:manage` on the console |
+| Install humanikd and run `humanikd setup` | On the computer | The computer's owner |
+| Choose the machine in a huma's **Thinks with** | The huma's **Thinks with** page | `huma:manage` on the huma |
+| See a huma's Thinks with setting | The huma's Overview and **Thinks with** page | `huma:inspect` on the huma |
+| See a workspace's machines | **Workplaces › Machines**, and workspace settings **Models and machines** | `huma:read` for Workplaces, `workspace:read` for Models and machines |
+
+Everything about the machine itself is console only and held by the people who
+manage the account, at the same level as storing a model key. Using a machine is
+delegated: once it is assigned to a workspace, anyone who may manage a huma there
+can choose it. Holding a machine and using it are different permissions.
+
+<Steps>
+
+<Step>
+
+### Add the machine
+
+In the console, open **Resources › Devices** and choose **Add machine**. The
+dialog has two steps, **Install** and **Connected**. It makes a one-time
+enrolment code and then waits until the computer connects.
+
+The code is 8 characters long, works once, and lasts 15 minutes. If it runs out,
+choose **Add machine** again for a new one.
+
+</Step>
+
+<Step>
+
+### Install the Humanik app and set it up
+
+On the computer, run the install command the **Install** step shows. On macOS or
+Linux:
+
+```bash
+curl -fsSL https://app.humanik.io/install.sh | sh
+humanikd setup
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://app.humanik.io/install.ps1 | iex
+humanikd setup
+```
+
+`humanikd setup` asks for the enrolment code and for the **run mode**, which
+decides how the machine thinks:
+
+| Run mode | Tether kind | Needs |
+| --- | --- | --- |
+| **Ollama** | Tether Model (`tether`, mode `model`) | Ollama running, with the models you want pulled |
+| **Claude Code** | Tether Runtime (`tether`, mode `runtime`) | Claude Code installed and signed in |
+
+If you chose Claude Code, sign in to it once on that computer by running
+`claude`. Runs fail with `auth_required` until you do. See
+[Run modes](/docs/devices/run-modes) to choose, and
+[Install the Humanik app](/docs/app/install) for every system and the system
+requirements.
+
+If you already have a code, `humanikd enroll --code <CODE>` enrols without the
+guided setup.
+
+When the machine connects, the dialog moves to **Connected**.
+
+</Step>
+
+<Step>
+
+### Assign it to a workspace
+
+**This step is required.** A huma can think only with a machine that is assigned
+to the workspace it belongs to.
+
+When the **Add machine** dialog reaches **Connected**, choose **Assign to
+workspaces**. Later, open the machine on **Resources › Devices** and choose
+**Assign to workspaces** there. Pick one or more workspaces, then choose
+**Assign to**.
+
+A workspace can have several machines. One of them is the workspace's
+**Default**: the machine used by a Nova pick that names no machine. Change it on
+the machine's page, in its **Workspaces** list.
+
+</Step>
+
+<Step>
+
+### Choose it in the huma's Thinks with
+
+Open the huma, then its **Thinks with** page.
+
+1. Under **Thinks with (`inference`)**, choose **Tether by Humanik**.
+2. Under **Machine and model**, pick the machine and a model it serves. Each
+   machine shows **Online** or **Offline**.
+3. Under **How the machine works (Tether mode)**, choose the mode that matches
+   the machine's run mode. The page says which mode the machine runs, and warns
+   when your choice does not match it. When the two differ, the machine's run
+   mode is what is used.
+4. Under **When the machine is offline (fallback)**, choose a **Fallback model**.
+   It is required to save. Which runs use it is on
+   [When the machine cannot answer](/docs/devices/fallback).
+5. Save.
+
+**When it takes effect.** For a huma on managed agents, new runs use it. A run
+already going keeps its model. For a huma on an office, the office picks it up
+when it next restarts.
+
+For Nova, each person picks a machine in Nova's model picker instead. Machines
+appear there for the workspaces they are assigned to.
+
+</Step>
+
+<Step>
+
+### Check it
+
+On the computer, check that everything the run mode needs is in place. Neither
+command spends any model quota:
+
+```bash
+humanikd verify     # everything this run mode needs
+humanikd status     # what this machine is advertising right now
+```
+
+In the console, open **Workplaces**, then the **Machines** tab. Each machine
+shows **Online**, **Offline** or **Revoked**, whether it is the workspace's
+**Default**, its **Kind** (**Tether Model** or **Tether Runtime**, with the
+program), and the humi under **Thinks with it:**.
+
+Then send the huma a message. In billing usage, the run shows **Tether Model on**
+or **Tether Runtime on** the machine's name. See
+[What Tether costs](/docs/devices/billing).
+
+</Step>
+
+</Steps>
+
+## Setting it with the API
+
+Steps 1 to 3 are console only. Step 4 is
+`PATCH /w/{workspaceId}/humas/{humaId}/config`, with `huma:manage` on the huma.
+
+#### Request
+
+```bash
+curl -X PATCH "$HOS_API/w/ws_a1b2c3/humas/hm_7k2p/config" \
+  -H "Authorization: Bearer $HOS_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "inference": {
+      "kind": "tether",
+      "model": "tether/dev_9f2a/default",
+      "tether": { "deviceId": "dev_9f2a" },
+      "fallback": { "model": "anthropic/claude-sonnet-5" }
+    }
+  }'
+```
+
+`model` is `tether/<deviceId>/<model>`. The model `default` means the first
+model the machine serves. Leave `tether.mode` out and Humanik reads it from the
+machine, which then has to be online.
+
+The answer is `400` with `invalid_input` when the request does not fit:
+
+| Message | Cause |
+| --- | --- |
+| `inference.tether.deviceId is required for Tether` | No machine was named |
+| `inference.tether.deviceId and the machine in inference.model differ` | The two name different machines |
+| `inference.tether.mode must be 'model' or 'runtime'` | Another mode was sent |
+| `inference.tether.mode is required: the machine's backend could not be read (is it online?)` | The mode was left out and the machine is offline |
+| `inference.fallback.model must be a platform model, not a Tether pick` | The fallback named a machine |
+| `inference.model is a Tether pick; set kind 'tether'` | A `tether/` model with another kind |
+
+A pick that starts with the old `local/` form is refused. Pick the machine and
+model again as `tether/<deviceId>/<model>`.
+
+## Removing a machine
+
+| To | Do |
+| --- | --- |
+| Stop one workspace using it | On the machine's page, remove that workspace from its **Workspaces** list |
+| Take its access away and keep its record | **Revoke**. It cannot connect again |
+| Remove it for good | **Delete** |
+| Stop it on the computer as well | `humanikd service uninstall`. See [Uninstall](/docs/app/uninstall#remove-humanikd) |
+
+A huma that was set to think with the machine keeps the setting. Choose another
+machine, or another kind, on its **Thinks with** page.
+
+## Next steps
+
+<Cards>
+  <Card title="Cloud Hands, in six steps" href="/docs/devices/cloud-hands" description="What happens on the machine and in Humanik Cloud during one turn." />
+  <Card title="When the machine cannot answer" href="/docs/devices/fallback" description="Which runs fail and which move to the platform model." />
+  <Card title="What your machine holds" href="/docs/devices/trust" description="Its key, its own accounts, and the secrets it never sees." />
+</Cards>

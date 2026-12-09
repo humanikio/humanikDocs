@@ -1,0 +1,20 @@
+{
+  "title": "Humanik app",
+  "root": true,
+  "pages": [
+    "---Start here---",
+    "index",
+    "install",
+    "first-steps",
+    "humanikd",
+    "---Using the app---",
+    "chats",
+    "this-machine",
+    "frameworks-and-models",
+    "profile-and-notifications",
+    "---Keeping it running---",
+    "updating",
+    "uninstall",
+    "troubleshooting"
+  ]
+}

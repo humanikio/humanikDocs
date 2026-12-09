@@ -405,7 +405,7 @@ paths:
 
         Neither ID is one you invent. Fetch it first.
 
-        **Office ID** — [List offices](/docs/api-reference/offices/offices/listOffices):
+        **Office ID**: [List offices](/docs/api-reference/offices/offices/listOffices):
 
         ```bash
         curl "$HOS_API/offices?workspaceId=ws_a1b2c3" \
@@ -414,7 +414,7 @@ paths:
 
         Take `offices[].id`, and use the same `workspaceId` in the body below.
 
-        **User ID** — `GET /users`, which needs `users:read` at console scope and
+        **User ID**: `GET /users`, which needs `users:read` at console scope and
         a signed in user. Take the user's `id`.
 
         ## Granting to an office
@@ -457,7 +457,7 @@ paths:
                   type: string
                   description: |
                     The office ID or user ID being granted access. Get it from
-                    `GET /offices` or `GET /users` — see above.
+                    `GET /offices` or `GET /users` (see above).
                   examples: [off_9c1e7d]
                 memberType:
                   type: string
@@ -1151,7 +1151,7 @@ paths:
         and membership, manager bypass allowed.
 
         Note there is a second, near identical path at
-        `/browsers/{browserId}/cloud/config` — one hyphen apart — returning the
+        `/browsers/{browserId}/cloud/config` (one hyphen apart), returning the
         compute configuration. Both exist; check which one you want.
       responses:
         '200':

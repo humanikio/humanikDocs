@@ -1,0 +1,110 @@
+---
+icon: pebble-lock
+title: Vault and secrets
+description: Every huma has a vault of its own in Humanik Cloud. What goes in it, how plugins point at it, who may list, change and reveal a secret, how a reveal is recorded, and what happens to the vault when the huma is deleted.
+---
+
+Every huma has **one vault of its own** in Humanik Cloud. It holds the secret
+values the huma's plugins use, such as an API key or a password. The vault
+belongs to the huma: it is never shared with another huma, and it does not
+change when the huma moves.
+
+This page covers what is in a vault, how a plugin points at a secret, the
+secrets your account shares with a workspace, who may list, change and reveal a
+value, and what happens to the vault when the huma is deleted. Where the value
+is used while the huma works is on
+[Secrets in each workplace](/docs/workplaces#secrets-in-each-workplace).
+
+## What is in a vault
+
+A vault holds **groups**, and each group holds **fields**. A group is usually
+one service, such as `stripe`, and its fields are the values that service needs,
+such as `api_key`.
+
+| Name | Rule |
+| --- | --- |
+| Group name and field name | Start with a letter, then letters, digits, `_` or `-`, up to 64 characters |
+
+**A plugin stores a pointer, never the value.** Each plugin holds pointers to
+the secrets it needs: which vault, which group, which field. The value is read
+from the vault when it is used. So you change a value in one place, and every
+plugin that points at it uses the new value from its next call.
+
+**The vault is made with the huma.** If it could not be made at that moment, it
+is made the first time a secret is written. If it still cannot be made, the
+write answers `409` and `no_vault_yet`.
+
+## Secrets shared by the tenant
+
+A plugin can also point at a **global secret**: one your account keeps once and
+shares with chosen workspaces, so many humi can use the same credential without
+copies. The **Vault** page lists these under **Shared by the tenant**, with the
+plugins that use each one.
+
+A global secret works only in a workspace it is shared with. Using one that is
+not shared is refused with `not_assigned_to_workspace`: "That shared secret is
+not shared with this workspace. A tenant admin can share it on
+the Global secrets page."
+
+## The Vault page
+
+Open the huma, then **Vault**.
+
+| Part | What it shows |
+| --- | --- |
+| **This huma's secrets** | **Groups** and their **Fields** (names only), and **Plugins using it** |
+| **Shared by the tenant** | The global secrets this huma's plugins point at |
+| **Add group** | A new group, with a **Group name** and a **Field name** and value |
+
+Values are never shown in a list. To read one back, reveal it.
+
+## Who may do what
+
+| Action | Lets a person |
+| --- | --- |
+| `vault:list` | See group and field names, and the shared secrets the huma's plugins use |
+| `vault:write` | Add, change or delete a group or a field |
+| `vault:reveal` | Read one value back |
+
+Workspace Admin and Office Operator hold all three. Viewer and Third-Party
+Agent hold none. See
+[Who holds the huma actions](/docs/access-control/roles#who-holds-the-huma-actions).
+
+**The huma itself uses its secrets, and never reveals them.** The huma's own
+service account holds `vault:use` for its own vault only, so its plugins can use
+the values while it runs. It can list its own secret names, but it cannot
+reveal a value or write one. No role held by a person carries `vault:use`.
+
+## Revealing a value
+
+**Every reveal is recorded before the value is returned.** If the record cannot
+be written, the reveal is refused, so there is never an unrecorded reveal. The
+console shows the value for 30 seconds and says "Reveals are logged."
+
+Some secrets that HumanikOS keeps for its own use are never revealed, whoever
+asks.
+
+**Reveal only when you must.** To check which key is in place, compare names and
+the plugins that use it. To replace a value, write the new one; you do not need
+to read the old one first.
+
+## When the huma is deleted
+
+Deleting a huma asks what to do with its vault:
+
+| Choice | What happens |
+| --- | --- |
+| **Keep the vault** (the default) | The secrets stay in Humanik, no longer linked to any huma. They cannot be given to another huma |
+| **Also delete this huma's vault (its secrets)** | Every secret in the vault is deleted for good. Global secrets shared by the account are not touched. This needs `vault:write` |
+
+If the vault cannot be deleted, the huma is not deleted either, and the delete
+answers `502` and `vault_unavailable`. See
+[Archive and delete](/docs/humi/archive-and-delete).
+
+## Next steps
+
+<Cards>
+  <Card title="Secrets in each workplace" href="/docs/workplaces#secrets-in-each-workplace" description="Where a value is used on managed agents, on an office, and with your own machine." />
+  <Card title="Plugins on a huma" href="/docs/humi/plugins" description="How a plugin points at a secret, and adds it to a call." />
+  <Card title="Humanik IAM" href="/docs/access-control" description="The roles that hold the vault actions." />
+</Cards>

@@ -1,9 +1,9 @@
 ---
 title: CRM
-description: Contacts, conversations, and deals that AI employees operate directly.
+description: Contacts, conversations, and deals that humi operate directly.
 ---
 
-The CRM is a **native product**, not a connector. It exists so an AI employee
+The CRM is a **native product**, not a connector. It exists so a huma
 can work a real customer record without the customer buying and wiring up an
 outside CRM first.
 
@@ -12,23 +12,23 @@ outside CRM first.
 <Callout>
   **New to this?** [Contacts and conversations](/docs/crm) covers how a person
   becomes one contact, how one thread holds every channel, and what an AI
-  employee can do here. This page describes the API surface.
+  huma can do here. This page describes the API surface.
 </Callout>
 
 ## Why this matters more than the endpoint list
 
-An AI employee's CRM tools do not talk to a database. Every one of them becomes
+A huma's CRM tools do not talk to a database. Every one of them becomes
 an authenticated HTTP request to **the same public endpoint a person's browser
 calls**, carrying the office's own service account key, passing the same
 permission gate.
 
-There is no agent API and no privileged path. A denial arrives at the employee
+There is no agent API and no privileged path. A denial arrives at the huma
 as a `403` it has to report, exactly as it would to a person.
 
 <Callout>
   This is the reason the reference documents each endpoint once. The contract
-  you read is the contract the employee is held to. If you want to know what an
-  AI employee can do to your customer records, read this section. There is
+  you read is the contract the huma is held to. If you want to know what an
+  huma can do to your customer records, read this section. There is
   nothing else to read.
 </Callout>
 
@@ -45,7 +45,7 @@ as a `403` it has to report, exactly as it would to a person.
 | `email:send` · `email:me:use` | Send email. The narrow one is `email:me:use`. |
 
 `contact:tag` is worth knowing about. It permits labelling a contact and nothing
-else, which is the right grant for an employee whose job is triage. See the
+else, which is the right grant for a huma whose job is triage. See the
 [Humanik IAM layer](/docs/access-control).
 
 ## The conversation is one thread

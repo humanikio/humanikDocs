@@ -60,8 +60,8 @@ tags:
       `cloud:*`. These are the same values as the account-wide secrets under
       [Secrets](/docs/api-reference/cloud/secrets/listCloudSecrets) with no
       `serviceId` and no `environment`, and the tenant vault that office
-      integrations point at. See
-      [Integrations](/docs/integrations#two-vaults-and-the-choice-matters).
+      plugins point at. See
+      [Humanik Custom Plugins](/docs/plugins#two-vaults-and-the-choice-matters).
 
       **Every failure here is `400`**, including a secret or field that does not
       exist and a name already taken. Read `error` for the reason.

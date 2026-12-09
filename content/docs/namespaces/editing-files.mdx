@@ -10,12 +10,12 @@ applies your changes to a copy, and saves the result as the next version. The fi
 keeps its id and its path, and the contents it replaced are kept as an earlier
 version.
 
-Your own code, your AI employees and Nova all use the same steps. This page
+Your own code, your humi and Nova all use the same steps. This page
 describes them. The model behind it (paths, versions, search) is on
 [Files](/docs/namespaces/files), and every request and response shape is in the
 [Files API](/docs/api-reference/buckets).
 
-<svg viewBox="0 0 720 470" className="w-full h-auto my-6" role="img" aria-label="An edit request from your code or from an AI employee passes an access check that needs the manage permission on the namespace. The platform then checks that a version was sent, loads the stored file into memory, applies the edits to a copy, puts back the file's line endings, writes the result to a new location, and switches the file to the new contents only if nobody saved since the version that was sent. The result is the same file at the next version, an earlier version kept, and a search description rebuilt about a minute later.">
+<svg viewBox="0 0 720 470" className="w-full h-auto my-6" role="img" aria-label="An edit request from your code or from a huma passes an access check that needs the manage permission on the namespace. The platform then checks that a version was sent, loads the stored file into memory, applies the edits to a copy, puts back the file's line endings, writes the result to a new location, and switches the file to the new contents only if nobody saved since the version that was sent. The result is the same file at the next version, an earlier version kept, and a search description rebuilt about a minute later.">
   <title>How a file edit is processed and saved</title>
 
   <text x="8" y="22" fontSize="11" letterSpacing="1.2" fill="var(--color-fd-muted-foreground)">WHO SENDS IT</text>
@@ -26,7 +26,7 @@ describes them. The model behind it (paths, versions, search) is on
   <text x="83" y="78" fontSize="12" textAnchor="middle" fill="var(--color-fd-muted-foreground)">your API key</text>
 
   <rect x="8" y="96" width="150" height="48" rx="6" fill="var(--color-fd-muted)" stroke="var(--color-fd-border)" />
-  <text x="83" y="117" fontSize="14" textAnchor="middle" fill="var(--color-fd-foreground)">AI employee</text>
+  <text x="83" y="117" fontSize="14" textAnchor="middle" fill="var(--color-fd-foreground)">huma</text>
   <text x="83" y="134" fontSize="12" textAnchor="middle" fill="var(--color-fd-muted-foreground)">the office's own key</text>
 
   <line x1="158" y1="64" x2="186" y2="64" stroke="var(--color-fd-foreground)" />
@@ -108,7 +108,7 @@ that number by viewing the file first. An edit without it is refused before the
 file is read.
 
 This makes "look before you change it" a rule the platform enforces. Nobody, a
-person or an employee, edits a file they have not seen.
+person or a huma, edits a file they have not seen.
 
 ### 2. The stored file is loaded into memory
 
@@ -169,7 +169,7 @@ its version is still the one you sent**. If someone else saved in between, the
 switch does not happen, the new contents are discarded, and you get `409` with
 `currentVersion`.
 
-There is no lock. Two people or two employees can both start an edit on version
+There is no lock. Two people or two humi can both start an edit on version
 4. The first to reach this step wins and the file becomes version 5. The second
 gets `409`, and should view the file again and redo the change on what it now
 says. Retrying the same edit blindly is the wrong response.

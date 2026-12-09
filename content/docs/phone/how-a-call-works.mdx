@@ -1,6 +1,6 @@
 ---
 title: The path of a call
-description: What happens between someone dialing your number and hearing your employee answer.
+description: What happens between someone dialing your number and hearing your huma answer.
 ---
 
 Most software that answers phones is a thin layer over somebody else's calling
@@ -9,8 +9,9 @@ software reads it.
 
 This is not that. The call arrives on a number you own, we decide who answers it,
 we hold the live session on our own servers for the length of the call, and the
-employee that speaks is the same employee that reads your inbox and updates your
-records. There is no handoff to a voice product and no transcript to catch up on
+[huma](/docs/humi) that speaks is the same huma that reads your inbox and updates your
+records. That huma is the one running on the office that holds the number. A huma on
+[managed agents](/docs/managed-agents) cannot take calls today: its calls go to voicemail. There is no handoff to a voice product and no transcript to catch up on
 later.
 
 This page follows one call from the first ring to the last word.
@@ -23,26 +24,26 @@ This page follows one call from the first ring to the last word.
 
 A caller dials. What reaches us is the number they dialled, and that is the only
 thing we have to work with. So the first job is resolution: turning a number into
-one workspace, and then into the one employee set to receive on it.
+one workspace, and then into the one huma set to receive on it.
 
 That lookup is the reason a number can only belong to one workspace. There is no
 ambiguity to resolve at the moment a person is waiting.
 
-### 2. Waking the employee starts before we answer
+### 2. Waking the office starts before we answer
 
-An employee that is not working does not exist as a running machine. See
+An office that is not working does not exist as a running machine. See
 [Where offices run](/docs/cloud/offices). A caller will not wait for one to start, so
 waking it and answering the call happen at the same time rather than one after
 the other.
 
 <Callout type="warn">
-  **A call to a sleeping employee takes a message.** Rather than hold the line
+  **A call to a huma whose office is asleep takes a message.** Rather than hold the line
   through a start up, the caller rings for about eight seconds and reaches
   voicemail, while the machine wakes in the background. The next call connects
   normally.
 
   If calls arriving on a quiet line matter to you, that is a reason to keep the
-  employee awake rather than to expect waking to get faster. Keeping it awake is
+  office awake rather than to expect waking to get faster. Keeping it awake is
   a setting, and it costs money while nothing is happening.
 </Callout>
 
@@ -56,13 +57,13 @@ cannot be resumed, replayed, or opened by anything that did not get the address
 from us. If we cannot sign it, the call does not connect. Failing closed is the
 deliberate choice.
 
-### 4. Each sentence is a round trip to your employee
+### 4. Each sentence is a round trip to your huma
 
 A turn is not a message queued for later. The caller finishes a sentence, that
-sentence goes to the employee's own machine, and the reply comes back word by
+sentence goes to the huma on its office, and the reply comes back word by
 word while the caller is still on the line.
 
-The employee is not a voice bot with a copy of your data. It is the machine that
+The huma is not a voice bot with a copy of your data. It is the agent that
 holds your credentials, your tools, your files and your records, so during the
 call it can look something up, write it down, send a text, or check a calendar,
 and then say the answer.
@@ -90,7 +91,7 @@ send pieces, not paragraphs.
 
 <Callout type="warn">
   **Live transcription is English today.** Speech in another language is not
-  transcribed, which means the employee does not hear it and it does not appear
+  transcribed, which means the huma does not hear it and it does not appear
   in the record. A caller who switches to English is heard again from that point.
 </Callout>
 
@@ -103,17 +104,17 @@ A **fast model writes the words the caller hears**. It owns the opening of every
 turn: the greeting, the acknowledgement, the small talk, anything already
 established on this call.
 
-Anything it could not know is handed to the **employee**, which does the actual
+Anything it could not know is handed to the **huma**, which does the actual
 work: reads the record, checks the calendar, sends the message. It then speaks
 its own answer directly to the caller.
 
 That last part is the design decision worth naming. There is no second model
-taking the employee's answer and saying it again in its own words. The employee
+taking the huma's answer and saying it again in its own words. The huma
 writes for the ear and speaks for itself, so an answer cannot be finished and
 then lost on the way to the caller.
 
 <Callout>
-  **The line is not silent while work happens.** The employee narrates as it
+  **The line is not silent while work happens.** The huma narrates as it
   goes, so a caller who asks something that takes real work hears what is being
   done rather than a gap. Anything found during the call is also remembered for
   the rest of it, so asking again later is answered immediately instead of
@@ -122,7 +123,7 @@ then lost on the way to the caller.
 
 ### When somebody talks over the answer
 
-A caller interrupting the employee mid sentence cancels the reply and takes the
+A caller interrupting the huma mid sentence cancels the reply and takes the
 new sentence, which is what an interruption should do.
 
 A caller who speaks in a gap, before anything has been said, is treated
@@ -133,10 +134,10 @@ ourselves.
 ## The call is one conversation, not a series of requests
 
 One identifier is created when the call starts and follows it everywhere: the
-wake up, the live session, the employee's memory of this call, and the record
+wake up, the live session, the huma's memory of this call, and the record
 written into the CRM.
 
-That is what makes the employee remember the third sentence when the caller
+That is what makes the huma remember the third sentence when the caller
 refers back to the first. It is one session, kept for the call, rather than a
 fresh model call each time with the previous text pasted in front of it.
 
@@ -156,16 +157,16 @@ What is on the record:
 | | |
 | --- | --- |
 | **Who it was** | The caller is resolved to a contact, and a new one is created if they are not known yet |
-| **What was said** | Each turn, labelled as the caller or the employee |
+| **What was said** | Each turn, labelled as the caller or the huma |
 | **What happened** | Direction, status, and how long it lasted |
 | **The audio** | Only if recording is turned on for that number. See [Recording and transcripts](/docs/phone/recording-and-transcripts) |
 
 Calls placed by your people from the browser land in the same place as calls
-answered by an employee. One person, one thread, whatever channel it came in on.
+answered by a huma. One person, one thread, whatever channel it came in on.
 
 ## When something goes wrong
 
-**If the employee produces nothing, the call stays silent.** It does not say
+**If the huma produces nothing, the call stays silent.** It does not say
 "sorry, I did not catch that", because that is not what happened: the caller was
 heard, and our processing failed. A misleading apology is worse than a pause the
 caller can speak into.
@@ -181,7 +182,7 @@ remaining wake up.
   <Card
     title="Who answers"
     href="/docs/phone/answering"
-    description="Employee, your people, or your people first with the employee behind them."
+    description="Huma, your people, or your people first with the huma behind them."
   />
   <Card
     title="Recording and transcripts"
@@ -191,6 +192,6 @@ remaining wake up.
   <Card
     title="Where offices run"
     href="/docs/cloud/offices"
-    description="Why an employee sleeps, and what waking one costs."
+    description="Why an office sleeps, and what waking one costs."
   />
 </Cards>

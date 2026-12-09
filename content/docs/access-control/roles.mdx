@@ -47,7 +47,7 @@ Narrower roles for a specific job, meant to be assigned at a narrow boundary.
 
 | Role | `roleId` | For |
 | --- | --- | --- |
-| Office Operator | `office-operator` | Running and managing offices: prompting them, starting and stopping them, changing their setup, their machine and its logs, and their credentials including the values |
+| Office Operator | `office-operator` | Running and managing offices and humi: prompting them, starting and stopping them, changing their setup, their machine and its logs, and their credentials including the values |
 | Workflow Operator | `workflow-operator` | Running workflows |
 | Data Source Manager | `datasource-manager` | Managing data sources and ingestion |
 | Integration Publisher | `integration-publisher` | Publishing plugins for others to use |
@@ -55,7 +55,7 @@ Narrower roles for a specific job, meant to be assigned at a narrow boundary.
 | Cloud Operator | `cloud-operator` | Running Humanik Cloud: everything Cloud Reader has, plus deploying, starting, stopping, changing settings and env vars, and reading env var values. Assign at `console` |
 
 Cloud Reader and Cloud Operator are for giving a huma access to Humanik Cloud. A huma has none
-until an admin gives it one of these roles, so you choose which humas can see or change your
+until an admin gives it one of these roles, so you choose which humi can see or change your
 services. They work the same for a person or a service account. See
 [Who can do what in Humanik Cloud](/docs/cloud/access).
 
@@ -68,27 +68,48 @@ will be refused. See [When Nova acts for you](/docs/access-control/acting-for-yo
 ### Machine identities
 
 Assigned to service accounts rather than to people. Usually attached
-automatically when the office or browser is created.
+automatically when a huma, an office or a browser is created.
 
 | Role | `roleId` | For |
 | --- | --- | --- |
-| Office Agent | `office-agent` | The identity an AI employee's office runs as |
+| Office Agent | `office-agent` | The identity an office runs as, and the role of every [huma](/docs/humi)'s own service account |
 | Browser Agent | `browser-agent` | The identity a cloud browser runs as |
 | Third-Party Agent | `third-party-agent` | The default for a [connected agent](/docs/connected-agents), such as Muse or Grok Bot |
 
-Office Agent covers what an AI employee does on your behalf: group chats,
+Office Agent covers what a huma does on your behalf: group chats,
 contacts and opportunities, calendars, outbound messages and text messages from
 its own assigned addresses and numbers, **placing and ending phone calls**, the
-databases connected to its office, and the app containers it builds and runs,
+databases allocated to it, and the app containers it builds and runs,
 including their environment variables. It is scoped to a single workspace.
 
 It can change and delete records, not only read them. That covers contacts, and
-the records and tables in databases connected to its office.
+the records and tables in databases allocated to it.
 
 Phone calls are worth calling out, because it is the permission with the largest
-reach outside your workspace. An employee can place a call only from a number
-assigned to its office, and only while that office has one. If you do not want an
-employee dialling out, do not assign it a number.
+reach outside your workspace. A huma can place a call only from a number
+assigned to the office it runs on, and only while that office has one. If you do not
+want a huma dialling out, do not assign its office a number.
+
+### Humi and the Office Agent role
+
+Every huma gets its own service account when it is created, named `huma-` and eight
+characters, with the Office Agent role on its workspace. The huma works as that account
+wherever it runs. The account has no API key: nobody signs in with it, and you cannot
+create a key for it.
+
+For humi, Office Agent holds two actions:
+
+- `huma:read`, so a huma can see its peers in the directory (name, title, status, where
+  each runs). Not `huma:inspect`: it cannot read another huma's soul, memory or settings.
+- `vault:use`, so a huma can use its own secrets while it runs. HumanikOS also checks that
+  the account belongs to that huma, so a huma never reaches another huma's vault.
+
+A huma's own account also reads its own record (`huma:read`, `huma:inspect`) and the names in
+its own vault without a grant. It never changes, runs or reveals itself that way.
+
+To let a huma do more, such as read your Humanik Cloud services, give its service account
+another role, for example Cloud Reader. See
+[Who can do what in Humanik Cloud](/docs/cloud/access).
 
 It stops short of administrative actions. It cannot
 delete a project or container, manage workspace settings, add or remove chat
@@ -100,8 +121,8 @@ chat, contacts, calendars, and office access. A browser that is compromised
 cannot reach the rest of the workspace, because its role never permitted it.
 
 Third-Party Agent is kept small, because a connected agent runs on
-a computer Humanik does not control. It can read its workspace, message the
-workspace's AI employees in HumaChat, and post in channels it is added to. It cannot
+a computer Humanik does not control. It can read its workspace, see the workspace's humi
+and message them in HumaChat (`huma:read`, `huma:use`), and post in channels it is added to. It cannot
 change records, send email or text messages, read credentials, or manage access. The
 person approving the agent can pick a different role instead.
 
@@ -124,6 +145,22 @@ never included by accident.
   **A custom role you made with `secrets:read` can still reveal values.** If it was
   meant to be read only, switch it to `secrets:list`.
 </Callout>
+
+### Who holds the huma actions
+
+The [huma actions](/docs/access-control/actions#huma) and
+[vault actions](/docs/access-control/actions#vault) are held by these built-in roles:
+
+| Role | Huma actions | Vault actions |
+| --- | --- | --- |
+| Workspace Admin | All of them (`huma:*`) | `vault:list`, `vault:write`, `vault:reveal` |
+| Office Operator | `huma:read`, `huma:inspect`, `huma:use`, `huma:manage` | `vault:list`, `vault:write`, `vault:reveal` |
+| Viewer | `huma:read` | None |
+| Third-Party Agent | `huma:read`, `huma:use` | None |
+| Office Agent | `huma:read` | `vault:use`, for its own huma only |
+
+No role held by a person carries `vault:use`. A person never uses a huma's secrets at run time,
+even with a policy that would allow it.
 
 **A `roleId` that names no role grants nothing, and is not rejected.** Creating an
 assignment or a service account with a misspelled id, such as `officeOperator` for

@@ -1,6 +1,6 @@
 ---
 title: Budgets
-description: Limits on model spend for the whole account, one workspace, or one employee, and what happens when one is reached.
+description: Limits on model spend for the whole account, one workspace, or one office, and what happens when one is reached.
 ---
 
 A budget is a dollar limit on model use over a day, a week or a month. You
@@ -8,7 +8,7 @@ choose what it covers, what it counts, and what happens when spend reaches the
 limit: stop the work, warn and keep going, or only tell people.
 
 It is what makes unattended work safe to allow. You set the limit once, and your
-employees work inside it without anyone approving each step.
+humi work inside it without anyone approving each step.
 
 <Callout>
   **Budgets cover model use only.** [Machine time](/docs/cloud/pricing), the cost of
@@ -20,7 +20,7 @@ employees work inside it without anyone approving each step.
 
 | Part | Choices |
 | --- | --- |
-| **Covers** | The whole account, one workspace, or one employee |
+| **Covers** | The whole account, one workspace, or one office |
 | **Resets** | Every day, every week, or every month |
 | **Counts** | Spend charged to your credit, spend on your own model account, or both |
 | **Limit** | An amount in US dollars |
@@ -35,18 +35,28 @@ window resets.
 | Covers | Counts spend from | Can stop work in | Who can manage it |
 | --- | --- | --- | --- |
 | **The whole account** | Every workspace | Every workspace | `billing:manage` @ `console` |
-| **One workspace** | That workspace, including all of its employees | That workspace | `workspace:manage` on the workspace, or `billing:manage` |
-| **One employee** | That employee's own work | That employee | `workspace:manage` on the workspace, or `billing:manage` |
+| **One workspace** | That workspace, including all of its humi, offices and Nova work | That workspace | `workspace:manage` on the workspace, or `billing:manage` |
+| **One office** | The work of the huma on that office | That office | `workspace:manage` on the workspace, or `billing:manage` |
 
-**Nova's work counts as Nova's.** When Nova changes an employee's setup, for
+The console still calls a one-office budget **One employee**, the old name for a huma on an
+office. It covers the office you pick.
+
+<Callout type="warn">
+  **There is no budget for one huma.** A budget can cover the account, a workspace or one
+  office. A huma on [managed agents](/docs/managed-agents) has no office, so its work is
+  limited by its workspace's and the account's budgets only. Its usage is also reported under
+  Nova today. See [Who pays for model use](/docs/spend#who-pays-for-model-use).
+</Callout>
+
+**Nova's work counts as Nova's.** When Nova changes an office's setup, for
 example its scheduled tasks or its instructions, that spend is Nova's, not the
-employee's. It counts toward the workspace and account budgets, and an employee
+office's. It counts toward the workspace and account budgets, and an office
 budget never stops Nova.
 
 What a budget covers is fixed when it is created. To move a limit from a
-workspace to one employee, delete the budget and create another.
+workspace to one office, delete the budget and create another.
 
-Because a workspace or employee budget needs only `workspace:manage`, you can
+Because a workspace or office budget needs only `workspace:manage`, you can
 let a team lead set their own team's limits without showing them the account's
 balance, usage or invoices. Account budgets need `billing:manage`.
 
@@ -64,7 +74,7 @@ balance, usage or invoices. Account budgets need `billing:manage`.
 | Weekly | Monday at midnight | The next Monday at midnight |
 | Monthly | Midnight on the 1st | Midnight on the next 1st |
 
-**Whose midnight depends on what the budget covers.** Workspace and employee
+**Whose midnight depends on what the budget covers.** Workspace and office
 budgets use the workspace's time zone, set with
 [Set the timezone](/docs/api-reference/workspaces/workspaces/updateWorkspaceTimeConfig).
 A workspace that has never had one set uses UTC. Two workspaces in different
@@ -92,7 +102,7 @@ only your own account never stops work on credit. Count both to limit model use
 whoever is paying for it.
 
 Limiting your own model account is the part most people do not expect. We are
-not paid for that usage, and a budget limits it anyway, so an employee that keeps
+not paid for that usage, and a budget limits it anyway, so a huma that keeps
 spending on your own key stops at your limit rather than at your provider's.
 
 ## What happens at the limit
@@ -111,9 +121,9 @@ is equal to or more than the limit.
 
 ### Stop the work
 
-New work by Nova or an AI employee is refused until the window resets, the limit
+New work by Nova or a huma is refused until the window resets, the limit
 is raised, or the budget is paused. Work already running stops at its next step:
-Nova checks between steps of a turn, and an employee checks before each call to
+Nova checks between steps of a turn, and a huma checks before each call to
 a model.
 
 What the caller sees:
@@ -122,7 +132,8 @@ What the caller sees:
 | --- | --- |
 | Nova, before a turn starts | `402` with `code: "budget_exceeded"`, the budget's ID, window and scope, the amount used and the limit |
 | Nova, partway through a turn | `200` with `status: "budget_exceeded"`, and the turn ends |
-| An AI employee asked to start work | `402` with `code: "budget_exceeded"` |
+| A huma on an office asked to start work | `402` with `code: "budget_exceeded"` |
+| A huma on managed agents | The turn stops, and the chat says the cycle stopped and names the budget. See [Billing and fallback](/docs/managed-agents/billing-and-fallback) |
 
 The message reads like *Weekly workspace budget reached ("Support weekly").
 Resets on Monday at midnight (workspace timezone).* Branch on the code, not the
@@ -146,7 +157,7 @@ limit is marked as over the limit, with the budget's name and the amount used,
 so the person reading it knows. This mark is shown in the app's chat and is not
 returned by the API.
 
-For an AI employee the mark is set when a run starts. If the budget goes over
+For a huma the mark is set when a run starts. If the budget goes over
 its limit during a long run, the mark appears on the next one.
 
 ### Only tell people
@@ -157,12 +168,12 @@ The work runs and nothing in it changes. The budget exists only to send
 ## How several budgets combine
 
 One piece of work is usually covered by more than one budget: the account's,
-its workspace's, and its employee's. **Every budget that applies is checked.**
+its workspace's, and its office's. **Every budget that applies is checked.**
 
-<svg viewBox="0 0 720 344" className="w-full h-auto my-6" role="img" aria-label="Four budgets checked for one piece of work by Ada, an employee in the Support workspace, on your credit. The account monthly budget is under its limit. The Support weekly budget, set to stop the work, is at its limit, so the work stops. The Ada monthly budget, set to only tell people, is over its limit and sends an alert. A Sales workspace budget does not apply.">
+<svg viewBox="0 0 720 344" className="w-full h-auto my-6" role="img" aria-label="Four budgets checked for one piece of work by Ada, a huma on an office in the Support workspace, on your credit. The account monthly budget is under its limit. The Support weekly budget, set to stop the work, is at its limit, so the work stops. The Ada monthly budget, set to only tell people, is over its limit and sends an alert. A Sales workspace budget does not apply.">
   <title>How several budgets combine</title>
 
-  <text x="8" y="16" fontSize="11" letterSpacing="1.2" fill="var(--color-fd-muted-foreground)">ONE PIECE OF WORK: ADA, AN EMPLOYEE IN SUPPORT, ON YOUR CREDIT</text>
+  <text x="8" y="16" fontSize="11" letterSpacing="1.2" fill="var(--color-fd-muted-foreground)">ONE PIECE OF WORK: ADA, A HUMA ON AN OFFICE IN SUPPORT, ON YOUR CREDIT</text>
 
   <g fontSize="10" letterSpacing="1" fill="var(--color-fd-muted-foreground)">
     <text x="8" y="44">BUDGET</text>
@@ -190,7 +201,7 @@ its workspace's, and its employee's. **Every budget that applies is checked.**
   <text x="600" y="151" fontSize="12.5" fontWeight="600" fill="var(--color-fd-foreground)">Stops the work</text>
 
   <text x="8" y="202" fontSize="14" fill="var(--color-fd-foreground)">Ada monthly</text>
-  <text x="8" y="220" fontSize="12" fill="var(--color-fd-muted-foreground)">this employee · $50 · only tell people</text>
+  <text x="8" y="220" fontSize="12" fill="var(--color-fd-muted-foreground)">this office · $50 · only tell people</text>
   <rect x="320" y="192" width="260" height="12" rx="3" fill="var(--color-fd-muted)" stroke="var(--color-fd-border)" />
   <rect x="320" y="192" width="254" height="12" rx="3" fill="var(--color-fd-muted-foreground)" />
   <text x="320" y="220" fontSize="11" fill="var(--color-fd-muted-foreground)">$61 of $50</text>
@@ -215,8 +226,8 @@ The rules, in the order they are applied:
 ### Find the budgets that apply
 
 The account's budgets, the budgets on the workspace the work runs in, and the
-budgets on the employee doing it. Budgets on other workspaces and other
-employees are ignored.
+budgets on the office doing it. Budgets on other workspaces and other
+offices are ignored.
 </Step>
 
 <Step>
@@ -277,9 +288,9 @@ every threshold be sent again in the current window.
 | | Recipients |
 | --- | --- |
 | You list people | Exactly those people, up to 50 |
-| You list nobody | Everyone holding `billing:manage` on the account, plus, for a workspace or employee budget, that workspace's admins |
+| You list nobody | Everyone holding `billing:manage` on the account, plus, for a workspace or office budget, that workspace's admins |
 
-Alerts arrive as notifications in the app. For a workspace or employee budget
+Alerts arrive as notifications in the app. For a workspace or office budget
 they appear in that workspace. For an account budget they appear in the
 workspace whose work crossed the threshold, since there is no account level
 notification list.
@@ -293,7 +304,7 @@ profile; anyone else still gets the notification in the app.
 
 ### When an alert is sent
 
-Alerts are checked when Nova or an AI employee is about to start work, and
+Alerts are checked when Nova or a huma is about to start work, and
 between the steps of a Nova turn. They are not sent on a timer. Spend is
 recorded as work finishes, so the alert for a threshold arrives when the next
 piece of work in that scope starts. If nothing else runs, the alert waits until
@@ -320,7 +331,7 @@ Pausing needs `billing:manage`.
 
 Each time a budget set to stop the work refuses something, a record is kept: when
 it happened, what kind of work it was (for example Nova in a chat, a scheduled
-Nova task, or an AI employee), which workspace and employee it was in, and the
+Nova task, or a huma on an office), which workspace and office it was in, and the
 person it ran for.
 
 Read it with
@@ -335,12 +346,12 @@ deletes its record.
 ## Examples
 
 All of these use the account-wide budget routes, which need `billing:manage`.
-Workspace and employee budgets can also be managed with only `workspace:manage`
+Workspace and office budgets can also be managed with only `workspace:manage`
 through the [workspace routes](/docs/api-reference/workspaces/budgets/listWorkspaceBudgets).
 
-### Cap one employee at $50 a month, and get a text at the limit
+### Cap one office at $50 a month, and get a text at the limit
 
-Find the employee's office ID first, with
+Find the office ID first, with
 [List offices](/docs/api-reference/offices/offices/listOffices):
 
 ```bash
@@ -424,7 +435,7 @@ curl -X POST "$HOS_API/billing/budgets" \
 
 What happens: the month runs from midnight UTC on the 1st. Billing admins are
 told at $1,000, $1,800 and $2,000. Past $2,000 nothing stops: new Nova and
-employee runs in every workspace are marked as over the limit in the app until
+huma runs in every workspace are marked as over the limit in the app until
 the month resets. To
 make the account limit firm later, change `action` to `block` with
 [Update a budget](/docs/api-reference/billing/budgets/updateBudget).
@@ -452,13 +463,13 @@ curl -X POST "$HOS_API/workspaces/ws_a1b2c3/budgets" \
 ```
 
 `scope` is left out, so this is a workspace budget. The week starts on Monday at
-midnight in the workspace's time zone. It counts only credit, so employees in
+midnight in the workspace's time zone. It counts only credit, so humi in
 Support that run on your own model account are not stopped by it.
 
 ### Let work continue for the rest of the month
 
 A budget has stopped work and you would rather not raise the limit. Pause it
-until its window resets. A workspace or employee budget needs its `workspaceId`
+until its window resets. A workspace or office budget needs its `workspaceId`
 on the call; an account budget does not.
 
 #### Request
@@ -496,7 +507,7 @@ month. Send `{ "untilReset": false }` to clear the pause early.
   <Card
     title="Workspace budgets API"
     href="/docs/api-reference/workspaces/budgets/listWorkspaceBudgets"
-    description="Budgets on one workspace and its employees, with workspace access only."
+    description="Budgets on one workspace and its offices, with workspace access only."
   />
   <Card
     title="Usage records"

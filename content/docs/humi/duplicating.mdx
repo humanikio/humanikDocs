@@ -4,8 +4,9 @@ description: Copy a huma's whole setup into a new office in the same workspace, 
 ---
 
 Duplicating makes a second huma that starts where the first one is: the same
-identity files, skills, memory, plugins and scheduled tasks. The copy lands in
-a new office with its own machine, its own API key and its own identity. From
+Soul and Operating text, config, skills, memory and plugins. The copy lands in a
+new office with its own machine, and the new huma gets its own service account
+and its own vault. From
 the moment it is made, the two are separate, and a change to one does not
 reach the other.
 
@@ -13,15 +14,19 @@ This page covers when to duplicate, the ways to start a copy, what the copy gets
 and does not get, how the copy is made, and what to reconnect afterwards.
 
 **Duplicating starts from an office.** It copies an office and the huma on it,
-so the huma you copy must run on an office. A huma that runs on
-[managed agents](/docs/workplaces/managed-agents) cannot be duplicated yet.
+so the huma you copy must run on an office. There is no way to copy a single
+huma on its own today, so a huma that runs on
+[managed agents](/docs/managed-agents), or has no workplace, cannot be
+duplicated. If the office you copy has no huma on it, for example because its
+huma moved to managed agents, the copy gets a new blank huma with the copy's
+name.
 
 ## When to duplicate
 
 - **One huma per region, team or client.** The front desk for one location,
   copied for the next, then given its own phone number.
 - **A new job that starts from a working setup.** Copy the huma that already
-  has the right plugins and rules, then change its `SOUL.md` for the new job.
+  has the right plugins and rules, then change its **Soul** for the new job.
 - **Trying a change safely.** Copy the huma, change the copy's model or rules,
   and compare, while the original keeps working.
 
@@ -32,16 +37,15 @@ blank office or managed agents instead of duplicating.
 
 - **In the console.** Choose **Duplicate…** from the office's menu on the
   Command board, or open the office's **Settings** page and use **Duplicate
-  office…** under **Duplicate this office**. You choose the copy's name, whether
-  it gets the memory, and whether its scheduled tasks arrive paused, then follow
-  the copy as it is made.
+  office…** under **Duplicate this office**. You choose the copy's name and
+  whether it gets the memory, then follow the copy as it is made.
 - **Ask your [Nova](/docs/nova)**, for example "duplicate the front desk as
   Front desk (West)". Nova shows a card with the copy's name and options, and
   nothing happens until you tap **Approve**. Afterwards you can ask Nova
   whether the copy is ready and what it needs.
 - **A huma can ask your Nova for a copy of itself** while it works on something
   you asked it to do. That also waits as a card for you to approve. See
-  [Nova and your AI employees](/docs/nova/employees).
+  [Nova and humi](/docs/nova/employees).
 - **Call the API** with [Duplicate an office](/docs/api-reference/offices/offices/duplicateOffice).
 
 Whichever you use, you need `office:manage` on the office you copy and on the
@@ -52,26 +56,23 @@ an office.
 
 | The copy gets | The copy does not get |
 | --- | --- |
-| Its identity files, such as `SOUL.md` | Its HumaChat conversations. People start a new chat with the copy |
-| Its model and settings, skills and look | Telegram and WhatsApp |
-| Its memory, unless you ask for it without | Phone numbers and email addresses |
-| Its own past sessions, as context, with its memory | Channels it is a member of |
-| Its plugins and protocols, with their credentials | Connected accounts, calendars and browsers |
-| The databases, apps and websites it is connected to | Workflows that name the original |
-| Its repeating scheduled tasks, paused | One-time scheduled tasks |
-| Its machine size and idle timeout | Files it created itself on its machine |
+| Its job title, description, picture and emoji. You choose the copy's name | Its HumaChat conversations. People start a new chat with the copy |
+| Its **Soul** and **Operating** text, as one new version each, noted as copied from the original | Older versions of that text |
+| Its Thinks with, Config and native skills | Telegram and WhatsApp |
+| Its memory files, unless you ask for it without | Phone numbers and email addresses |
+| Its skills, plugins and protocols, with their credentials | Channels it is a member of |
+| The databases, apps and websites it is connected to | Connected accounts, calendars and browsers |
+| Its machine size and idle timeout | Workflows that name the original |
+| | Files it created itself on its machine |
 
-- **Scheduled tasks arrive paused**, so a task that sends an email or posts to
-  a channel does not run twice. Turn them on when the copy is ready, or ask
-  for them to arrive as they are on the original.
 - **Credentials are copied, not shared.** The copy gets a vault of its own,
   with its own copy of each credential that belonged to the original alone, so
   changing one huma's credentials does not change the other's. Credentials
   shared across your account stay shared.
 - **A database is connected only if you can read it.** If you cannot, the copy
   is made without it, and the copy's report says so.
-- **Its past sessions are context, not conversations.** The copy remembers
-  what it worked on, but nobody sees a chat with it until they start one.
+- **Its chats are not copied.** The copy has the memory files, but nobody
+  sees a chat with it until they start one.
 - **Workflows are not changed.** A workflow that sends work to the original
   still sends it to the original. Edit the workflow if the copy should get
   some of that work.
@@ -79,9 +80,7 @@ an office.
 ## The copy is made in the background
 
 The copy exists as soon as you ask, and its setup is filled in over the next
-minute or so. Each part is copied as a separate step, in order, with the
-scheduled tasks last, so a task never runs on a copy that is still missing its
-plugins.
+minute or so. Each part is copied as a separate step, in order.
 
 A step that fails does not undo the others. The copy is kept, and its report
 says which step failed. If you do not want a half-made copy, delete it.
@@ -117,8 +116,7 @@ during a platform restart. What was copied is kept. Press **Resume copying**
 in the console, or call
 [Resume an office copy](/docs/api-reference/offices/offices/resumeOfficeDuplication),
 to carry on from the last finished step. Each step lists what it copied and
-anything it wants you to know, such as a scheduled task that could not be
-copied. See [Get a duplication report](/docs/api-reference/offices/offices/getOfficeDuplication).
+anything it wants you to know, such as a part that could not be copied. See [Get a duplication report](/docs/api-reference/offices/offices/getOfficeDuplication).
 
 ## Reconnect what the copy needs
 
@@ -140,7 +138,7 @@ its own phone number, not the original's.
     description="What a huma is, and what stays the same no matter where it runs."
   />
   <Card
-    title="Nova and your AI employees"
+    title="Nova and humi"
     href="/docs/nova/employees"
     description="How Nova hands work to a huma, and how a huma asks your Nova."
   />

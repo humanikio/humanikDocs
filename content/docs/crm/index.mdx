@@ -1,4 +1,5 @@
 ---
+icon: pebble-people
 title: Contacts and conversations
 description: One record per person, one thread across every channel.
 ---
@@ -6,7 +7,7 @@ description: One record per person, one thread across every channel.
 The CRM is where every channel lands. A text message, an email, a phone call and
 a booking all resolve to the same person and the same conversation.
 
-That join is the point of it. An AI employee that answers a text and then follows
+That join is the point of it. A huma that answers a text and then follows
 up by email is continuing one conversation, not starting a second one, and the
 person on the other end experiences it that way too.
 
@@ -111,14 +112,14 @@ which one, and anything outside the workspace's own numbers is refused. Left
 unspecified it uses the number that conversation is already on, or the
 workspace's only number, or asks you to choose.
 
-**Phone calls** are placed from a number assigned to that office. An AI employee
+**Phone calls** are placed from a number assigned to that office. A huma
 can start a call, check whether it is still running, and end it. If an office has
 no number assigned, it cannot call at all, which is the simplest way to keep an
-employee off the phone.
+huma off the phone.
 
 **Email** goes from an address your workspace holds. Who may send from which
 address depends on the sender: a person with broad permission can use any address
-in the account, and anyone else, including an AI employee, is limited to
+in the account, and anyone else, including a huma, is limited to
 addresses assigned to them specifically. A reusable HTML email, written once and
 personalised for each recipient, is an [email template](/docs/crm/email-templates).
 
@@ -149,8 +150,8 @@ to the flag, for example "Opted out · texted STOP", and the API returns it:
 | `optedOutVia` | What happened |
 | --- | --- |
 | `sms_keyword` | They texted STOP. `optedOutPhone` is the number they texted from |
-| `edit` | A person, Nova or an AI employee marked them opted out |
-| `conversation` | They asked to stop in a conversation, and an AI employee recorded it |
+| `edit` | A person, Nova or a huma marked them opted out |
+| `conversation` | They asked to stop in a conversation, and a huma recorded it |
 
 `optedOutAt` is when. The three fields are present only while the contact is opted
 out. A contact opted out before November 12, 2026 may have no reason recorded.
@@ -172,36 +173,36 @@ but the contact stays opted out, so nothing is sent until someone clears it.
 <Callout type="warn">
   **The flag can be cleared by anything that can edit a contact.** It is an
   ordinary field, so the permission to update a contact is the permission to
-  un-opt-out someone, including for an AI employee. If that matters to you, it
+  un-opt-out someone, including for a huma. If that matters to you, it
   is a reason to be careful with `contact:manage` rather than something the
   system prevents.
 </Callout>
 
-## What an AI employee can do here
+## What a huma can do here
 
-This is the clearest example on the platform of an AI employee being an ordinary
+This is the clearest example on the platform of a huma being an ordinary
 member of staff rather than a special case.
 
-An employee reaches the CRM **through the same endpoints a person's browser
-calls**, carrying its own service account key, passing the same permission
+A [huma](/docs/humi) reaches the CRM **through the same endpoints a person's browser
+calls**, as its own service account, passing the same permission
 checks. There is no agent-only path and no elevated access. A denial arrives as
 a `403`, exactly as it would for a person.
 
-Its key is bound to one workspace, and that binding comes from the credential
-rather than from anything the model says, so an employee cannot aim a change at a
+Its identity is bound to one workspace, and that binding comes from the credential
+rather than from anything the model says, so a huma cannot aim a change at a
 workspace it is not in even if it tried.
 
-By default an employee can read contacts, tag them, create and update them, send
+By default a huma can read contacts, tag them, create and update them, send
 texts, send email **only from its own assigned addresses**, and manage deals.
 
 <Callout type="warn">
   **Nothing asks you before a message is sent.** There is no approval step, no
-  queue, and no confirmation on either channel. An employee that decides to send
+  queue, and no confirmation on either channel. A huma that decides to send
   a text sends it, to a real person, immediately.
 
-  The same is true of calls. An employee that decides to call, calls.
+  The same is true of calls. A huma that decides to call, calls.
 
-  The control you have is permissions, not review. If an employee should not be
+  The control you have is permissions, not review. If a huma should not be
   contacting people, do not grant it `phone:send`, `phone:call` or the email
   actions. Withhold the capability rather than expecting to be asked. For calls
   there is a second control: an office with no number assigned cannot place one.
@@ -209,7 +210,7 @@ texts, send email **only from its own assigned addresses**, and manage deals.
 
 That is the honest shape of it today. Instructions in a protocol are guidance,
 and guidance is not a gate. See
-[Skills and protocols](/docs/skills-and-protocols) for the difference.
+[Protocols](/docs/humi/protocols#a-skill-or-a-protocol) for the difference.
 
 ## Notes, tags and custom fields
 
@@ -270,7 +271,7 @@ other than messages, newest first. Messages stay in the conversation.
 | `booking` | An appointment booked, and one moved or cancelled through the link in its confirmation |
 | `manual` | An entry someone wrote by hand |
 
-Each entry says who did it: a person, Nova, an AI employee, a workflow, the
+Each entry says who did it: a person, Nova, a huma, a workflow, the
 contact themselves, or the system. Names in an entry, such as a tag or a stage, are
 kept as they were at the time, so renaming something later does not change old
 entries.
@@ -319,8 +320,8 @@ person opens a conversation it is read for everybody.
   />
   <Card
     title="Skills and protocols"
-    href="/docs/skills-and-protocols"
-    description="Shaping what an employee does, and why that is not a gate."
+    href="/docs/humi/protocols"
+    description="Shaping what a huma does, and why that is not a gate."
   />
   <Card
     title="HumaDocs"
@@ -330,6 +331,6 @@ person opens a conversation it is read for everybody.
   <Card
     title="The Humanik IAM layer"
     href="/docs/access-control"
-    description="The permissions that actually bound an employee."
+    description="The permissions that actually bound a huma."
   />
 </Cards>

@@ -11,7 +11,7 @@ API connector to configure.
 It is off by default and stays off until you turn it on. This page explains what
 you are agreeing to, then how to do it.
 
-The browser integration itself is part of Claude Code. Its extension, supported
+The browser feature itself is part of Claude Code. Its extension, supported
 browsers, and current limits are documented at
 [Claude in Chrome](https://code.claude.com/docs/en/chrome). This page covers what
 is specific to running it on a HumanikOS device: the two gates, what the daemon
@@ -49,7 +49,7 @@ trustworthy does not apply here.
 
 ## Turning it on
 
-### In the Humanik OS app
+### In the Humanik app
 
 1. Open **Frameworks**, then the **Claude Code** tab.
 2. Find the **Browser (Claude in Chrome)** section and turn on **Let jobs use
@@ -140,7 +140,7 @@ call this linking the computer's Chrome.
 
 ### Link this computer's Chrome
 
-In the Humanik OS app:
+In the Humanik app:
 
 1. Open Chrome on this computer, in the profile you want jobs to use. Check that
    the Claude extension is signed in there.
@@ -221,7 +221,7 @@ app under This machine, then Logs, with the Browser filter.
 Enterprise plan.
 
 **If `ANTHROPIC_API_KEY` is set, the browser silently does not work.** Claude Code
-turns the integration off for API-key and long-lived-token credentials, because
+turns the browser feature off for API-key and long-lived-token credentials, because
 the extension cannot authenticate with them, and it does so without an error.
 Everything else about the device looks correct. `humanikd verify` flags this
 specifically, because nothing else will.
@@ -286,7 +286,7 @@ before sharing it outside your team.
   <Card
     title="Run modes"
     href="/docs/devices/run-modes"
-    description="What your machine runs for an employee."
+    description="What your machine runs for a huma: Tether Model or Tether Runtime."
   />
   <Card
     title="One catalog, two environments"

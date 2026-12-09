@@ -1,0 +1,75 @@
+---
+title: Humi
+icon: pebble-huma
+description: Create humi, place them where they run, run them, and manage what each one knows and can do.
+---
+
+A **huma** (plural **humi**) is one AI agent in a workspace. These operations
+create and change humi, place each one on managed agents or an office, send it
+work, and read or change what belongs to it: its soul and operating text,
+memory, settings, skills, plugins, vault and protocols.
+
+<ApiSetup />
+
+<Callout>
+  **New to this?** [Humi](/docs/humi) explains what a huma is and what belongs to
+  it. [Workplaces](/docs/workplaces) explains where a huma runs and how it moves.
+  This page describes the API surface.
+</Callout>
+
+This reference tells you which permission an endpoint needs. It does not explain
+how roles, policies, and assignments fit together. That model is the
+[Humanik IAM layer](/docs/access-control).
+
+## Paths
+
+Every path starts with `/w/{workspaceId}`, the workspace the huma belongs to.
+Operations on one huma then name it: `/w/{workspaceId}/humas/{humaId}`. A
+`humaId` comes from [List humi](/docs/api-reference/humi/humi/listHumas):
+
+```bash
+curl "$HOS_API/w/ws_a1b2c3/humas" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+## Permissions
+
+| Action | Covers |
+| --- | --- |
+| `huma:read` | List humi, read one huma's directory entry and where it runs, list workplaces |
+| `huma:inspect` | Read what is inside a huma: its full record, documents, memory, settings, skills, drafts, plugins, protocols, change notices and allocations |
+| `huma:use` | Run a huma |
+| `huma:manage` | Every change to a huma |
+| `vault:list`, `vault:write` | The huma's vault, at `workspace/{workspaceId}/huma/{humaId}/vault` |
+| `office:manage`, `office:use` | Checked on the office as well, when a call places a huma on an office, takes it off one, or runs a huma that is on one |
+| `workspace:read` | List the models and machines a huma can think with |
+
+A huma's own service account may read itself and list its vault's secret names
+without a grant. It cannot run or change itself that way.
+
+## Errors
+
+Every error answers with a stable code and a plain sentence:
+
+```json
+{
+  "success": false,
+  "error": "huma_not_found",
+  "message": "Huma not found"
+}
+```
+
+Branch on `error`. `message` is for people and may change. A `403` from a
+missing permission names the action and resource instead, as described on the
+[overview](/docs/api-reference#when-a-call-is-denied).
+
+## Running a huma
+
+[Run a huma](/docs/api-reference/humi/placing-and-running/runHuma) is the one
+way to send a huma work. It goes to wherever the huma runs now, so the same call
+keeps working when the huma moves. A huma with no place to run answers `409`
+`huma_not_placed`: place it first with
+[Set where a huma runs](/docs/api-reference/humi/placing-and-running/setHumaRunsOn).
+
+To talk to a huma in a conversation that people can also read, use
+[HumaChat](/docs/api-reference/humachat) instead.

@@ -1,11 +1,17 @@
 {
   "title": "HumaDocs",
+  "root": true,
   "pages": [
+    "---Start here---",
     "index",
     "templates-and-documents",
     "sending",
-    "nova-and-humadocs",
+    "statuses",
     "signing-experience",
+    "---Nova and humi---",
+    "nova-and-humadocs",
+    "humi-and-documents",
+    "---Trust---",
     "security-and-audit",
     "verify"
   ]

@@ -1,0 +1,119 @@
+---
+title: Limits and fixes
+description: "Every limit a Tether run meets: the model that is used, how long a call or a turn may take, what is sent to the machine, and the errors you may see with what to do about each."
+---
+
+A run that thinks with your machine has limits that a cloud run does not: which
+model is used, how long the machine may take, and what part of the conversation
+reaches the machine. This page lists each limit with its number, then every
+error a machine can give, with the fix.
+
+What happens to a run when the machine cannot answer at all is on
+[When the machine cannot answer](/docs/devices/fallback).
+
+## The limits
+
+| Limit | Value | Applies to |
+| --- | --- | --- |
+| **The model that is used** | The machine's own Claude Code setting. The model picked in Humanik is not used | Tether Runtime |
+| **The Tether mode** | Read from the machine's run mode at the time of the run | Both |
+| **One model call** | 120 seconds | Tether Model |
+| **One turn on the machine** | On managed agents, the huma's **Run time limit**: 600 seconds by default, from 30 to 900. For Nova, 2 hours. The machine's own limit wins if it is shorter | Tether Runtime |
+| **What is sent each turn** | The newest message only. The rest of the conversation is kept by Claude Code on the machine | Tether Runtime |
+| **One file moved to or from the machine** | 50 MB | Tether Runtime |
+| **A dropped connection** | Ends the turn. It is not resumed | Both |
+
+### The model picked in Humanik is not used on Tether Runtime
+
+On Tether Runtime, Claude Code runs the turn with the model its own setup on the
+machine chooses: the default for your Claude plan, or the model you set under
+**Frameworks › Claude Code**. The model chosen on the huma's **Thinks with** page,
+or in Nova's model picker, is not sent to the machine. To change the model,
+change it on the machine. See
+[Claude Code](/docs/devices/frameworks/claude-code#model).
+
+On Tether Model, the model you pick is the Ollama model that answers. The model
+`default` means the first model the machine serves.
+
+### The machine's run mode decides the Tether mode
+
+The **How the machine works (Tether mode)** choice on the huma's **Thinks with**
+page is stored, but each run reads the mode from the machine: a machine running
+Ollama is always Tether Model, and a machine running Claude Code or OpenClaw is
+always Tether Runtime. The page warns you when your choice does not match the
+machine.
+
+### One Tether Model call: 120 seconds
+
+Each model call to a Tether Model machine is given 120 seconds to answer. A call
+with no answer by then fails. A slow model on small hardware, or a very long
+conversation, can reach this. Use a smaller model, or a faster machine, for long
+conversations.
+
+### One Tether Runtime turn: the run limit
+
+A Tether Runtime turn must finish within the time the run has left:
+
+- **For a huma on managed agents**, its **Run time limit** setting, 600 seconds by default, which
+  you can set from 30 to 900 seconds.
+- **For Nova**, 2 hours.
+- **On the machine**, **Longest a job may run** under **Frameworks › Claude
+  Code** (`request_timeout`, 2 hours by default).
+
+Whichever is shorter wins. A turn that runs out of time ends with a timeout
+error. A huma doing long work on your machine needs a higher run limit.
+
+### Only the newest message is sent
+
+On Tether Runtime, Humanik sends the machine the huma's instructions and **only
+the newest message** of the chat. Claude Code keeps the rest of the conversation
+on the machine, in a session tied to the workspace and the chat.
+
+This means a message that never reached the machine is not in its session. That
+happens when a run failed before it reached the machine, when a run fell back to
+the platform model, or when the chat started before the huma thought with this
+machine. If the huma seems to have missed something said earlier, repeat it in a
+new message.
+
+Tether Model is not affected. It sends the whole conversation with every call.
+
+## Errors and fixes
+
+These are the errors a person sees when a run on the machine fails. Runs nobody
+is watching on managed agents fall back instead; see
+[When the machine cannot answer](/docs/devices/fallback).
+
+| What you see | Cause | What to do |
+| --- | --- | --- |
+| `The local device is not signed in to Claude Code` (code `auth_required`) | Claude Code on the machine has no valid sign-in | Run `claude` on that machine once and sign in, then retry |
+| `The local device's Claude subscription needs attention (billing_error)` | The Claude account on the machine has a subscription or billing problem | Check the Claude account the machine uses |
+| `claude_agent backend is not enabled on this device` (code `backend_unavailable`) | The machine is not in Claude Code run mode | Run `humanikd status` to see the run mode. See [Run modes](/docs/devices/run-modes) |
+| `backend_unavailable`, with Claude Code not found or too old | humanikd cannot find Claude Code, or it is too old for the browser link | Install or update Claude Code. If it moved, run `humanikd fix claude` |
+| `no tools granted` (code `bad_request`) | Your ceiling allows none of the tools the job asked for, or every rule in it is malformed | Fix `allowed_tools` in the config, then `humanikd verify` |
+| `refusing to run: <folder>/.mcp.json exists` | A file named `.mcp.json` is in the job's working folder. An agent could use it to add MCP servers to later jobs | Remove it, or move those servers into the machine's own Claude Code setup |
+| `bad_request` about the permission mode, the ceiling, or `mcp.scope` | A setting in `config.yaml` is not valid. For example `[*, Read]`, which reads as a limit but allows everything | Fix the setting, then `humanikd verify` |
+| `bad_request` about attachments | Images on the message are over the size limit | Send smaller images |
+| `device_offline`, the device disconnected while it was running this job | The machine's connection dropped during the turn | Check the machine's network. Ask again |
+| A timeout | The turn ran past its time limit | Raise the huma's **Run time limit**, or split the work |
+| Claude Code's own error text (code `backend_error`) | The agent run ended with an error | Read the text. It comes from Claude Code |
+| A model pick that uses the old `local/` form | That form was retired | Pick the machine and model again as `tether/<deviceId>/<model>` |
+
+**Run `humanikd verify` after any change on the machine.** It checks everything
+the run mode needs, the way humanikd will use it, and spends no model quota.
+
+## What is not guaranteed
+
+- **No second machine.** Humanik does not move a run to another machine of yours.
+- **No resume.** A turn cut off by a dropped connection or a timeout is not
+  picked up where it stopped. Actions the agent took before that stay done.
+- **No Humanik tools on OpenClaw.** See [OpenClaw](/docs/devices/frameworks/openclaw).
+- **No approval prompt on the machine.** Nothing asks the machine's owner before
+  a job runs. The ceiling is the control.
+
+## Next steps
+
+<Cards>
+  <Card title="When the machine cannot answer" href="/docs/devices/fallback" description="Which runs fail and which move to the platform model." />
+  <Card title="Claude Code" href="/docs/devices/frameworks/claude-code" description="The model, the time limit and the ceiling on the machine." />
+  <Card title="Run modes" href="/docs/devices/run-modes" description="Ollama for Tether Model, Claude Code for Tether Runtime." />
+</Cards>

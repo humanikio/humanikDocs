@@ -1,0 +1,59 @@
+---
+title: Frameworks and models
+description: "The Humanik app's Frameworks and Models areas: setting up Claude Code, OpenClaw and Ollama on this computer, and linking this computer's Chrome for browser jobs."
+---
+
+**Frameworks** and **Models** are where the Humanik app sets up the program that
+does the work on this computer. [Run mode](/docs/app/this-machine#run-mode)
+chooses which program every job goes to. These areas set that program up once it
+is chosen.
+
+This page says where each program is set up in the app and links to the page that
+covers it in full. What each run mode does is on
+[Run modes](/docs/devices/run-modes).
+
+## Frameworks
+
+**Frameworks** holds Claude Code and OpenClaw, the agent programs that can run
+whole jobs here, with a tab for each. The one this computer does not run is
+greyed, and **Change run mode** opens **This machine › Run mode**.
+
+| Tab | Sets up | Full page |
+| --- | --- | --- |
+| **Frameworks › Claude Code** | Which Claude Code setup jobs use, your account, connectors, and the browser | [Claude Code](/docs/devices/frameworks/claude-code) |
+| **Frameworks › OpenClaw** | The tool ceiling, which folders the sandbox can see, and the model it runs | [OpenClaw](/docs/devices/frameworks/openclaw) |
+
+What both have in common, and routing through a third-party provider, is on
+[Frameworks](/docs/devices/frameworks).
+
+## Models
+
+**Models** holds Ollama, a model on this computer that answers with text. A
+computer in Ollama run mode is a Tether Model machine: it answers model calls
+only, and Humanik Cloud runs the huma's tools. See
+[Run modes](/docs/devices/run-modes).
+
+## Link this computer's Chrome
+
+Claude Code jobs can use the Chrome on this computer. In
+**Frameworks › Claude Code**, under **Browser (Claude in Chrome)**:
+
+1. Turn on **Let jobs use Chrome**, then press **Save and restart** at the bottom
+   of the page.
+2. Press **Link this computer's Chrome**, so jobs use only the Chrome on this
+   computer.
+3. When more than one Chrome profile is signed in, choose one with
+   **Use this profile**.
+
+Until this computer's Chrome is linked, browser jobs on this computer are
+refused. What Chrome needs first, the config lines the switch writes, and the
+terminal commands that do the same are on
+[Let jobs use your browser](/docs/devices/browser#link-this-computers-chrome).
+
+## Next steps
+
+<Cards>
+  <Card title="Frameworks" href="/docs/devices/frameworks" description="Setting up the program behind a run mode: accounts, connectors, the browser, and third-party providers." />
+  <Card title="Let jobs use your browser" href="/docs/devices/browser" description="Browser jobs in your own Chrome, and what they can reach." />
+  <Card title="This machine" href="/docs/app/this-machine" description="Run mode, access, sleep, the service, logs and updates." />
+</Cards>

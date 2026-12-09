@@ -1,0 +1,108 @@
+---
+title: Archive and delete
+description: Archiving stops a huma from running and keeps everything it carries. Deleting removes it for good. What each one does, who may do it, the vault choice, and the answers over the API.
+---
+
+There are two ways to stop a huma. **Archive** stops it from running and keeps
+everything it carries. **Delete** removes the huma and everything stored on it,
+for good. Both are at the bottom of the huma's **Overview**, and both need
+`huma:manage` on the huma.
+
+This page covers what archiving does and what it does not stop, what deleting
+removes, the choice about the huma's vault, and the answers you can get over
+the API.
+
+## Archive or delete
+
+| | Archive | Delete |
+| --- | --- | --- |
+| The huma can run | No | No. It no longer exists |
+| Its mind, skills, plugins, protocols and chats | Kept | Deleted |
+| Its vault | Kept | Kept or deleted, your choice |
+| Its service account | Kept | Deleted |
+| Its workplace | Kept as it was | Unassigned first. An office it ran on stays, empty |
+
+**Archive when you might want the huma again,** or when you want its record and
+setup kept for reference. **Delete when you are sure,** because nothing of it
+can be brought back.
+
+## Archiving a huma
+
+**Archive this huma**, then **Archive**, stops the huma from working. Its status
+becomes **Archived**, with who archived it and when.
+
+| Where it runs | What archiving does |
+| --- | --- |
+| Managed agents | Every run is refused |
+| An office | The office refuses to start |
+| No workplace | Nothing changes where it runs. It still cannot run |
+
+Any run of an archived huma is refused with `409` and `huma_archived`: "This
+huma is archived." Its workplace is kept as it was. The only change you can make
+to where it runs is **Unassign**: see [Moving a huma](/docs/workplaces/moving-a-huma).
+
+Archived humi are hidden from the **Humi** list. Choose **Show archived** to see
+them.
+
+**Some changes are still accepted on an archived huma today.** The console says
+an archived huma cannot be changed. These are refused with `409` and
+`huma_archived`: saving Soul or Operating, saving a memory file, Config and
+Thinks with, skill drafts and **Promote draft**, installing a plugin, writing a
+secret to its vault, and changing its asset allocations. These still succeed:
+**Edit identity**, turning a skill or a native skill on or off, creating,
+changing or deleting a protocol, changing or removing a plugin, and deleting a
+memory file. Treat an archived huma as one that should not be edited.
+
+## Deleting a huma
+
+**Delete this huma**, then **Delete huma**, removes the huma for good. Deleting
+removes:
+
+- the huma record: its identity, its Soul and Operating text with every
+  version, its memory files and its config;
+- its skills, plugins and protocols;
+- its chats;
+- its change notices;
+- its own service account, so nothing can act as it again.
+
+### If the huma runs somewhere
+
+A huma that has a workplace is unassigned first, then deleted. The console says
+so before you confirm. An office it ran on is kept, empty, ready for another
+huma. Unassigning it from an office needs `office:manage` on that office as
+well.
+
+### Its vault
+
+The dialog asks what to do with the huma's vault, the secrets its plugins used:
+
+| Choice | What happens |
+| --- | --- |
+| **Keep the vault** (the default) | The secrets stay in Humanik, no longer linked to any huma. They cannot be given to another huma |
+| **Also delete this huma's vault (its secrets)** | Every secret in the vault is deleted for good. Global secrets shared by the account are not touched. This needs `vault:write` |
+
+More on the vault is on [Vault and secrets](/docs/humi/vault).
+
+## Over the API
+
+Delete is `DELETE /api/v1/w/{workspaceId}/humas/{humaId}`, with two optional
+query parameters: `unassign=true` to unassign a placed huma first, and
+`deleteVault=true` to delete its vault.
+
+| Status, code | When |
+| --- | --- |
+| `409` `huma_needs_unassign` | The huma has a workplace and `unassign=true` was not sent. The answer names where it runs, for example: "This huma runs on Front desk. It will be unassigned first (the office stays, empty), then deleted. Send unassign=true to go ahead." |
+| `403` `forbidden` | `office:manage` on its office, or `vault:write` for `deleteVault=true`, is missing |
+| `404` `huma_not_found` | No such huma in this workspace |
+| `502` `vault_unavailable` | The vault could not be deleted. The huma is **not** deleted. If `unassign=true` was sent, it has already been unassigned |
+
+Every error has the shape `{ "success": false, "error": "<code>", "message": "..." }`.
+See [Responses and errors](/docs/responses).
+
+## Next steps
+
+<Cards>
+  <Card title="Moving a huma" href="/docs/workplaces/moving-a-huma" description="Unassign a huma, or move it, instead of deleting it." />
+  <Card title="Vault and secrets" href="/docs/humi/vault" description="What is in the vault you keep or delete." />
+  <Card title="Humi" href="/docs/humi" description="What belongs to a huma." />
+</Cards>

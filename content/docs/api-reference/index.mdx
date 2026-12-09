@@ -77,11 +77,10 @@ Grant that exact pair rather than widening a role. See
 
 ## Sections
 
-Twelve systems, 431 documented operations, grouped by what the thing is.
-**Native products** are software we built that an AI employee operates directly,
-and they are the reason this is an operating system rather than a connector.
-Integrations reach the customer's existing stack across a boundary we do not
-own.
+Sixteen systems, 626 documented operations, grouped by what the thing is.
+**Native products** are software we built that a huma operates directly, and
+they are the reason this is an operating system rather than a connector.
+**Platform** covers the compute, money and identity underneath them.
 
 ### Foundation
 
@@ -89,12 +88,17 @@ own.
   <Card
     title="Workspaces"
     href="/docs/api-reference/workspaces"
-    description="Where every workspaceId comes from, and spending limits. 13 operations."
+    description="Where every workspaceId comes from, and spending limits. 17 operations."
+  />
+  <Card
+    title="Namespaces"
+    href="/docs/api-reference/namespaces"
+    description="Where your data lives: tables, buckets of files, and the sources that feed them. 67 operations."
   />
   <Card
     title="Files and buckets"
     href="/docs/api-reference/buckets"
-    description="Documents an employee can store, move and search by meaning. 13 operations."
+    description="Files a huma can store, move and search by meaning. 21 operations."
   />
 </Cards>
 
@@ -102,39 +106,49 @@ own.
 
 <Cards>
   <Card
+    title="Humi"
+    href="/docs/api-reference/humi"
+    description="The AI agents in a workspace: create, place, run, and manage what each one knows. 59 operations."
+  />
+  <Card
     title="Offices"
     href="/docs/api-reference/offices"
-    description="The workplace one AI employee runs on. 86 operations."
+    description="Computers a huma can run on, and what is attached to them. 91 operations."
   />
   <Card
     title="HumaChat"
     href="/docs/api-reference/humachat"
-    description="Conversations with people and AI employees. 9 operations."
+    description="Conversations with people and humi. 12 operations."
   />
   <Card
     title="CRM"
     href="/docs/api-reference/crm"
-    description="Contacts, conversations, and deals. 45 operations."
+    description="Contacts, conversations, and deals. 50 operations."
   />
   <Card
     title="Browsers"
     href="/docs/api-reference/browsers"
-    description="Cloud browsers an employee drives directly. 61 operations."
+    description="Cloud browsers a huma drives directly. 61 operations."
   />
   <Card
     title="Workflows"
     href="/docs/api-reference/workflows"
-    description="Deterministic automations that call AI employees. 19 operations."
+    description="Automations that run the same steps every time. 20 operations."
   />
   <Card
     title="Nova"
     href="/docs/api-reference/nova"
-    description="The assistant that operates the platform for you. 38 operations."
+    description="The assistant that operates the platform for you. 37 operations."
   />
   <Card
     title="Calendars"
     href="/docs/api-reference/calendars"
-    description="Scheduling across providers, shared with employees. 41 operations."
+    description="Scheduling across providers, shared with humi. 41 operations."
+  />
+  <Card
+    title="HumaDocs"
+    href="/docs/api-reference/signing"
+    description="Send documents for signature and download the sealed result. 36 operations."
   />
   <Card
     title="Bulletin"
@@ -149,12 +163,17 @@ own.
   <Card
     title="Humanik Cloud"
     href="/docs/api-reference/cloud"
-    description="The compute platform offices run on. 18 operations."
+    description="The compute platform offices and web services run on. 63 operations."
   />
   <Card
     title="Billing"
     href="/docs/api-reference/billing"
-    description="Credit, usage history, and compute cost. 13 operations."
+    description="Credit, usage history, and compute cost. 26 operations."
+  />
+  <Card
+    title="Connected agents"
+    href="/docs/api-reference/connected-agents"
+    description="How an agent you build signs in to one workspace and stays signed in. 4 operations."
   />
   <Card
     title="The Humanik IAM layer"

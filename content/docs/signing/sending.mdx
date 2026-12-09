@@ -1,23 +1,40 @@
 ---
 title: Sending
-description: How people get their signing link, reminders, sign-by dates, and each person's link on the document page.
+description: How people get their signing link, the email address every signer needs, who it is sent from, reminders, sign-by dates, and each person's link on the document page.
 ---
 
-Select **Send** in the document editor. The send dialog shows the people again, so you can
-make a last change, and asks how they should get their link.
+Select **Send** in the document editor. The **Send document** dialog shows the people
+again, so you can make a last change, and asks how they should get their link. This
+page covers each choice in the dialog, what every signer needs, each person's link
+after sending, sign-by dates and reminders. What happens to the document afterwards is
+on [Statuses](/docs/signing/statuses).
 
 ## How people get their link
+
+The dialog calls this **How people get their link**.
 
 | Choice | What happens |
 | --- | --- |
 | **Email** | Each person gets an email with their own link. This is the default |
 | **Text message** | Each person gets a text message with their own link |
-| **Email and text message** | Both. One that arrives is enough |
+| **Email and text** | Both. One that arrives is enough |
 | **Links only** | Nothing is sent. You hand each person their link yourself |
+
+### Every signer needs an email address
+
+Every person on a document needs a valid email address, whichever choice you make,
+including **Text message** and **Links only**. The finished document always goes by
+email: when the last person signs, each signer is emailed a link to download it. A
+person who got their signing link by text message gets the finished copy by email
+too.
+
+A person with no email address cannot be sent the document. Add one before you send:
+for a CRM contact, in the CRM.
 
 ## Where it is sent from
 
-The send dialog asks which email address and which phone number to send from.
+The send dialog asks which email address (**Send email from**) and which phone number
+(**Send texts from**) to send from.
 
 **Email** can come from any email address in the workspace, or from the HumaDocs address,
 `noreply@mail.humanik.io`. The HumaDocs address is always there, and it is used when the
@@ -38,13 +55,27 @@ you. Sending text messages also needs `phone:send`. The HumaDocs address needs n
 Addresses and numbers you cannot use are shown in the dialog but cannot be picked. See
 [actions](/docs/access-control/actions).
 
-Every person needs a mobile number for text messages. The same checks apply as for any text message from the
-workspace: a contact who has asked not to be contacted, or a number that has replied STOP, is
-not sent to.
+Every person needs a mobile number for text messages, as well as their email address.
+The same checks apply as for any text message from the workspace: a contact who has
+asked not to be contacted, or a number that has replied STOP, is not sent to.
 
-The send dialog shows, for each person, whether the chosen way can reach them, and says why
-not when it cannot. If a message cannot be sent, that person stays unsent and you can try
-again from the document page.
+The send dialog shows, for each person under **Send to**, whether the chosen way can
+reach them, and says why not when it cannot. If a message cannot be sent, that person
+stays **Not sent** and you can try again from the document page.
+
+## The rest of the dialog
+
+| Field | What it does |
+| --- | --- |
+| **Document name** | The name signers see in the message and on the signing page |
+| **Message** | Optional. Shown in the email and at the top of the signing page |
+| **Sign by** | The date after which the document can no longer be signed. See [Sign-by date](#sign-by-date) |
+| **Reminders** | **No reminders**, **Every 2 days**, **Every 3 days** or **Every 7 days**. See [Reminders](#reminders) |
+
+**When a signer is not required to sign.** If a role has no required signature or
+initials field, the dialog says that person can finish without signing, and asks you
+to tick **I understand. Send it this way.** before it sends. To change this, mark a
+signature or initials field as required in the editor.
 
 ## Each person's link
 
@@ -60,7 +91,9 @@ A signing link is a secret. Anyone who has it can sign as that person.
   nothing is sent). The link they had before stops working.
 
 A link stops working when the person finishes or declines, when the document is cancelled or
-expires, and when a newer link is made for that person.
+expires, and when a newer link is made for that person. Signing as yourself with **Sign**
+from **Actions required** on the HumaDocs **Home** page also makes a new link for you,
+so the link in your email stops working.
 
 In a signing order, every person has a link as soon as the document is sent. People who sign
 later get their message when it is their turn, and it carries the same link. If they open their
@@ -97,7 +130,8 @@ Choosing a contact needs `contact:read` in the workspace, as well as `signing:se
 The same send is available through the API:
 [Send a template, or save it as a draft](/docs/api-reference/signing/documents/createSigningRequest).
 Nova can also prepare a document, add the people and send it for you after you approve the send.
-See [Nova and HumaDocs](/docs/signing/nova-and-humadocs).
+See [Nova and HumaDocs](/docs/signing/nova-and-humadocs). What a huma can send is on
+[Humi and documents](/docs/signing/humi-and-documents).
 
 ## Next steps
 

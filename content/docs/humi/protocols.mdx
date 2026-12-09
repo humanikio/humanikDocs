@@ -1,0 +1,115 @@
+---
+icon: pebble-document
+title: Protocols
+description: A protocol is a rule a huma follows whatever it is doing. The fields, how a protocol is compiled into a skill, when it is in force, and how to choose between a protocol and a skill.
+---
+
+A **protocol** is a rule you write for a huma, such as "Never refund more than
+$500 without a person's approval". It belongs to the huma, so it goes with the
+huma when it moves. When you save one, HumanikOS compiles your text into a skill
+the huma reads.
+
+This page covers the difference between a protocol and a skill, the fields of a
+protocol, how it is compiled, when it is in force, and what is not guaranteed.
+Skills themselves are on [Skills and native skills](/docs/humi/skills).
+
+## A skill or a protocol
+
+Two things shape how a huma behaves, and they are not the same shape.
+
+> **A skill is a capability the huma reaches for. A protocol is a rule that
+> applies whether it reaches for anything or not.**
+
+Say you want a huma that handles refunds.
+
+**"How to issue a refund in Stripe"** is a skill. It is a procedure, used when a
+refund is the task at hand, and not needed the rest of the time.
+
+**"Never refund more than $500 without a person's approval"** is a protocol. It
+is true during a refund, during a report, and during a conversation that has
+nothing to do with money. The huma does not choose to consult it.
+
+Written as a skill, that rule applies only when the huma happens to load the
+refund skill. Written as a protocol, it is listed with priority and, where you
+attach it to the work, put in front of every turn of that work.
+
+Ask one question: **would this still matter if the huma were doing something
+unrelated?**
+
+| Rule | Which | Why |
+| --- | --- | --- |
+| "Always sign off as the Support team" | Protocol | True in every reply |
+| "How to look up an order by email" | Skill | Only during a lookup |
+| "Never contact anyone marked do not contact" | Protocol | Must hold in every turn that can send a message |
+| "How to reconcile the nightly payment file" | Skill | One job |
+| "Escalate to a person if unsure" | Protocol | Applies to every decision |
+
+## The fields
+
+Open the huma, then **Plugins**, then **Protocols**, then **New protocol**.
+Reading needs `huma:inspect`; creating, changing and deleting need
+`huma:manage`.
+
+| Field | What it is |
+| --- | --- |
+| **Name** | What the protocol is called |
+| **Emoji** | Shown beside the name |
+| **Description** | One line on what it is for. The huma sees this in its list |
+| **The rule** | Your text: what the huma must do or never do |
+| **Priority** | A number. `0` is the highest. When two protocols disagree, the huma is told to follow the one with the higher priority |
+| **State** | Active or disabled. A disabled protocol is kept and not used |
+
+You can also name the skills a protocol is about. Those names are given to the
+compiler as guidance. They do not limit where the protocol applies.
+
+## How a protocol is compiled
+
+When you save a protocol, the protocol compiler rewrites **The rule** with an AI
+model into a clear set of instructions, and saves them as a skill for that huma.
+The huma reads the compiled skill, not your exact words.
+
+**Read the compiled skill after you save.** It is on the **Skills** tab with the
+huma's other skills. Write your rule plainly enough that a rewrite cannot change
+its meaning. To change it, change the protocol: a compiled skill cannot be
+edited by hand.
+
+A draft skill can also be turned into a protocol with **Promote draft**. See
+[Promote draft](/docs/humi/skills#promote-draft).
+
+## When a protocol is in force
+
+| Where the protocol is | What the huma sees |
+| --- | --- |
+| Any run on managed agents | Every active protocol is listed in the run with its name, description and priority. The huma reads and applies one when it fits |
+| On an office: attached to an AI subscription, or to a **Prompt Office** step in a [workflow](/docs/workflows) | The protocol is put in front of that turn, before the work. Several are ordered by priority, and the huma is told to follow the higher one when they conflict |
+| Applied by the huma itself, when you ask it to or it decides to | In force for the rest of that conversation |
+| Any other turn on an office, such as an ordinary chat message | Listed with the huma's skills by name and description. The huma may read it or may not |
+
+**Attach a protocol to the work it governs.** On an office, a rule that must
+hold whenever a subscription or a workflow hands work to the huma belongs on
+that subscription or that step. That is the only place it is put in front of
+every turn.
+
+When a change to a protocol takes effect depends on where the huma runs: on
+managed agents from the next run, and on an office when its gateway restarts.
+See [Change notices](/docs/humi/change-notices).
+
+## What is not guaranteed
+
+- **A protocol does not bind every turn.** Outside the attached work, the huma
+  sees a protocol as an entry in a list that it reads when it judges the rule
+  fits.
+- **The text in force is a rewrite of yours.** Check the compiled skill.
+- **A protocol is an instruction, not a permission.** It shapes what the huma
+  tries. What the huma can reach is still decided by its roles. A rule like
+  "never delete contacts" is safest as both a protocol and a role that does not
+  allow deleting contacts. See
+  [A huma acts with its own permissions](/docs/humi#a-huma-acts-with-its-own-permissions).
+
+## Next steps
+
+<Cards>
+  <Card title="Skills and native skills" href="/docs/humi/skills" description="What a skill is, and where a huma's skills come from." />
+  <Card title="Change notices" href="/docs/humi/change-notices" description="When a protocol change takes effect." />
+  <Card title="Humanik IAM" href="/docs/access-control" description="The permissions a protocol cannot widen or narrow." />
+</Cards>

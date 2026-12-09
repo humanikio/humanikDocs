@@ -1,0 +1,287 @@
+---
+title: Security
+description: Where every secret lives on managed agents, what each tool call is checked against, the requests that leave for the internet, and how far a tricked agent can get.
+---
+
+A managed agent reads web pages, documents and messages, and any of them can
+carry hidden instructions. The service is built so that a tricked agent still
+cannot reach a secret, and can only do what the huma's own roles allow.
+
+This page starts with two examples, then covers where every secret lives, one
+plugin call step by step, every request that leaves for the internet, what each
+tool call is checked against, how far a tricked agent can get, how runs and
+customers are kept apart, and what is not guaranteed. The parts named
+here are drawn on [How it is built](/docs/managed-agents/how-it-is-built).
+
+## Example: your secret cannot be taken
+
+You connect your billing system as a [plugin](/docs/plugins) and give it an API
+key. The huma is asked to check an invoice.
+
+<GeneratedDiagram
+  src="/diagrams/managed-agents/client-secret"
+  width={1400}
+  height={681}
+  alt="Where a client's secret goes. On the left, the agent: the model sees only the tool name and inputs, and the agent loop holds no secret. The model asks to check an invoice, and the agent loop sends a plugin call to the runner. On the right, the one zone where the secret exists: the runner asks the Humanik API, which checks the plugin, reads the billing key from the vault and gives it to the runner. The runner makes one HTTPS call to your billing API, then is discarded. The result goes back to the agent loop with the key removed."
+  caption="The billing key exists only inside the violet zone, for one call. The model and the agent loop never hold it, so nothing the agent reads or is told can make it reveal the key."
+/>
+
+<Steps>
+<Step>
+**The model asks to check the invoice.** It produces a tool name and inputs. It
+has never seen the billing key, and the agent loop does not hold it either.
+</Step>
+<Step>
+**The loop hands the call to a runner.** This is a fresh process for this one
+call, with none of the service's own secrets in its environment.
+</Step>
+<Step>
+**The runner asks the Humanik API for this plugin's key.** The API checks that
+the huma may use its vault, that the plugin is active and that the key is one
+of the plugin's own, then reads it and gives it to the runner.
+</Step>
+<Step>
+**The runner makes one HTTPS call to your billing API,** with only the inputs
+the plugin declares. It cannot reach private or internal addresses.
+</Step>
+<Step>
+**The key is removed from the result** and from any error text before the
+result goes back. The runner then exits.
+</Step>
+</Steps>
+
+**If the agent is tricked,** it can ask for another invoice check, which goes
+through the same steps. It cannot ask for the key, print it or send it
+anywhere, because the key is never within its reach.
+
+## Example: our credentials cannot be taken
+
+The same huma is asked to add a contact to the CRM. That is a Humanik tool, and
+Humanik tools run on our servers.
+
+<GeneratedDiagram
+  src="/diagrams/managed-agents/our-credentials"
+  width={1400}
+  height={683}
+  alt="Where our own credentials go. On the left, the agent: the model picks a tool, add contact, and the agent loop holds a run token. The agent loop sends the tool call and token to the Humanik API on our servers, which checks the token, checks the huma's roles and runs the tool. The Humanik API uses our keys inside an inner zone our credentials never leave, which holds the database and our services. Only the result goes back to the agent loop. The token alone is refused on any other route."
+  caption="Our credentials stay inside the violet zone on our servers. The agent gets a result and nothing else. Its token works only for this run, and only together with the agent service's signature."
+/>
+
+<Steps>
+<Step>
+**The model picks the tool that adds a contact.** Again, only a tool name and
+inputs.
+</Step>
+<Step>
+**The loop sends the tool call to the Humanik API** with the run's session
+token, and the agent service signs the request.
+</Step>
+<Step>
+**The API checks everything on its own side:** the token is live and belongs to
+this run, and the huma's roles allow this tool at this moment. A tool that the
+[approval rules](/docs/managed-agents/approvals-and-cards) hold waits for a
+person.
+</Step>
+<Step>
+**The API does the work with our own credentials,** against our database and
+services. Those credentials never leave our servers.
+</Step>
+<Step>
+**Only the result goes back.**
+</Step>
+</Steps>
+
+**If the agent is tricked,** it can call tools the huma may already use, one
+checked call at a time. A copied token is refused on every other route, is
+useless without the agent service's signature, and stops working when the run
+ends.
+
+## What each part holds
+
+| Part | Holds | Cannot |
+| --- | --- | --- |
+| **The model** | Nothing. Text in, a tool name and its inputs out | See any key or secret. Run anything itself |
+| **Agent loop** | One run's session token, which lasts 15 minutes and is renewed while the run is live | Use that token on its own. Every request also carries the agent service's signature. Run code the agent writes |
+| **LLM gateway** | The platform's model keys, and your own model key for the length of one run | Hand a key back to anything. Platform keys are taken out of the service's environment when it starts, so nothing it launches can inherit them |
+| **Humanik API** | Our own credentials, the huma's vault, your permission rules | Be reached by the agent except through a signed, checked tool call |
+| **Tool run layer** | One plugin call's secrets, for that one call | Keep anything after the call. Reach private or internal addresses. Send inputs the plugin did not declare |
+
+**The session token carries no permissions.** Every tool call is checked against
+the huma's own roles in the [Humanik IAM layer](/docs/access-control), read at
+the moment of the call, not when the run started. A huma is its own identity: a
+new huma has the Office Agent role on its workspace, and you can narrow or widen
+that like any role assignment. Running a huma from its chat needs `huma:use`, and
+the person's own roles do not widen what the huma may do.
+
+## Where every secret lives
+
+The rule the whole design follows: **no key or secret is ever in a part that
+runs text or code the agent chose.** The model does one job, which is to read
+text and pick a tool. It never holds a credential, so no instruction hidden in a
+web page or a document can make it reveal one.
+
+### Model keys: the LLM gateway
+
+Every model call leaves through a gateway that holds the keys and adds the auth
+header as the request goes out. This is the same pattern an office uses, so your
+choice of model does not change where keys live.
+
+- The platform's model keys are **removed from the agent service's environment
+  when it starts**, so no process the service launches can inherit them.
+- Inside the service, a route carries a **stand-in** that holds no key. Routes,
+  logs and run events therefore cannot leak one.
+- If you bring your own model key, it is held for **that one run** and dropped
+  when the run is done. Two runs never share one, even for the same workspace.
+
+### Your own secrets: the tool run layer
+
+A plugin stores a **pointer** to a secret in the huma's vault, not the secret
+itself. A plugin call is the only path by which that secret is ever read, and
+only the tool run layer reads it. See [Custom Plugins](/docs/plugins).
+
+Each plugin call runs in **its own fresh process, which takes one call and
+exits**. A process is never reused for a second call: a reused one would carry
+the first call's secrets into the next, possibly for a different customer. When
+the call is over, the process that held the secret no longer exists.
+
+<Callout>
+  **This is why we tell you to connect your systems as plugins.** A secret typed
+  into a chat, a file or a message skips both layers and is ordinary content from
+  then on. Using a plugin is a security measure, not only a convenience.
+</Callout>
+
+## One plugin call, step by step
+
+<GeneratedDiagram
+  src="/diagrams/managed-agents/plugin"
+  width={1400}
+  height={354}
+  alt="One plugin call in six steps. 1, the model picks a tool. Then, inside the tool run layer: 2, the call is sent on standard input; 3, the secrets for this call are fetched; 4, one HTTPS call is made; 5, the secrets are removed from the result; 6, the child process is discarded."
+  caption="The model only takes step 1. Every later step runs in a process that holds the secrets for this one call and then exits. The table below adds the checks made at each step."
+/>
+
+| Step | What happens |
+| --- | --- |
+| 1 | The model picks a plugin tool and its inputs. That is all it produces |
+| 2 | The loop hands the call to a fresh process. The call arrives on its input stream, never as an environment variable or on the command line, so it is not in any process listing. The process starts with a short allowed list of settings, never the service's own environment, so none of the service's secrets reach it |
+| 3 | The process asks for only the secrets this plugin needs, using a request the parent signed. It cannot sign another or change this one |
+| 4 | The request is refused unless the huma's own identity may use its vault, the plugin is active, every name asked for is one of that plugin's own, and the plugin was linked when the turn started. Humanik's internal secrets are always refused |
+| 5 | The process makes **one** request to the address the plugin declares, with only the inputs the plugin declares |
+| 6 | Every secret value is removed from the result and from any error text before the model sees it |
+| 7 | The process exits. Nothing is kept |
+
+**Calls into private networks are blocked.** The address is checked after it is
+looked up, not just as written, and loopback, private, link-local, carrier-grade
+NAT and multicast addresses are all refused. The check runs again on every
+redirect, and a redirect to a different site drops the credential rather than
+forwarding it.
+
+## Every request that leaves for the internet
+
+There are only three, and the model sends none of them.
+
+| Request | Sent by | Credential | Checked on the way out |
+| --- | --- | --- | --- |
+| **A model call** | LLM gateway | A model key, added as the request leaves | Goes only to the model provider the route chose |
+| **A Humanik tool call** | Humanik API | Ours, and it never leaves our servers | A signed request with a live session token, and the huma's roles checked for that call |
+| **A plugin call** | Tool run layer | Your secret, read from the vault for this call | The plugin's declared inputs only, the [plugin call limits](/docs/managed-agents/limits#limits-on-one-plugin-call), and private addresses refused |
+
+When the huma thinks with a machine you own through [Tether](/docs/devices), the
+model call goes to your machine instead of a model provider. Your machine thinks.
+Humanik acts: Humanik tools still run on the Humanik API, and plugin calls still
+run in the tool run layer, never on the machine.
+
+## What a tool call is checked against
+
+| Check | What it means |
+| --- | --- |
+| **The session token** | Issued for one run. It lasts 15 minutes and is renewed while the run is live, for at most 2 hours. It is refused on every other route, and it is useless on its own: the request must also carry the agent service's own signature |
+| **The run is still live** | Every call re-reads the run's record. Ending a run makes its token useless at once |
+| **The huma is still here** | Each renewal checks that the huma still exists, is not archived and still runs on managed agents. If not, the renewal is refused and the run ends |
+| **The huma's roles** | Read at the time of the call, not the start of the run. Removing access takes effect on the huma's very next call |
+| **Held actions** | Some Humanik tools are held by the approval rules. In a run you start, a held action waits as a card for you. See [Approvals and cards](/docs/managed-agents/approvals-and-cards) |
+
+## How far a tricked agent can get
+
+Content that carries hidden instructions reaches the agent **as text in its
+conversation**. At worst it can talk the model into choosing different tools.
+
+Three limits hold, whatever the agent is told:
+
+- **One run.** It acts only inside the run it is in, with that run's own token.
+  It cannot reach another run, another chat or another customer.
+- **The huma's roles.** Every Humanik tool call is checked against what the huma
+  may do, at the moment of the call.
+- **The run deadline.** When the run ends, its token stops working. The chat's
+  history does carry into the next message in that chat, so text from a hostile
+  page can still steer a later run, inside the same three limits.
+
+**Within reach:** the Humanik tools this run may call, each one checked
+separately against the huma's own roles; the plugins attached to this huma, each
+called only at its declared address with its declared inputs, and with no
+approval step; and results that already have secret values removed.
+
+**Out of reach:** model keys, which are in the gateway; your plugin secrets,
+which exist only inside one call; our credentials and business logic, which run
+behind permission checks; private networks; and other runs, other chats' files
+and other customers.
+
+The worst case is **one run, until it ends, doing what that huma's own roles
+allow and calling the plugins attached to it.** A huma's run ends at its run
+deadline, 600 seconds by default and 900 at most. You can make it narrower:
+
+| To | Do this | Takes effect |
+| --- | --- | --- |
+| Stop a run in HumaChat | **Stop** in the thread | At once |
+| Take an action away from the huma | Remove it from the huma's roles | On the huma's next tool call |
+| Stop the huma running here | Archive the huma, or move it off managed agents | When the run's session token is next renewed, within 15 minutes |
+| Limit what a plugin can do | Give the plugin a read-only credential, or one with less access | On the next plugin call |
+
+A run started from the huma's own chat in the console cannot be cancelled today.
+See [Limits](/docs/managed-agents/limits).
+
+## How runs and customers are kept apart
+
+- **Per run.** Each run gets its own session token, tied to that run's live
+  record. Ending the run makes the token useless at once.
+- **Per model key.** Your own model key gets its own stand-in for each run. Two
+  runs never share one, even in the same workspace, and a stand-in the gateway
+  did not issue gets no key.
+- **Per plugin call.** Plugin secrets are read for one call, in a process that
+  then exits. Nothing builds up between calls.
+- **Per customer.** Every Humanik tool call and every vault read is checked on
+  our servers against the workspace and the huma, at the time of the call.
+
+## What is not guaranteed
+
+- **This does not stop prompt injection.** A model can still be talked into the
+  wrong choice. What the design limits is how far that choice can reach.
+- **A plugin's credential is as powerful as you make it.** A tricked agent can
+  still call a plugin it has, and plugin calls are not held for approval today.
+  Give each one only the access that huma needs.
+- **A secret pasted into a conversation is not protected by any of this.** It is
+  ordinary content from then on.
+- **The gateway is part of the agent service, not a separate machine.** The keys
+  are kept out of the prompt, the routes and the logs, and out of the
+  environment that processes the service launches inherit. They are still in the
+  service's own memory while it runs.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="How it is built"
+    href="/docs/managed-agents/how-it-is-built"
+    description="The parts of the service, drawn, and what a huma brings to each run."
+  />
+  <Card
+    title="Approvals and cards"
+    href="/docs/managed-agents/approvals-and-cards"
+    description="What waits for you in a run you start, and what is not held."
+  />
+  <Card
+    title="Custom Plugins"
+    href="/docs/plugins"
+    description="Connecting your own systems, and where their credentials live."
+  />
+</Cards>

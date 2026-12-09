@@ -1,6 +1,6 @@
 ---
 title: What Nova asks you to approve
-description: Which of Nova's actions wait for your approval, how you give it in the app, by text, from a scheduled task, when an AI employee asks and when a program calls Nova with an API key, and what Nova does without asking.
+description: Which of Nova's actions wait for your approval, how you give it in the app, by text, from a Nova scheduled task, when a huma asks and when a program calls Nova with an API key, and what Nova does without asking.
 ---
 
 Nova acts as you. For most requests it does the work as soon as you ask: it sends
@@ -28,7 +28,7 @@ role. See the [Humanik IAM layer](/docs/access-control).
 For the actions below, Nova cannot do the work itself. It shows you a card, and the
 action happens only when the card is approved.
 
-| Action | In the app | By text message | From a scheduled task | When an AI employee asks |
+| Action | In the app | By text message | From a Nova scheduled task | When a huma asks |
 | --- | --- | --- | --- | --- |
 | **Create a scheduled task** | A card. Tap **Approve** | Created straight away (see below) | A card waits in the app | Not available |
 | **Change access** (roles, policies, who holds them) | A card. Tap **Approve** | Reply with the one time code, or tap in the app | A card waits in the app | Not available |
@@ -41,7 +41,11 @@ action happens only when the card is approved.
 | **Duplicate an office** | A card. Tap **Approve** | A card waits in the app | A card waits in the app | A card waits in the app |
 | **Deploy, stop or change a Humanik Cloud service** (settings, environment variables, a worker job). See [Agents and Humanik Cloud](/docs/cloud/agents) | A card. Tap **Approve** | A card waits in the app | A card waits in the app | Not available |
 | **Save a secret environment variable** on a Humanik Cloud service | A secure form in the app | Not possible by text | The form waits in the app | Not possible |
-| **A change an AI employee asked for** (see below) | | | | A card waits in the app |
+| **Send a document for signing**, change its fields or replace its PDF. See [Nova and HumaDocs](/docs/signing/nova-and-humadocs) | A card. Tap **Approve** | A card waits in the app | A card waits in the app | Not available |
+| **Delete a draft workflow** | A card. Tap **Approve** | A card waits in the app | A card waits in the app | Not available |
+| **Delete a contact tag or a custom field** | A card. Tap **Approve** | A card waits in the app | A card waits in the app | Not available |
+| **Run a SQL statement Nova proposes** | A card. Run it or dismiss it | A card waits in the app | A card waits in the app | Not available |
+| **A change a huma asked for** (see below) | | | | A card waits in the app |
 
 Credentials and keys are never typed into a chat or a text message. The form writes
 them straight to secure storage, and Nova does not see them.
@@ -135,9 +139,12 @@ reply came from the phone that received it.
   Then check your list of scheduled tasks in your Nova settings.
 </Callout>
 
-## Approvals from a scheduled task
+## Approvals from a Nova scheduled task
 
-A [scheduled task](/docs/nova/scheduled-tasks) runs when nobody is watching. If it
+This section is about Nova's own [scheduled tasks](/docs/nova/scheduled-tasks), the ones a
+person sets up for their Nova. It does not describe a [huma](/docs/humi) at work.
+
+A Nova scheduled task runs when nobody is watching. If it
 prepares something that needs approval, the card waits in the app until you tap it.
 Nothing is approved on your behalf.
 
@@ -145,42 +152,45 @@ A scheduled task cannot approve its own cards, and it cannot create another
 scheduled task without you. If a task that runs often asks for the same kind of
 approval again, the new card replaces its older open one, so only the latest is waiting.
 
-## When an AI employee asks your Nova
+## When a huma asks your Nova
 
-An AI employee can send a message to your Nova while it works on something you asked it
-to do. It does this for changes only you can make, such as an edit to its own
-`SOUL.md`. [Nova and your AI employees](/docs/nova/employees#an-employee-asks-your-nova)
-explains when an employee uses it and when it can.
+A huma that runs on an [office](/docs/workplaces/offices) can send a message to your Nova
+while it works on something you asked it to do. It does this for changes only you can make,
+such as an edit to its own `SOUL.md`. [Nova and humi](/docs/nova/employees#a-huma-asks-your-nova)
+explains when a huma uses it and when it can.
 
-Nova then acts as you, but the words are the employee's, and an employee may be repeating
-something it read in an email or on a web page. So the rules are stricter than anywhere
-else:
+Nova then acts as you, but the words are the huma's, and a huma may be repeating something it
+read in an email or on a web page. So the rules are stricter than anywhere else:
 
-- **Nova can read about your AI employees:** their setup, files, skills, protocols,
+- **Nova can read about your humi and offices:** their setup, files, skills, protocols,
   schedules and plugins. It cannot reach billing, access control, credential values,
   your contacts, messages, databases or browsers at all.
-- **Every change waits for you.** Changes to an employee's identity files, settings,
-  skills, protocols, schedules, gateways and plugins, waking or recreating its
-  machine, and creating an office or a copy of one, become a card in your Nova chat. The card shows the exact change. Nothing
-  happens until you tap **Approve**.
-- **Nothing the employee says counts as an answer.** A reply from the employee cannot
+- **Every change waits for you.** Changes to a huma's identity files, settings,
+  skills, protocols, schedules, gateways and plugins, waking or recreating its office's
+  machine, and creating an office or a copy of one, become a card in your Nova chat. The
+  card shows the exact change. Nothing happens until you tap **Approve**.
+- **Nothing the huma says counts as an answer.** A reply from the huma cannot
   approve or dismiss any card, yours included.
 - **When you approve, it is checked as you, at that moment.** If you no longer have the
-  permission, nothing changes. The employee is told the outcome in its chat with your
+  permission, nothing changes. The huma is told the outcome in its chat with your
   Nova.
 
 ## When a program calls Nova with an API key
 
 A program can send Nova a prompt with a
 [service account](/docs/access-control/service-accounts) API key, through
-[Send a prompt](/docs/api-reference/nova/running-nova/runNovaCycle). Nobody watches
-that chat, and nobody can tap a card in it. So a key works the way an API key works on
-other cloud platforms: the roles you give it decide what it can do, and nothing waits
+[Send a prompt](/docs/api-reference/nova/running-nova/runNovaCycle) (`POST /ai/run`). Nobody
+watches that chat, and nobody can tap a card in it. So a key works the way an API key works
+on other cloud platforms: the roles you give it decide what it can do, and nothing waits
 for a person.
 
+The rules in this section apply to Nova runs started through Send a prompt
+(`POST /ai/run`). They do not describe other routes a key can call.
+
 - **Actions that wait for a card elsewhere run straight away.** Deleting or duplicating
-  an office, deleting a draft workflow, sending a document for signing and changing a
-  Humanik Cloud service all happen at once. The card is still saved, marked as approved
+  an office, deleting a draft workflow, deleting a contact tag or custom field, sending a
+  document for signing (and changing its fields or PDF) and changing a Humanik Cloud
+  service all happen at once. The card is still saved, marked as approved
   automatically, so there is a record of what ran.
 - **The key's roles are the limit.** Each action is checked against the service
   account's roles before it runs, and again when it runs. A key with read only roles
@@ -192,7 +202,7 @@ for a person.
   and secret environment variables. Nova does not propose an ingest transform or a SQL
   statement as a card either: save the transform with the source API, and Nova runs SQL
   directly. In each case Nova says so in its reply and does nothing.
-- **A key cannot create scheduled tasks yet.** See the next section.
+- **A key cannot create Nova scheduled tasks yet.** See the next section.
 - **A key cannot answer cards.** A request made with a key that tries to approve or
   dismiss a card is refused. When Nova asks a question, the program answers it in its
   next message.
@@ -200,10 +210,10 @@ for a person.
   message asks and asks a question only when the request is unclear. Its reply ends with
   what it created, changed or deleted, because the reply is all the program sees.
 
-### Scheduled tasks and API keys
+### Nova scheduled tasks and API keys
 
-Nova cannot create a [scheduled task](/docs/nova/scheduled-tasks) in a run started with an
-API key. This is the current behavior, not a permission you can grant.
+Nova cannot create one of its own [scheduled tasks](/docs/nova/scheduled-tasks) in a run
+started with an API key. This is the current behavior, not a permission you can grant.
 
 **Why.** A scheduled task keeps running on its own after the chat ends. With a key there is
 no person behind it: nobody to approve what a run prepares, and nobody but the key that

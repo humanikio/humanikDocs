@@ -1,17 +1,25 @@
 ---
+icon: pebble-phone
 title: Phone numbers
-description: Buying a number, giving it to an employee, and what changes the moment you do.
+description: Buying a number, giving it to an office, and what changes the moment you do.
 ---
 
 A phone number is something your organization owns, in the same sense as a
 workspace or a domain. You buy one inside the product, hand it down to the people
-and employees who should use it, and configure it per number.
+and offices that should use it, and configure it per number.
 
 What makes a number different from every other asset is what happens after you
-hand it over. A domain gives an employee an address to send from. A number gives
-an employee a line that rings, with a person on the other end who is waiting for
+hand it over. A domain gives a huma an address to send from. A number gives
+a huma a line that rings, with a person on the other end who is waiting for
 an answer right now. Almost everything on these pages follows from that one
 difference.
+
+<Callout>
+  **A number is given to an office, and the [huma](/docs/humi) that runs on that office answers
+  it.** If the huma moves to another office, calls and texts to the number follow it there. A
+  huma on [managed agents](/docs/managed-agents) cannot take calls today: a call for it goes to
+  [voicemail](/docs/phone/voicemail). See [Moving a huma](/docs/workplaces/moving-a-huma).
+</Callout>
 
 ## Nobody has to set up telephony
 
@@ -22,7 +30,7 @@ organization, buy one, and it exists.
 <Callout>
   The other side of that is worth knowing before you buy: **you cannot bring a
   number or an account you already have.** Numbers come from inside the product,
-  and they are the only numbers your employees can use.
+  and they are the only numbers your humi can use.
 </Callout>
 
 ## Who can hold a number
@@ -39,30 +47,30 @@ rather than with an individual team.
 be shared between two. Pointing it somewhere else means taking it back from the
 first workspace before giving it to the second.
 
-**Any number of employees can use it, and exactly one answers it.** The employee
+**Any number of offices can use it, and exactly one answers it.** The huma on the office
 holding the number as **primary** is the one that receives incoming calls and
 texts. The others can call and text out from it, which is what lets a team of
-employees present one business line.
+humi present one business line.
 
 <Callout type="warn">
-  **Promoting a different employee to primary moves inbound, it does not add a
-  second recipient.** There is no ringing of two employees, and no queue. If two
-  employees should each answer their own calls, they need a number each.
+  **Promoting a different office to primary moves inbound, it does not add a
+  second recipient.** There is no ringing of two humi, and no queue. If two
+  humi should each answer their own calls, they need a number each.
 </Callout>
 
-### Or give it to Nova instead of an employee
+### Or give it to Nova instead of an office
 
 A number does not have to answer as the business. It can be assigned to **Nova**,
 and then texting it reaches the assistant belonging to whoever sent the message,
 with that person's own permissions and budget.
 
-The difference is who the number speaks for. An employee holding a number answers
+The difference is who the number speaks for. A huma on an office holding a number answers
 your customers as the business, and anyone can text it. A number assigned to Nova
 answers only the people in that workspace who have added and confirmed their own
 mobile number, and it answers each of them as themselves.
 
 <Callout type="warn">
-  **A number goes to Nova or to an employee, never to both.** Switching removes
+  **A number goes to Nova or to an office, never to both.** Switching removes
   the previous assignment. The console names what it is about to remove before
   you confirm.
 </Callout>
@@ -70,11 +78,11 @@ mobile number, and it answers each of them as themselves.
 Nova numbers carry text messages only. They do not answer calls. Everything about
 setting one up is on [Texting Nova](/docs/nova/texting).
 
-### Giving a number to an employee also gives it to the workspace
+### Giving a number to an office also gives it to the workspace
 
-You do not have to do both. Allocating a number to an employee records the
+You do not have to do both. Allocating a number to an office records the
 workspace allocation at the same time, so the two cannot drift apart, and an
-administrator who only ever uses the employee picker still ends up with correct
+administrator who only ever uses the office picker still ends up with correct
 records underneath.
 
 ## What happens the moment you allocate
@@ -84,8 +92,8 @@ Three things, none of which you do by hand.
 | | |
 | --- | --- |
 | **Incoming calls reach us** | The number is wired to us when it is allocated, not when someone remembers to configure it. Doing it again is harmless. Calls go to voicemail until you choose how the number answers. See [Who answers](/docs/phone/answering). |
-| **Text messaging turns on** | Inbound texts reach the primary employee, and it replies. Auto reply is on by default, per number, and you can turn it off. See [Text messaging](/docs/phone/texting). |
-| **Voicemail turns on** | Anything the employee cannot take becomes a message rather than a dead line. See [Voicemail](/docs/phone/voicemail). |
+| **Text messaging turns on** | Inbound texts reach the huma on the primary office, and it replies. Auto reply is on by default, per number, and you can turn it off. See [Text messaging](/docs/phone/texting). |
+| **Voicemail turns on** | Anything the huma cannot take becomes a message rather than a dead line. See [Voicemail](/docs/phone/voicemail). |
 
 If you want a number that does not text, or does not take messages, turn those
 off after allocating rather than expecting them to be off to begin with.
@@ -95,7 +103,7 @@ Answering is the opposite: it is off until you turn it on.
 
 Two different actions, and only one of them is reversible.
 
-**Deallocating** removes the number from an employee or a workspace. The number
+**Deallocating** removes the number from an office or a workspace. The number
 stays yours and can be given to somebody else. This is the one you want almost
 every time.
 
@@ -104,33 +112,33 @@ billed, and it returns to the public pool where it may be given to someone else.
 
 <Callout type="warn">
   **Releasing cannot be undone, and nothing checks what the number was doing
-  first.** There is no warning about calls in progress, employees holding it, or
+  first.** There is no warning about calls in progress, offices holding it, or
   conversations that reference it. Deallocate when you mean "stop using this
   here". Release only when you mean "we no longer want this number at all".
 </Callout>
 
-An employee that has just had a number taken away may keep using it for outgoing
-messages until its machine next restarts. Removing the capability from the
-employee is the reliable control, not removing the number.
+A huma whose office has just had a number taken away may keep using it for outgoing
+messages until the office's machine next restarts. Removing the capability from the
+huma is the reliable control, not removing the number.
 
-## What an employee can do with one
+## What a huma can do with one
 
 | | Needs |
 | --- | --- |
-| Answer an incoming call | Holding the number as primary |
+| Answer an incoming call | Running on the office that holds the number as primary |
 | Speak on that call, look things up, and act during it | Its ordinary permissions |
-| Place a call | A number assigned to it |
+| Place a call | A number assigned to its office |
 | Send a text | [`phone:send`](/docs/access-control/actions) at the workspace |
-| Buy, allocate or configure a number | **Nothing. An employee cannot do this at all** |
+| Buy, allocate or configure a number | **Nothing. A huma cannot do this at all** |
 
 The last row is the shape of the whole system. Acquiring a capability is a human
 action, exercising it is a machine action, and the split is enforced rather than
 advised: the entire number management surface refuses a service account key, so
-an employee cannot buy itself a line however it is asked.
+a huma cannot buy itself a line however it is asked.
 
 <Callout>
   The built in [Office Agent](/docs/access-control/roles) (`office-agent`) role holds
-  `phone:send` and not `phone:call`. An employee with that role texts from its
+  `phone:send` and not `phone:call`. A huma with that role texts from its
   number but cannot mint a dialing credential for a browser. That distinction is
   doing real work rather than decorating the list.
 </Callout>
@@ -141,13 +149,13 @@ an employee cannot buy itself a line however it is asked.
 reaches [spending limits](/docs/spend). A number costs what it costs and the
 traffic on it is unbounded.
 
-**Nothing asks you before an employee calls or texts someone.** There is no
+**Nothing asks you before a huma calls or texts someone.** There is no
 approval step and no review queue. The control is the permission and the
-allocation: an employee with no number cannot place a call, and an employee
+allocation: a huma with no number cannot place a call, and a huma
 without `phone:send` cannot text.
 
 **An incoming call or text does not start a workflow.** They land in the
-conversation and reach the employee. They are not a trigger.
+conversation and reach the huma. They are not a trigger.
 
 **Routing is per number, not per organization.** There are no business hours, no
 queues, and no overflow groups.
@@ -163,11 +171,11 @@ queues, and no overflow groups.
   <Card
     title="Who answers"
     href="/docs/phone/answering"
-    description="Sending a number to your employee, to your people, or to both in order."
+    description="Sending a number to your huma, to your people, or to both in order."
   />
   <Card
     title="Phone numbers API"
     href="/docs/api-reference/phone-and-email"
-    description="The management surface, and the one endpoint an employee can call."
+    description="The management surface, and the one endpoint a huma can call."
   />
 </Cards>

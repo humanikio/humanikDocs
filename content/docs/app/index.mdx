@@ -1,0 +1,129 @@
+---
+title: Humanik app
+description: "The desktop app for macOS and Windows. It runs Tether on this computer and lets you chat with your humi from your desktop."
+---
+
+**The Humanik app** is the desktop app for macOS and Windows. It does two jobs:
+it runs [Tether by Humanik](/docs/devices) on this computer, and it lets you chat
+with your humi from your desktop. On your computer it installs as **Humanik OS**.
+
+This page covers what the app is for, how it relates to humanikd, how to install
+it in one command, what it puts on your computer, and what it never holds. The
+step by step install, with every system and every failure, is on
+[Install the Humanik app](/docs/app/install).
+
+## The console comes first
+
+You manage HumanikOS in the console, in your browser at
+[app.humanik.io](https://app.humanik.io). Your humi, workspaces, members,
+plugins, billing and machines all live there. You do not need the app to use
+HumanikOS.
+
+The app adds this computer's side: it runs Tether here, and it lets you chat
+with your humi from your desktop. Anything the app does not have, such as group
+chats, billing or members, opens in your browser, and the app asks before it
+opens it. See [Chats](/docs/app/chats#what-opens-in-the-browser).
+
+## Two jobs
+
+| Job | Where in the app | What it does |
+| --- | --- | --- |
+| **Runs Tether on this computer** | **This machine**, **Frameworks** and **Models** | Shows whether humanikd is running and connected, and sets this computer's run mode, what jobs may do here, sleep, the background service, logs and updates. See [This machine](/docs/app/this-machine) |
+| **Chat with your humi** | **Chats** | Chats with the humi in a workspace, in two lists: **On this machine** and **In the cloud**. See [Chats](/docs/app/chats) |
+
+## The app and humanikd
+
+**The app and humanikd are two programs.** humanikd keeps the one outbound
+connection to Humanik Cloud and does the work: it waits for jobs and runs each
+one on this computer. The app is a window onto it.
+
+**Quitting the app does not stop humanikd**, and humanikd does not need the app.
+On Linux there is no app, and humanikd runs on its own. What humanikd does, how
+it runs and its commands are on [humanikd](/docs/app/humanikd).
+
+<GeneratedDiagram
+  src="/diagrams/app/app-and-humanikd"
+  width={1400}
+  height={766}
+  alt="How the Humanik app, humanikd and Humanik Cloud fit together. On your computer: the Humanik app, which shows chats, settings and the log; humanikd, which runs in the background; and Claude Code, OpenClaw or Ollama, which does the thinking. In Humanik Cloud: your workspace, with chats and humi, runs and Humanik tools. The Humanik app reads and controls humanikd. The Humanik app sends your chats to your workspace. Your workspace sends turns to humanikd, and humanikd sends tool calls back to your workspace. humanikd starts Claude Code, OpenClaw or Ollama for each turn."
+  caption="The app talks to humanikd on this computer, and to your workspace for your chats. humanikd keeps its own connection to Humanik Cloud, so jobs keep running when the app is closed."
+/>
+
+## Install in one command
+
+<Tabs items={['macOS', 'Windows']}>
+<Tab value="macOS">
+
+In Terminal:
+
+```bash
+curl -fsSL https://app.humanik.io/install.sh | sh
+```
+
+</Tab>
+<Tab value="Windows">
+
+In **PowerShell**, not Command Prompt:
+
+```powershell
+irm https://app.humanik.io/install.ps1 | iex
+```
+
+</Tab>
+</Tabs>
+
+The command installs humanikd and the app, and opens the app. On Linux, the same command as on macOS installs humanikd only.
+Then run `humanikd setup`, and follow [First steps](/docs/app/first-steps).
+
+**The app has no download button.** It is not signed by Apple or Microsoft, and
+macOS and Windows block or warn about an unsigned app downloaded in a browser.
+The install command downloads without the mark that causes this. The detail is
+on [Install the Humanik app](/docs/app/install#download-a-file-instead).
+
+## System requirements
+
+| System | Requirement |
+| --- | --- |
+| **macOS** | macOS 12 Monterey or later, on Apple silicon or Intel |
+| **Windows** | Windows 10 or 11, x64, with Microsoft Edge WebView2 |
+| **Linux** | humanikd only, on x86_64 or ARM64 |
+
+The full table, and the program each run mode needs, is on
+[Install the Humanik app](/docs/app/install#system-requirements).
+
+## What it puts on your computer
+
+| | macOS | Windows | Linux |
+| --- | --- | --- | --- |
+| **humanikd** | `/usr/local/bin/humanikd` | `%LOCALAPPDATA%\Programs\humanikd`, added to your PATH | `/usr/local/bin/humanikd` |
+| **The app** | `/Applications/Humanik OS.app`, or `Applications` in your home folder if you cannot write to `/Applications` | `%LOCALAPPDATA%\Programs\Humanik OS`, with a Start menu shortcut | No app |
+| **humanikd's files** | `~/.humanikd` | `%USERPROFILE%\.humanikd` | `~/.humanikd` |
+
+humanikd's files are its config file (`config.yaml`), this machine's key
+(`identity.json`) and its log (`serve.log`). See
+[humanikd](/docs/app/humanikd#its-files).
+
+## What it never holds
+
+The app and humanikd never hold a Humanik secret or a plugin credential. When a
+huma's turn runs on this computer and the agent calls a Humanik tool, the call
+goes back to Humanik Cloud, is checked there, and runs there. Only the answer
+comes back. This is the Cloud Hands rule, explained on
+[Cloud Hands, in six steps](/docs/devices/cloud-hands). The full list of what
+this computer holds and never holds is on
+[What your machine holds](/docs/devices/trust).
+
+## In this section
+
+<Cards>
+  <Card title="Install the Humanik app" href="/docs/app/install" description="System requirements, the install command, other ways to install, and checking a download." />
+  <Card title="First steps" href="/docs/app/first-steps" description="Sign in, enrol this computer, choose a run mode, and point a huma at it." />
+  <Card title="humanikd" href="/docs/app/humanikd" description="The program that does the work: how it runs, its commands and its files." />
+  <Card title="Chats" href="/docs/app/chats" description="Your humi in two lists: on this machine and in the cloud." />
+  <Card title="This machine" href="/docs/app/this-machine" description="Run mode, access, sleep, the service, logs and updates." />
+  <Card title="Frameworks and models" href="/docs/app/frameworks-and-models" description="Claude Code, OpenClaw, Ollama, and linking this computer's Chrome." />
+  <Card title="Profile and notifications" href="/docs/app/profile-and-notifications" description="Your account, notifications, opening at login, and quitting." />
+  <Card title="Updating" href="/docs/app/updating" description="Update humanikd and the app from the app or with the install command." />
+  <Card title="Uninstall" href="/docs/app/uninstall" description="Remove the app, humanikd, or both." />
+  <Card title="Troubleshooting" href="/docs/app/troubleshooting" description="Install errors, the is damaged message, and a screen that shows an error." />
+</Cards>

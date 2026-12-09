@@ -4,11 +4,26 @@ description: Binds, the tool ceiling, and pointing the harness at a model.
 ---
 
 <Callout type="warn">
-  **Not available by default.** [OpenClaw run mode](/docs/devices/run-modes#openclaw)
-  works end to end on a development machine, but is not offered in `humanikd
-  setup` or the console yet. This page documents it for machines already running
-  it.
+  **Experimental.** [OpenClaw run mode](/docs/devices/run-modes#openclaw) works
+  end to end on a development machine, but `humanikd setup` shows it only when
+  `HUMANIKD_EXPERIMENTAL` is set. This page documents it for machines already
+  running it.
 </Callout>
+
+## What a huma gets from OpenClaw
+
+OpenClaw is **Tether Runtime** (`tether`, mode `runtime`): it runs the whole turn
+on your machine. Unlike Claude Code, it gets **no Humanik tools**. There is no
+tool bridge and no [Cloud Hands](/docs/devices/cloud-hands), so the turn uses
+only OpenClaw's own local tools, inside the binds and ceiling below. A huma that
+needs Humanik's tools or its plugins on a turn your machine runs needs
+[Claude Code](/docs/devices/frameworks/claude-code) instead.
+
+- **Only the newest message is sent.** Each turn sends OpenClaw the newest
+  message of the chat. OpenClaw keeps the rest of the conversation itself.
+- **It keeps its own model key on this machine.** OpenClaw calls its model with a
+  key you give it here (`api_key_file`, or `humanikd gateway auth`), not with a
+  Humanik key. See [Pointing it at a model](#pointing-it-at-a-model).
 
 OpenClaw runs inside a Docker container that humanikd supervises on your machine.
 Unlike Claude Code, which is a one-shot process per job, OpenClaw is gateway-first:
@@ -30,7 +45,7 @@ backend:
       - ~/Documents/notes:/workspace/notes:ro
 ```
 
-Nothing is bound by default — an empty list is safe, if not very useful. Add
+Nothing is bound by default. An empty list is safe, if not very useful. Add
 `:ro` for read-only.
 
 ## The tool ceiling
@@ -44,12 +59,12 @@ backend:
     allowed_tools: [read, grep]
 ```
 
-This ceiling lives on your device, not in anything the platform sends — the same
+This ceiling lives on your machine, not in anything the platform sends, the same
 reasoning as every other run mode's ceiling.
 
 ## Pointing it at a model
 
-OpenClaw resolves its own model by default. To make a device reproducible from
+OpenClaw resolves its own model by default. To make a machine reproducible from
 one file instead of a sequence of commands run by hand, you can declare it
 instead:
 
@@ -57,12 +72,12 @@ instead:
 backend:
   openclaw:
     model: anthropic/claude-sonnet-4-5
-    api_key_file: ~/.humanikd/anthropic.key    # a path — never the key itself
+    api_key_file: ~/.humanikd/anthropic.key    # a path, never the key itself
 ```
 
 **`api_key_file` names a file, not the key.** Keeping the key out of
 `config.yaml` means its permissions can be tightened independently of the rest of
-the file — a key written directly into config.yaml leaks by ordinary use (pasted
+the file. A key written directly into config.yaml leaks by ordinary use (pasted
 into a support thread, committed in a dotfiles repo) rather than by mistake.
 
 <Callout type="warn">
@@ -73,8 +88,8 @@ into a support thread, committed in a dotfiles repo) rather than by mistake.
 
 The same concept as
 [connecting a third-party provider](/docs/devices/frameworks/claude-code/third-party-providers)
-for Claude Code applies here in spirit — point the harness at the model and
-credential you want it to use — though the mechanism is this declarative
+for Claude Code applies here in spirit (point the harness at the model and
+credential you want it to use), though the mechanism is this declarative
 `model`/`api_key_file` pair rather than environment variables.
 
 ## Checking it
@@ -95,6 +110,6 @@ humanikd status
   <Card
     title="Claude Code"
     href="/docs/devices/frameworks/claude-code"
-    description="The other agent framework a device can run."
+    description="The other agent framework a machine can run."
   />
 </Cards>

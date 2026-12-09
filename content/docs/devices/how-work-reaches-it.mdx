@@ -14,7 +14,7 @@ we run can reach into your computer.
 
 ## The direction is inverted
 
-Nothing on HumanikOS connects to your machine, because nothing can. Instead the
+Nothing in Humanik Cloud connects to your machine, because nothing can. Instead the
 daemon on your machine reaches out to one address and holds that connection open
 for as long as it is switched on, the way a chat client stays logged in.
 
@@ -73,8 +73,9 @@ are not the same and swapping them would break the system in two different ways.
   resuming it, and the turn has to be asked again. This is true even when the
   machine reconnects at once: the answer was tied to the connection that ended.
   The platform stops waiting soon after that connection ends and reports the
-  machine as offline. If no part of the answer had reached the office yet, an
-  office with a fallback model sends the turn there.
+  machine as offline. What happens to the run then depends on where the huma
+  runs and who started the run. See
+  [When the machine cannot answer](/docs/devices/fallback).
 </Callout>
 
 ## Why the queue is addressed to a gateway instance
@@ -207,16 +208,16 @@ that fails mid flight leaves nothing behind on that side.
   <Card
     title="How a tool call travels"
     href="/docs/devices/tool-calls"
-    description="How an office's tools are bridged to an agent on your machine."
+    description="How Humanik's tools reach an agent on your machine, and the path one call takes."
   />
   <Card
     title="Tools your machine does not hold"
     href="/docs/devices/office-tools"
-    description="How a turn on your hardware reaches credentials that never leave the office."
+    description="How a turn on your hardware reaches credentials that never leave Humanik Cloud."
   />
   <Card
-    title="Connect your own machine"
+    title="Tether by Humanik"
     href="/docs/devices"
-    description="Enrolling, run modes, and the ceiling."
+    description="What Tether is: your machine thinks, Humanik acts."
   />
 </Cards>

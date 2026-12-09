@@ -1,0 +1,92 @@
+---
+icon: pebble-cloud
+title: Managed agents
+description: The workplace where Humanik Cloud runs a huma for you on the Humanik Nova Framework, with no computer of its own. What it is, when to choose it, and what each page in this section covers.
+---
+
+**Managed agents** is the workplace where Humanik Cloud runs a huma for you, on
+the Humanik Nova Framework, with no computer of its own to start, stop, size or
+pay for by the hour. A huma placed here answers when someone messages it, uses
+your workspace's tools and its own plugins, and is billed for model use only.
+
+This page covers where managed agents fit in HumanikOS, when to choose them,
+and what the rest of this section explains. What a huma is, and everything about
+it that does not change with the workplace, is on [Humi](/docs/humi). The other
+workplace, a computer of its own, is [an office](/docs/workplaces/offices).
+
+## Where it fits in HumanikOS
+
+| Part of HumanikOS | How it relates to managed agents |
+| --- | --- |
+| [Humi](/docs/humi) | The huma that runs here. Its mind, skills, plugins and vault belong to it, not to the workplace |
+| [Workplaces](/docs/workplaces) | Managed agents is one of the two places a huma can run. It is the first tab on the **Workplaces** page in the console |
+| [Humanik Cloud](/docs/cloud) | Runs the managed agents service. There is no machine of yours to manage |
+| [Tether](/docs/devices) | A huma here can think with a machine you own. Your machine thinks. Humanik acts |
+| [Humanik IAM](/docs/access-control) | A huma acts with its own roles, checked on every tool call. Running a huma from its chat needs `huma:use` on it |
+| [Custom Plugins](/docs/plugins) | A huma's plugins run on Humanik's servers, each call in a fresh process that holds the secret for that one call |
+| [HumaChat](/docs/humachat) | People reach a huma here through HumaChat and through the huma's own chat in the console |
+| [Billing and spend](/docs/spend) | Model use only. There is no machine time |
+
+The same service also runs [Nova](/docs/nova)'s chat in the app. A Nova run acts
+as you, with your roles. A huma's run acts as the huma, with its own roles.
+
+## When to choose managed agents
+
+| Choose managed agents when | Because |
+| --- | --- |
+| The huma talks, reads and uses workspace tools | That is everything a turn here does. No computer is needed |
+| You do not want to size or pay for a computer | There is no machine time. You pay for model use |
+| The huma calls your own systems through plugins | Plugin secrets stay out of the agent's reach. See [Security](/docs/managed-agents/security) |
+| You want a new huma to answer at once | There is no machine to start. A turn begins when a message arrives |
+
+Choose [an office](/docs/workplaces/offices) instead when the huma needs files
+that stay between turns, its own browser, tools that run for a long time, phone
+calls, or its own Telegram or WhatsApp bot. What a huma on managed agents cannot
+do today is listed on [Limits](/docs/managed-agents/limits).
+
+## Putting a huma on managed agents
+
+When you create a huma, pick **Managed agents** as its place. To move a huma that
+already runs somewhere, open its **Workplace** page and use **Change run
+location**. What moves with it and what stays is on
+[Moving a huma](/docs/workplaces/moving-a-huma).
+
+A huma placed here shows its state on the **Managed agents** tab of
+**Workplaces** and on its own page: **Ready**, **Working now**, **Waiting on
+you**, **Has an error** or **Not live yet**. What each one means is on
+[Identity and the face](/docs/humi/identity-and-the-face).
+
+## In this section
+
+<Cards>
+  <Card
+    title="How it is built"
+    href="/docs/managed-agents/how-it-is-built"
+    description="The parts of the service, what each one holds, and what a huma brings to each run."
+  />
+  <Card
+    title="One turn"
+    href="/docs/managed-agents/one-turn"
+    description="From a message to an answer, step by step, and what the run route answers."
+  />
+  <Card
+    title="Approvals and cards"
+    href="/docs/managed-agents/approvals-and-cards"
+    description="What happens when a huma asks a question or reaches an action that is held for approval."
+  />
+  <Card
+    title="Billing and fallback"
+    href="/docs/managed-agents/billing-and-fallback"
+    description="How the model is chosen and billed, and what happens when a machine you own does not answer."
+  />
+  <Card
+    title="Limits"
+    href="/docs/managed-agents/limits"
+    description="The run deadline, busy answers, how many runs at once, and what managed agents do not do today."
+  />
+  <Card
+    title="Security"
+    href="/docs/managed-agents/security"
+    description="Where every secret lives, what each tool call is checked against, and how far a tricked agent can get."
+  />
+</Cards>

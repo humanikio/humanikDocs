@@ -1,0 +1,102 @@
+---
+title: Billing and fallback
+description: How a huma on managed agents picks the model for each pass, how that model use is billed and checked against your balance and budgets, and what happens when a machine you own does not answer.
+---
+
+A huma on managed agents is billed for **model use only**. There is no machine
+of its own, so there is no machine time. Which model runs, and who pays for it,
+follows the huma's own **Thinks with** setting.
+
+This page covers the choices in Thinks with and how each one is billed, the
+check before every pass, and what happens when the huma thinks with a machine
+you own and that machine does not answer. Who pays for model use across
+HumanikOS is on [Billing and spend](/docs/spend).
+
+## Which model runs, and who pays
+
+| Thinks with | What runs | Billed |
+| --- | --- | --- |
+| **Humanik platform**, Auto | A router picks the model, with one retry on the platform default | To your credit |
+| **Humanik platform**, a chosen model | That model, on Humanik's key | To your credit |
+| **Your own keys**, OpenRouter | Any OpenRouter model, on your key | To your key. Nothing from your credit |
+| **Your own keys**, Anthropic | Claude direct from Anthropic, on your key | To your key. Nothing from your credit |
+| **Tether by Humanik**, Tether Model | Your own machine answers each model call | No charge |
+| **Tether by Humanik**, Tether Runtime | Your machine runs the whole turn, and Humanik tools come back to Humanik's servers to run | No charge |
+
+The choices are the same as in an office. What changes is only where the key is
+held: on managed agents, every key is held by the LLM gateway, never by the
+agent. See [Security](/docs/managed-agents/security).
+
+**When your own key does not cover the model.** A huma set to **Your own keys**
+uses your key only when the workspace has a key for that model's provider. If it
+does not, the model runs on Humanik's key and is billed to your credit. A Claude
+model picked with no Anthropic key of your own runs as the platform default
+model, also billed to your credit. Add the key on
+[Your own key](/docs/models/your-own-key) to move that use onto your own
+account.
+
+## The check before every pass
+
+A turn can call the model up to 10 times. Before **every** call, the Humanik API
+checks your credit balance and your budgets. Model use is then reported once
+for the turn, when it ends, and appears in [usage records](/docs/spend/usage).
+
+| What the check finds | What happens |
+| --- | --- |
+| Credit and budget left | The pass runs |
+| Your credit balance is used up | The turn stops. The chat says the cycle stopped because the balance is too low, and to add credits to continue |
+| A budget is reached | The turn stops. The chat says the cycle stopped, and names the budget |
+| The check cannot be made | The turn stops. A pass never runs unchecked |
+
+Anything the huma did before the stop is not undone. Add credit or
+raise the budget, then send the message again. Budgets are explained on
+[Budgets](/docs/spend/budgets).
+
+## When your machine does not answer
+
+A huma that thinks with **Tether** needs the machine to be online and assigned
+to the workspace. Your machine thinks. Humanik acts. How a machine is connected
+is on [Tether](/docs/devices).
+
+| Situation | A run you start in the console or in HumaChat |
+| --- | --- |
+| The machine is online and assigned to the workspace | The machine answers. No charge |
+| The machine is offline | The run fails at once: "Local device unavailable", with the reason |
+
+**A run a person starts does not fall back.** It fails, so that you know the
+machine did not answer, rather than being billed to your credit without your
+knowing. Start the machine, or change **Thinks with**, then send the message
+again.
+
+**The Fallback model is not used on managed agents.** The **Thinks with** page
+asks for a **Fallback model**. A huma on managed agents does not use that
+setting.
+
+## What is not guaranteed
+
+- **A turn's cost is not known in advance.** It depends on how many passes the
+  model takes, up to 10, and on how long each one is.
+- **Budgets are checked between passes, not during one.** A pass that has
+  started finishes, so a turn can go a little past a budget.
+- **A router choice can change between turns.** With **Auto**, two turns of the
+  same huma may run on different models.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Limits"
+    href="/docs/managed-agents/limits"
+    description="The run deadline, busy answers and how many runs at once."
+  />
+  <Card
+    title="Billing and spend"
+    href="/docs/spend"
+    description="Credit, budgets and usage records across HumanikOS."
+  />
+  <Card
+    title="Tether"
+    href="/docs/devices"
+    description="Connecting a machine you own so a huma can think with it."
+  />
+</Cards>

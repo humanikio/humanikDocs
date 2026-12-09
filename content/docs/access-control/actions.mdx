@@ -183,7 +183,7 @@ granted at the workspace above it to cover every office in it.
 | Action | Allows | Usually written at |
 | --- | --- | --- |
 | `office:read` | See an office and its configuration. | `office` |
-| `office:use` | Operate an office: send it prompts, drive its chats, and start or stop its machine. Distinct from administering it. | `office` |
+| `office:use` | Operate an office: send it prompts, drive its chats, and start or stop its machine. Distinct from administering it. A direct message with a [huma](/docs/humi) is checked with `huma:use` instead (see [Huma](#huma)). | `office` |
 | `office:manage` | Administer an office: its integrations, scheduled work, configuration, and the office itself. | `office` |
 
 <Accordions>
@@ -212,11 +212,8 @@ granted at the workspace above it to cover every office in it.
 - [List allocated websites](/docs/api-reference/offices/allocations/listOfficeWebsites)
 - [Read a field value](/docs/api-reference/offices/environment-secrets/readOfficeSecretField)
 </Accordion>
-<Accordion title="Endpoints that need `office:use` (6)">
-- [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage)
-- [List my conversations](/docs/api-reference/humachat/conversations/listMyConversations)
+<Accordion title="Endpoints that need `office:use` (3)">
 - [Restart an office](/docs/api-reference/offices/machine/restartOfficeMachine)
-- [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 - [Shut down an office](/docs/api-reference/offices/machine/shutdownOfficeMachine)
 - [Wake an office](/docs/api-reference/offices/machine/wakeOfficeMachine)
 </Accordion>
@@ -280,13 +277,53 @@ granted at the workspace above it to cover every office in it.
 </Accordion>
 </Accordions>
 
+## Huma
+
+A [huma](/docs/humi) is one AI agent in a workspace. Its actions are checked at
+`workspace/{id}/huma/{humaId}`, a child of the workspace, so a grant on the workspace covers
+every huma in it. The four actions are split so that seeing a huma, reading what it carries,
+talking to it and changing it can be given apart.
+
+| Action | Allows | Usually written at |
+| --- | --- | --- |
+| `huma:read` | See a huma in the directory: its name, title, description, avatar, status and where it runs. | `huma` |
+| `huma:inspect` | See what a huma carries: its soul, operating text, memory, settings and plugins. Never secret values. | `huma` |
+| `huma:use` | Chat with a huma and start its sessions. This is the check for a direct message with a huma in [HumaChat](/docs/humachat), and for running it from its page. | `huma` |
+| `huma:manage` | Change a huma: its identity, documents, settings (including what it [thinks with](/docs/humi/thinks-with)), skills, plugins, what it is allocated and where it runs. | `huma` |
+
+A huma's own service account can read itself (`huma:read` and `huma:inspect`) without a grant.
+It never manages, uses or changes itself that way. See
+[Roles and policies](/docs/access-control/roles#humi-and-the-office-agent-role).
+
+<Accordions>
+<Accordion title="Endpoints that need `huma:use` (3)">
+- [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage)
+- [List my conversations](/docs/api-reference/humachat/conversations/listMyConversations)
+- [Send a message](/docs/api-reference/humachat/messages/sendMessage)
+</Accordion>
+</Accordions>
+
+## Vault
+
+Each huma has its own vault for the secrets its plugins use. The vault is checked at
+`workspace/{id}/huma/{humaId}/vault`, a child of the huma, so a grant on the workspace or on
+the huma covers it. You never name a vault id yourself: HumanikOS finds the huma's vault for
+you.
+
+| Action | Allows | Usually written at |
+| --- | --- | --- |
+| `vault:list` | See the names of a huma's own secrets and which plugins use them. Never their values. | `huma` |
+| `vault:write` | Set, change and delete a huma's own secrets. Values are written, never shown back. | `huma` |
+| `vault:reveal` | Show a stored value of a huma's own secret in the console. Every reveal is recorded with who and when. | `huma` |
+| `vault:use` | Use a huma's own secrets while it runs. Only for the huma's own service identities, never for people, even when a policy would allow it. | `huma` |
+
 ## Groupchat
 
 | Action | Allows | Usually written at |
 | --- | --- | --- |
 | `groupchat:read` | Read conversations you are a member of. | `workspace` |
 | `groupchat:send` | Send messages in conversations you are a member of. | `workspace` |
-| `groupchat:create-pm` | Open a one to one message with a named person, without full chat administration. This is what lets an AI employee start a direct message with someone rather than only reply in one. | `workspace` |
+| `groupchat:create-pm` | Open a one to one message with a named person, without full chat administration. This is what lets a huma start a direct message with someone rather than only reply in one. | `workspace` |
 | `groupchat:manage` | Create, rename and delete conversations, and change who is in them. | `workspace` |
 | `groupchat:read:all` | Read any conversation in the workspace, including ones you are not in. Membership is checked first; this is what lets an administrator through when it fails, and every access it grants is logged. | `workspace` |
 
@@ -302,7 +339,7 @@ granted at the workspace above it to cover every office in it.
 <Accordion title="Endpoints that need `groupchat:send` (4)">
 - [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage)
 - [Start a new chat](/docs/api-reference/humachat/chats/createThread)
-- [List people and employees you can message](/docs/api-reference/humachat/conversations/listChatContacts)
+- [List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts)
 - [Send a message](/docs/api-reference/humachat/messages/sendMessage)
 </Accordion>
 </Accordions>
@@ -330,7 +367,7 @@ granted at the workspace above it to cover every office in it.
 | `email:send` | Send from any address the account holds. | `workspace` |
 | `email:manage` | Administer domains and address assignment. | `console` |
 | `email:me:read` | Read email sent to addresses assigned to you. | `workspace` |
-| `email:me:use` | Send only from addresses assigned to you. This is what makes an AI employee a self-scoped sender rather than a broad one. | `workspace` |
+| `email:me:use` | Send only from addresses assigned to you. This is what makes a huma a self-scoped sender rather than a broad one. | `workspace` |
 
 <Accordions>
 <Accordion title="Endpoints that need `email:read` (4)">
@@ -965,6 +1002,13 @@ Usually that means they gate a console-only surface. See
 - `surface:edit`
 - `surface:manage`
 - `device:use`
+- `huma:read`
+- `huma:inspect`
+- `huma:manage`
+- `vault:list`
+- `vault:write`
+- `vault:reveal`
+- `vault:use`
 
 ## Next steps
 

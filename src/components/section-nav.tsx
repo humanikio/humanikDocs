@@ -1,4 +1,5 @@
 import { PebbleMark, type PebbleName } from '@/components/pebble-mark';
+import { PRODUCT_MARKS, type ProductMarkName } from '@/components/product-marks';
 
 /**
  * The documentation sections, shared by DocsHeader (pills, and the dropdown from md to xl) and
@@ -16,7 +17,7 @@ import { PebbleMark, type PebbleName } from '@/components/pebble-mark';
  * menu and the banner at the top of its sidebar (SectionBanner). HumanikOS still lists it, as a link,
  * where it used to sit, so nobody reading HumanikOS loses the way in.
  *
- * The API reference is deliberately not in this list — it is rendered apart, on
+ * The API reference is deliberately not in this list. It is rendered apart, on
  * the right, because it is a different kind of document rather than another
  * product area.
  *
@@ -36,6 +37,11 @@ export type Section = {
    * never both.
    */
   mark?: PebbleName;
+  /**
+   * A product mark the app draws as a component rather than a pebble glyph (Tether, Custom
+   * Plugins; src/components/product-marks.tsx). One of icon, mark or brand, never more.
+   */
+  brand?: ProductMarkName;
   /** One line for the section banner at the top of the sidebar. Only sections with an icon have one. */
   blurb?: string;
 };
@@ -48,8 +54,24 @@ export const SECTIONS: Section[] = [
     icon: '/humanikCloud-mark.png',
     blurb: 'Runs the machines behind offices, cloud browsers and web services.',
   },
-  { text: 'Humanik IAM', url: '/docs/access-control' },
-  { text: 'Devices', url: '/docs/devices' },
+  {
+    text: 'Tether',
+    url: '/docs/devices',
+    brand: 'tether',
+    blurb: 'Your machine thinks. Humanik acts. Connect a computer you own so a huma can think with it.',
+  },
+  /**
+   * The desktop app (2026-12-08). Its own section rather than pages inside Tether: Tether's
+   * "Your machine" group links here with meta.json link items. The mark is the app's own icon
+   * (humanikd app/build/appicon.png, shrunk to 128 px).
+   */
+  {
+    text: 'Humanik app',
+    url: '/docs/app',
+    icon: '/humanik-app-mark.png',
+    blurb: 'The desktop app for macOS and Windows: runs Tether on this computer and lets you chat with your humi.',
+  },
+  { text: 'Humanik IAM', url: '/docs/access-control', mark: 'access', blurb: 'Who may do what: workspaces, roles, actions and service accounts.' },
 ];
 
 /**
@@ -66,8 +88,8 @@ export const SECTIONS: Section[] = [
 const HUMI: Section = {
   text: 'Humi',
   url: '/docs/humi',
-  mark: 'person',
-  blurb: 'Your AI employees: what one is, its mind, skills, plugins and vault, wherever it runs.',
+  mark: 'huma',
+  blurb: 'What a huma is: its identity, mind, skills, plugins and vault, wherever it runs.',
 };
 const WORKPLACES: Section = {
   text: 'Workplaces',
@@ -75,11 +97,55 @@ const WORKPLACES: Section = {
   mark: 'office',
   blurb: 'Where a huma runs: managed agents or an office, and the machines it can think with.',
 };
-export const SIDEBAR_SECTIONS: Section[] = [...SECTIONS, HUMI, WORKPLACES];
+const MANAGED_AGENTS: Section = {
+  text: 'Managed agents',
+  url: '/docs/managed-agents',
+  mark: 'cloud',
+  blurb: 'Humanik Cloud runs a huma for you with no computer of its own: how a turn runs, what it costs, its limits and its security.',
+};
+
+/**
+ * Products inside HumanikOS with their own sidebar and mark (2026-12-08): Nova, HumaChat, HumaDocs
+ * and Humanik Custom Plugins. Read from the Products group in content/docs/meta.json; no header pill.
+ */
+const NOVA: Section = {
+  text: 'Nova',
+  url: '/docs/nova',
+  icon: '/novaMark.svg',
+  blurb: 'The workspace assistant: what it does, what it asks you first, and how it schedules work.',
+};
+const HUMACHAT: Section = {
+  text: 'HumaChat',
+  url: '/docs/humachat',
+  mark: 'chat',
+  blurb: 'Direct messages and group chats with people and humi, and the channels they sync with.',
+};
+const HUMADOCS: Section = {
+  text: 'HumaDocs',
+  url: '/docs/signing',
+  icon: '/humaDocs-mark.png',
+  blurb: 'Documents and e-signature: templates, sending, signing and the audit record.',
+};
+const CUSTOM_PLUGINS: Section = {
+  text: 'Humanik Custom Plugins',
+  url: '/docs/plugins',
+  brand: 'customPlugins',
+  blurb: 'Connect any API: how a plugin is made, how a huma calls it, and where its secrets live.',
+};
+export const SIDEBAR_SECTIONS: Section[] = [...SECTIONS, HUMI, WORKPLACES, MANAGED_AGENTS, NOVA, HUMACHAT, HUMADOCS, CUSTOM_PLUGINS];
+
+/** Whether a section has a mark of any kind, and so its own sidebar and banner. */
+export function hasMark(s: Section) {
+  return Boolean(s.icon || s.mark || s.brand);
+}
 
 /** The brand mark beside a section name. Decorative: the name is always next to it. */
 export function SectionIcon({ section, className }: { section: Section; className?: string }) {
   if (section.mark) return <PebbleMark name={section.mark} className={className ?? 'size-4 shrink-0'} />;
+  if (section.brand) {
+    const Mark = PRODUCT_MARKS[section.brand];
+    return <Mark className={className ?? 'size-4 shrink-0'} />;
+  }
   if (!section.icon) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -101,7 +167,7 @@ export function stripSectionSuffix(url: string) {
 /** A section with its own sidebar: today, every section with a brand mark (header pill or not). */
 export function drillSectionFor(url: string): Section | undefined {
   const bare = url.endsWith(SECTION_LINK_SUFFIX) ? url.slice(0, -SECTION_LINK_SUFFIX.length) : url;
-  return SIDEBAR_SECTIONS.find((s) => (s.icon || s.mark) && s.url === bare);
+  return SIDEBAR_SECTIONS.find((s) => hasMark(s) && s.url === bare);
 }
 
 /**
@@ -111,7 +177,7 @@ export function drillSectionFor(url: string): Section | undefined {
  */
 export function sectionOwning(url: string): Section | undefined {
   const bare = stripSectionSuffix(url);
-  return SIDEBAR_SECTIONS.find((s) => (s.icon || s.mark) && bare.startsWith(`${s.url}/`));
+  return SIDEBAR_SECTIONS.find((s) => hasMark(s) && bare.startsWith(`${s.url}/`));
 }
 
 export const REFERENCE: Section = { text: 'API reference', url: '/docs/api-reference' };

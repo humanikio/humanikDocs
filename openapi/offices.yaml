@@ -40,7 +40,7 @@ tags:
       What an employee can do. Skills follow the open
       [Agent Skills](https://agentskills.io/) layout: a directory per skill, a
       `SKILL.md` with YAML frontmatter, and a markdown body. See
-      [Skills and protocols](/docs/skills-and-protocols) for what we share with
+      [Skills](/docs/humi/skills) for what we share with
       the specification and what is ours, and
       [Plugin skills](/docs/plugins/skills) for the ones generated from a
       plugin.
@@ -50,7 +50,7 @@ tags:
       turns started by an AI subscription or workflow step it is attached to.
       In other turns the employee sees it as a skill it may load. Loaded at
       boot, so a change needs a restart. See
-      [Skills and protocols](/docs/skills-and-protocols#when-a-protocol-is-in-force).
+      [Protocols](/docs/humi/protocols#when-a-protocol-is-in-force).
   - name: Allocations
     description: The data, sites, apps, and browsers an office may reach.
   - name: Identity
@@ -1040,7 +1040,7 @@ paths:
         Makes a copy of an office in the same workspace. The copy is a new
         office with its own machine, its own API key and its own identity, set
         up the way the original is. See
-        [Duplicating an office](/docs/offices-and-employees/duplicating) for
+        [Duplicating an office](/docs/humi/duplicating) for
         what is copied and why.
 
         **Gated twice.** The route needs `office:manage` on the office being
@@ -2628,7 +2628,7 @@ paths:
         turn, or when the employee applies it, which lasts for the rest of
         that session. In any other turn, such as an ordinary chat message, the
         employee sees it as a skill it may or may not load. See
-        [Skills and protocols](/docs/skills-and-protocols#when-a-protocol-is-in-force).
+        [Protocols](/docs/humi/protocols#when-a-protocol-is-in-force).
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
       requestBody:

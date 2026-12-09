@@ -1,0 +1,71 @@
+---
+title: What Tether costs
+description: "Model calls and turns your machine answers are billed at $0. A run that falls back to the platform model is billed as platform use. How Ran on shows which one happened."
+---
+
+Thinking your machine does is billed at **$0**. Humanik charges nothing for a
+model call or a turn that your machine answers, through Tether Model or Tether
+Runtime. A run that **falls back** to the platform model is billed as ordinary
+platform use. The workplace the huma runs on is billed as usual either way.
+
+This page gives the billing modes, what each part of a Tether run costs, and how
+to see in billing usage where each run thought. When a run falls back is on
+[When the machine cannot answer](/docs/devices/fallback).
+
+## The three billing modes
+
+Every model call is billed in one of three modes. The console shows the mode in
+billing usage.
+
+| Mode | Shown as | When | Price |
+| --- | --- | --- | --- |
+| `platform` | **Platform** | A platform model answered, including a Tether fallback | The platform's price, from credit. See [Spending](/docs/spend) |
+| `byok` | **Your key** | A model on your own provider key answered | Billed by your provider. See [Bring your own key](/docs/models/your-own-key) |
+| `tether` | **Tether ($0)** | Your machine answered | $0 |
+
+## What a Tether run costs
+
+| Part | Billed |
+| --- | --- |
+| A model call your machine answers (Tether Model) | $0 |
+| A turn your machine runs (Tether Runtime) | $0 |
+| A run, or the rest of a turn, that fell back to the platform model | Platform use, at the platform's price |
+| The workplace | As usual: model use only on [managed agents](/docs/workplaces/managed-agents); machine time while awake, plus model use, on [an office](/docs/cloud/offices) |
+
+**What you pay elsewhere.** Your machine's own costs are yours: its power, and
+any account the program on it uses. Claude Code bills your Claude plan, or the
+provider you route it through. See
+[Claude Code](/docs/devices/frameworks/claude-code). Ollama has no account.
+
+**A fallback needs credit.** A fallback is a platform model, so it is paid from
+the workspace's credit like any other platform use.
+
+## Seeing where a run thought: Ran on
+
+Each run records where it ran and what it thought with, as **Ran on
+(`runLocation`)**. In billing usage, each row says what it thought with:
+
+| Shown | Means |
+| --- | --- |
+| **Tether Model on** the machine's name | Your machine answered its model calls |
+| **Tether Runtime on** the machine's name | Your machine ran the turn |
+| **Fell back to platform** | The run asked for Tether, the machine could not answer, and the platform model answered instead. The row says which machine and why |
+| **Platform model** or **Your key** | The run did not think with a machine |
+
+Runs before Ran on was recorded show **Not recorded**.
+
+## What is not guaranteed
+
+- **No email for a fallback on managed agents.** The only record is the
+  **Fell back to platform** row in billing usage.
+- **No cap on fallbacks on managed agents.** Every run nobody is watching that
+  cannot use the machine falls back and is billed. Keep machines that serve
+  scheduled work switched on.
+
+## Next steps
+
+<Cards>
+  <Card title="When the machine cannot answer" href="/docs/devices/fallback" description="Which runs fail and which move to the platform model." />
+  <Card title="Spending" href="/docs/spend" description="Credit, usage records and budgets." />
+  <Card title="Set up a machine" href="/docs/devices/setup" description="From a new computer to a huma that thinks with it." />
+</Cards>

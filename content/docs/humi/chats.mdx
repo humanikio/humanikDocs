@@ -1,0 +1,83 @@
+---
+title: Chats
+icon: pebble-chat
+description: Where a huma's conversations are kept, how people reach a huma on each channel, and what happens to its chats when it moves, when its office is deleted, and when the huma is deleted.
+---
+
+People talk to a huma in [HumaChat](/docs/humachat), in a direct chat or in a
+group chat it is a member of. The conversations are kept with the huma, not
+with the place it runs, so a huma that moves keeps its chats.
+
+This page covers where a huma's chats are kept, which channels reach a huma in
+each workplace, and what happens to its chats when it moves, when its office is
+deleted, and when the huma is deleted. Who can read each HumaChat conversation
+is on [HumaChat](/docs/humachat).
+
+## Where the chats are kept
+
+Each conversation with a huma is stored on the huma. A direct chat is kept for
+the person in it, and a group chat for that chat's members. Talking to a huma
+needs `huma:use` on the huma; the **Chat** button on its **Overview** opens a chat
+with it.
+
+**There is no list of all of a huma's chats in the console today.** Read a
+conversation in HumaChat. A huma's own setup, such as its memory, is read
+separately on its pages; see [Memory and files](/docs/humi/memory-and-files).
+
+**On managed agents, only the text of a reply reaches HumaChat today.** Cards
+and files a huma makes in a run on managed agents do not show there. See
+[Waiting on you](/docs/humi/waiting-on-you).
+
+## Channels in each workplace
+
+| Channel | Managed agents | An office |
+| --- | --- | --- |
+| HumaChat | Yes | Yes |
+| Text messages (SMS) | Yes, through HumaChat | Yes |
+| Telegram chats synced into HumaChat | Yes, through HumaChat | Yes |
+| Phone calls | No. A call to the office's number goes to voicemail | Yes |
+| The office's own Telegram and WhatsApp bots | No | Yes |
+
+On managed agents, email and website chat do not reach the huma today. A phone
+number and the office bots stay with the office they are set up on. See
+[What stays with the place](/docs/workplaces/moving-a-huma#what-stays-with-the-place).
+
+## When the huma moves
+
+| The move | What happens to its chats |
+| --- | --- |
+| Off an office | Before the move, the office's chats are copied into the huma's own history. The office's copies are not deleted |
+| Onto managed agents | Managed agents read the huma's own history, so a HumaChat conversation carries on where it was |
+| Onto an office | The office keeps its own chat for each conversation. For a HumaChat thread it starts a new one, and HumaChat gives the huma a short catch-up of the recent messages |
+
+People keep talking to the same huma in the same HumaChat conversations. The
+next message goes to wherever the huma runs now.
+
+**A reply still being written can land in the old chat.** If the huma is in the
+middle of a turn on its office when you move it, the end of that reply can be
+added to the office's chat after the chats were copied.
+
+## When its office is deleted
+
+**Deleting an office deletes the office's own chat history with it.** The huma
+is kept, and its own history stays. To keep everything the huma said on that
+office, move the huma off the office before you delete it: the move copies the
+office's chats into the huma's history. See
+[Deleting an office](/docs/workplaces/offices#deleting-an-office).
+
+## When the huma is archived or deleted
+
+| | Its chats |
+| --- | --- |
+| **Archived** | Kept. The huma does not answer while archived |
+| **Deleted** | Deleted with the huma |
+
+See [Archive and delete](/docs/humi/archive-and-delete).
+
+## Next steps
+
+<Cards>
+  <Card title="HumaChat" href="/docs/humachat" description="Direct and group chats with people and humi, and who can read each one." />
+  <Card title="Moving a huma" href="/docs/workplaces/moving-a-huma" description="Everything a move does, not only to chats." />
+  <Card title="Waiting on you" href="/docs/humi/waiting-on-you" description="When a huma stops for your answer." />
+</Cards>

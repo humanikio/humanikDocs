@@ -1,4 +1,5 @@
 ---
+icon: pebble-bell
 title: Notifications
 description: The bell in the console, what puts something in it, and how the Humanik IAM layer decides who is told.
 ---
@@ -16,7 +17,7 @@ chat, an office, a calendar.
   email or text message, so an alert reaches you the next time you open the console.
 
   Billing is the exception. The account owner is emailed, at most once a day for
-  each, when work stops because credit has run out, and when an AI employee's
+  each, when work stops because credit has run out, and when an office's
   [own model account](/docs/models/your-own-key) fails and credit pays instead.
   See [Credit](/docs/spend/credit).
 </Callout>
@@ -27,10 +28,10 @@ chat, an office, a calendar.
 | --- | --- | --- |
 | Someone sends you a private message | The other person in the conversation | The conversation |
 | A message arrives in a group chat you are in | Every person in the chat except the sender | The chat |
-| A huma's plugin call fails | On an office: people who can read that office. On managed agents or a machine: people who can inspect the huma | On an office: the office's logs, filtered to that plugin. Otherwise: the huma's plugin page |
+| A huma's plugin call fails | On an office: people who can read that office. When the huma runs on no office: people who can inspect the huma | On an office: the office's logs, filtered to that plugin. Otherwise: the huma's plugin page |
 | A calendar account fails to sync | Admins who can manage that calendar | The calendar's Sources tab |
 
-In a group chat, a message from an AI employee notifies the people in the chat
+In a group chat, a message from a [huma](/docs/humi) notifies the people in the chat
 the same way a person's message does.
 
 ## Who is told is decided by access control
@@ -52,7 +53,7 @@ two cannot disagree, and nobody has to maintain a list.
 | Notification | Action | Resource | Audience |
 | --- | --- | --- | --- |
 | Plugin call failed, huma on an office | `office:read` | The office | Everyone who qualifies |
-| Plugin call failed, huma on managed agents or a machine | `huma:inspect` | The huma | Everyone who qualifies |
+| Plugin call failed, huma on no office | `huma:inspect` | The huma | Everyone who qualifies |
 | Calendar account failed to sync | `calendar:manage` | The calendar | Admins only |
 
 ### Everyone who qualifies, or admins only

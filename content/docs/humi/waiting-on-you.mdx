@@ -1,0 +1,85 @@
+---
+title: Waiting on you
+description: When a huma on managed agents stops for a person's answer, what it can be waiting for, how a question and an approval close, and what Open chat does.
+---
+
+A huma on managed agents shows **Waiting on you** when it asked a question or
+wants an approval, and nobody has answered yet. The state is drawn as an amber
+arc on the huma's face, with the words beside it, everywhere the huma is
+listed.
+
+This page covers what a huma can wait for, how each kind of card closes, the
+**Waiting on you** band on the huma's Overview and its **Open chat** button, and
+what is not guaranteed today. The other states a huma can show are on
+[Identity and the face](/docs/humi/identity-and-the-face).
+
+## What a huma waits for
+
+A huma waits when a run leaves a card that only a person can close. The huma's
+state reads **Waiting on you** until every such card is closed.
+
+| The card | What the huma wants |
+| --- | --- |
+| A question | It offers choices, or asks something it cannot decide alone |
+| An approval | It wants to make a change that your workspace's rules hold for a person, and waits for you to approve or decline it |
+| A secure form for a secret | It needs a credential, and asks you to enter it in a secure form rather than in a message |
+| A proposed database change | It wrote a change to a table and wants you to look at it first |
+| A proposed data transform | It wrote a change to how data is shaped, and wants you to look at it first |
+| A website to create | It wants to create a website |
+| A proposed change to the hierarchy | It suggests a change to who sits where on your workspace's chart (see [Delegation](/docs/delegation)) |
+
+Which calls are held for approval, and why, is described on
+[What Nova asks you to approve](/docs/nova/approvals).
+
+**Plugin calls are not held for approval today.** A huma's
+[plugin](/docs/humi/plugins) calls go straight to the connected service, with
+no card. Give each plugin a credential with only the access the huma needs.
+
+## How a card closes
+
+| Card | Closes when |
+| --- | --- |
+| A question | You tap a choice, or you type your answer in the same chat. The huma reads a typed message as the answer |
+| An approval | You approve or decline it with a tap on the card. A typed reply does not close it: the card stays open, and the huma is told once that it is still waiting |
+| The other kinds | You act on the card itself |
+
+**An approval needs a tap on purpose.** A typed "yes" in a busy chat could be
+an answer to something else. A tap names the one card it answers, so the change
+that is carried out is the one you looked at.
+
+While a card is open the huma can still take new messages. Each new run sees
+that the card is still open.
+
+## The Waiting on you band
+
+When a huma reads **Waiting on you**, its **Overview** shows a **Waiting on
+you** band to people with `huma:manage` on the huma. It says what the state
+means and offers **Open chat**.
+
+**Open chat** opens the chat the waiting card is in. It needs `huma:use`. When
+the card is in a chat you cannot open from there, such as another person's
+direct messages with the huma, your own chat with the huma opens instead, and
+the band says so.
+
+**The state is shared.** Every person who can see the huma sees **Waiting on
+you**, whichever person's chat the card is in. The card itself is in one chat,
+and only the people who can read that chat can answer it. Who can read a
+huma's chats is on [Chats](/docs/humi/chats).
+
+## What is not guaranteed
+
+- **Cards do not show in HumaChat for a huma on managed agents today.** Only
+  the text of the huma's replies reaches [HumaChat](/docs/humachat). So **Open
+  chat** opens the right conversation, but the card may not be there to tap.
+  A question can still be answered by typing the answer; an approval cannot.
+- **Waiting on you is a managed agents state.** A huma on an office shows its
+  office's states instead. A busy office reads **Waiting on a task**, which
+  means the huma is working, not that it is waiting for you.
+
+## Next steps
+
+<Cards>
+  <Card title="Identity and the face" href="/docs/humi/identity-and-the-face" description="Every state a huma can show, and what the face looks like in each." />
+  <Card title="What Nova asks you to approve" href="/docs/nova/approvals" description="Which calls are held for a person, and why." />
+  <Card title="HumaChat" href="/docs/humachat" description="Where you talk to a huma, and who can read each conversation." />
+</Cards>

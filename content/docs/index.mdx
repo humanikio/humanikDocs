@@ -1,14 +1,16 @@
 ---
 title: Introduction
-description: HumanikOS gives every AI employee its own office, its own identity, and one place to run all of them.
+description: HumanikOS gives every huma its own identity, its own permissions and a place to run, and one workspace to run all of them.
 ---
 
 HumanikOS is the infrastructure an AI agent needs in order to hold a job.
 
-In Humanik an AI employee is called a **huma** (plural **humi**). You name a huma
-and real infrastructure appears: an office, which is the computer the huma works
-in, with its own filesystem, terminal and vault. The huma has its own identity in
-the [Humanik IAM layer](/docs/access-control) and its own explicit list of what it may reach. The office
+In Humanik an AI worker is called a **huma** (plural **humi**). A huma has its
+own identity in the [Humanik IAM layer](/docs/access-control), its own explicit
+list of what it may reach, its own mind, skills and plugins, and a vault of its
+own for secrets. It runs in a [workplace](/docs/workplaces): on **managed
+agents**, where Humanik Cloud runs it with no computer of its own, or on **an
+office**, a computer of its own with a filesystem, a terminal and a browser that
 sleeps when there is no work and wakes with its state intact. One workspace runs
 all of them.
 
@@ -17,69 +19,74 @@ all of them.
 ```
    Workspace
      ├─ People              your colleagues, with roles
-     ├─ AI employees        one office each, each an identity
-     │    ├─ its own filesystem, terminal and vault
-     │    ├─ the plugins, skills and rules you attach
-     │    └─ a model, chosen per employee
+     ├─ Humi                each an identity, with its own roles
+     │    ├─ its mind, skills, plugins, protocols and vault
+     │    ├─ the model it thinks with, chosen per huma
+     │    └─ where it runs: managed agents, or an office
+     ├─ Offices             computers in Humanik Cloud, one huma each
      └─ Shared resources    data, browsers, calendars, numbers, addresses
 ```
 
-People and AI employees sit in **one permission system**, granted access the
-same way and evaluated by the same engine. There is no separate model to learn
-for the machines, and no privileged path for them.
+People and humi sit in **one permission system**, granted access the same way
+and evaluated by the same engine. There is no separate model to learn for the
+machines, and no privileged path for them.
 
 <Callout>
-  **AI employees are governed more strictly than the account owner.** The
-  permission engine has exactly one shortcut, and it is reserved for the owner of
-  the account. A machine identity can never satisfy it, so every decision a
-  machine makes walks the full policy chain with no exemption available to it.
+  **Humi are governed more strictly than the account owner.** The permission
+  engine has exactly one shortcut, and it is reserved for the owner of the
+  account. A machine identity can never satisfy it, so every decision a huma
+  makes walks the full policy chain with no exemption available to it.
 </Callout>
 
 ## Where you work
 
 Most days you work in [HumaChat](/docs/humachat), on the Command page. Nova, your
-own assistant, is the first conversation in the list, and every AI employee and
+own assistant, is the first conversation in the list, and every huma and
 colleague is a conversation below it. When you want to look at something while
 you talk, such as the Board, the CRM or a browser, it opens beside the
 conversation instead of taking you somewhere else.
 
-## Four things an employee needs, and the platform builds all four
+## Four things a huma needs, and the platform builds all four
 
-**Its own office.** Each huma works in its own office: a separate computer with
-its own files, terminal and vault, not a process with a tenant column.
+**A place to run.** Managed agents run a huma with nothing to set up. An office
+gives it a separate computer with its own files, terminal and browser, not a
+process with a tenant column. A huma can move between them, and it keeps its
+mind, skills, plugins and vault when it does. See
+[Workplaces](/docs/workplaces).
 
-**Its own identity.** An employee holds role assignments in the same form a
-person does. It can be scoped to a single table and nothing else, or given a
-workspace wide role, and you move it between those whenever you like.
+**Its own identity.** A huma holds role assignments in the same form a person
+does. It can be scoped to a single table and nothing else, or given a workspace
+wide role, and you move it between those whenever you like.
 
 **A workspace with the tools already in it.** A customer record system, a phone
 number it answers by call and by text, an email address on your own domain,
 calendars and booking, file storage it can search by meaning, a team chat where
-people and AI employees are in the same thread, and schedules. Every one of them
-is optional. Connect the systems you already run instead, and nothing is
-replaced, moved or switched off.
+people and humi are in the same thread, and schedules. Every one of them is
+optional. Connect the systems you already run instead, and nothing is replaced,
+moved or switched off.
 
 **A connection to anything else.** Describe a system your business uses. The
 platform reads its documentation, works out how to use it, collects the
 credentials without them ever entering a conversation, and proves the connection
 with a real authenticated call before saying it works.
 
-## Your employees do not have to run our agent
+## Your humi do not have to run our agent
 
-The agent inside an office is an open source project we track rather than own,
-and it is a swappable part. The model it thinks on is a separate choice, made per
-employee, and it can run on our account, on your own vendor account, or on
-hardware you own with no vendor involved at all.
+The agent program that runs a huma is a replaceable part. An office runs
+OpenClaw, an open source project we track rather than own, and managed agents
+run the Humanik Nova Framework. The model a huma thinks with is a separate
+choice, made per huma, and it can run on our account, on your own vendor
+account, or on hardware you own with no vendor involved at all.
 
-What you connect is stored as data and compiled into whatever format the
-employee's runtime reads, so changing the runtime does not mean rewiring what
-you connected.
+What you connect is stored as data and compiled into whatever format the huma's
+runtime reads, so the same huma, with the same plugins, runs on managed agents
+or on an office.
 
 <Cards>
-  <Card title="Humi" href="/docs/humi" description="What a huma is, and what stays the same no matter where it runs." />
-  <Card title="Workplaces" href="/docs/workplaces" description="Where a huma runs: an office, your own machine, or managed agents." />
-  <Card title="Frameworks and models" href="/docs/frameworks" description="What runs inside an office, and what survives a change." />
-  <Card title="Offices and employees" href="/docs/offices-and-employees" description="Setting one up: what attaches to an office, and how." />
+  <Card title="Humi" href="/docs/humi" description="What a huma is, and what belongs to it wherever it runs." />
+  <Card title="Workplaces" href="/docs/workplaces" description="Where a huma runs: managed agents or an office. It can also think with your own machine." />
+  <Card title="An office" href="/docs/workplaces/offices" description="What an office adds, what runs inside it, and what deleting one does." />
+  <Card title="Thinks with" href="/docs/humi/thinks-with" description="The model a huma thinks with, and who pays for it." />
 </Cards>
 
 ---
@@ -108,8 +115,8 @@ You need two things:
 A service account is a machine identity in your account, governed by the same
 permission system as everyone else. Granting it a role is the same act as
 granting one to a colleague, which is what makes it possible to run a whole
-workspace of people and AI employees from your own code without a second
-authorisation model.
+workspace of people and humi from your own code without a second authorisation
+model.
 
 <Cards>
   <Card title="Quickstart" href="/docs/quickstart" description="Make your first authenticated request." />

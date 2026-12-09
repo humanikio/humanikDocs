@@ -46,7 +46,7 @@ another.
 ## Budgets
 
 The **Budgets** operations here manage spending limits on this workspace, and on
-the employees in it, with only `workspace:read` or `workspace:manage`. That is
+the humi in it, with only `workspace:read` or `workspace:manage`. That is
 what lets a team lead manage their own team's limits without access to the
 account's billing.
 
@@ -56,7 +56,7 @@ work continue, or only sends alerts. A budget that stops work refuses it with a
 `402` carrying `code: "budget_exceeded"`, while other workspaces are unaffected.
 
 Send `scope: { "kind": "office", "officeId": "..." }` on create to limit one
-employee instead of the whole workspace.
+huma instead of the whole workspace.
 
 <Callout type="warn">
   **Model spend only.** The cost of running machines is not counted and cannot

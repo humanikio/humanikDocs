@@ -1,17 +1,17 @@
 ---
 title: Moving a huma
-description: A huma runs in one workplace at a time. What a move does, what goes with the huma, what stays with the place, and how to move one.
+description: A huma runs in one workplace at a time. What each move does, what goes with the huma, what stays with the place, how to move one in the console and over the API, and what is not guaranteed.
 ---
 
-A huma runs in one workplace at a time, and you can move it to another: from
-one office to another, between an office and managed agents, or off every
-workplace. Moving is a change of place, not a copy. There is only ever one huma,
-and it carries on wherever it lands.
+A huma runs in one workplace at a time, and you can move it: from one office to
+another, between an office and managed agents, or off every workplace. Moving is
+a change of place, not a copy. There is only ever one huma, and it carries on
+wherever it lands.
 
 This page covers what each kind of move does, what goes with the huma and what
-stays with the place, how to move a huma in the console, what you see
-afterwards, and what is not guaranteed. The places themselves are described on
-[Workplaces](/docs/workplaces).
+stays with the place, how to move a huma in the console and over the API, what
+you see afterwards, and what is not guaranteed. The places themselves are
+described on [Workplaces](/docs/workplaces).
 
 ## What a move does
 
@@ -20,13 +20,18 @@ afterwards, and what is not guaranteed. The places themselves are described on
 | No workplace | An office | The office must have no huma on it. The huma runs there from the office's next start |
 | An office | Another office | As above. The office it leaves becomes empty |
 | An office | Managed agents | The huma runs on managed agents from its next message. The office it leaves becomes empty |
+| No workplace | Managed agents | The huma runs on managed agents from its next message |
 | Managed agents | An office | The office must have no huma on it. The huma runs there from the office's next start |
 | Anywhere | No workplace (**Unassign**) | The huma keeps everything it carries, and cannot run until you place it again. An office it leaves becomes empty |
 
-**The office a huma leaves becomes empty.** It is stopped if it is running. A
-sleeping office is left asleep rather than started only to be stopped. The
-office is never deleted by a move, so another huma can move in later. Delete it
-yourself if you no longer need it.
+**The office a huma leaves becomes empty.** It is stopped if it is running or
+starting. A sleeping office is left asleep, rather than started only to be
+stopped. The office is never deleted by a move, so another huma can move in
+later. Delete it yourself if you no longer need it; see
+[Deleting an office](/docs/workplaces/offices#deleting-an-office).
+
+**A move to an office does not start the office.** The huma runs there from the
+office's next start, for example when a message arrives.
 
 **A huma cannot be moved onto a machine.** A machine you own is something a huma
 thinks with, not a place it runs. See
@@ -37,21 +42,24 @@ thinks with, not a place it runs. See
 Everything that belongs to the huma, because none of it was ever kept on the
 place. The full list is on [Humi](/docs/humi).
 
-- **Its identity:** name, title, description and face.
-- **Its mind:** soul and operating text, and its memory.
-- **Its skills, plugins and protocols.**
+- **Its identity:** name, job title, description and face.
+- **Its mind:** Soul and Operating text with their versions, and its memory.
+- **Its skills, plugins and protocols,** and its Thinks with and Config settings.
 - **Its vault.** The vault belongs to the huma, so a move does not change it,
   and every plugin keeps its credential.
 - **Its roles.** The huma acts with the same roles in
   [Humanik IAM](/docs/access-control) wherever it runs.
 - **Its chats.** Before a huma leaves an office, that office's chats are copied
-  into the huma's own history. The office's copies are never deleted.
-  Conversations in [HumaChat](/docs/humachat) belong to the huma, so people keep
-  talking to the same huma, in the same threads, and the next message goes to
-  wherever it now runs.
-- **Its scheduled tasks.** They keep running wherever the huma runs. Nothing is
-  made again: each time a task is due, HumanikOS checks where the huma runs and
-  starts it there.
+  into the huma's own history. The office's copies are not deleted. Its
+  [HumaChat](/docs/humachat) conversations are kept with the huma, so people
+  keep talking to the same huma in the same conversations, and the next message
+  goes to wherever it now runs.
+
+**What the huma remembers of a conversation depends on where it lands.** On
+managed agents the huma reads its own history, so a HumaChat conversation
+carries on where it was. An office keeps its own chat for each conversation: for
+a HumaChat thread it starts a new one, and HumaChat gives the huma a short
+catch-up of the recent messages. See [Chats](/docs/humi/chats).
 
 ## What stays with the place
 
@@ -60,47 +68,88 @@ place. The full list is on [Humi](/docs/humi).
 | The machine, its size and its idle timeout | The next huma placed there uses the same machine settings |
 | Files on the office's disk | A file the huma wrote and never saved to its memory does not move with it |
 | The office's **Environment** values | Values the office machine uses. Plugin credentials are on the huma, not here |
-| A phone number bound to the office | Voice calls go to the office. A huma on managed agents cannot take a call, so a call goes to voicemail |
+| A phone number bound to the office | A call goes first to whichever huma runs on that office now. A huma on managed agents cannot take a call, so a call meant for it goes to voicemail |
 | The office's own Telegram and WhatsApp bots | They run inside the office, so they do not work for a huma on managed agents |
 
 Text messages, Telegram chats synced into HumaChat, and HumaChat itself reach
 the huma wherever it runs.
 
+**Browser and calendar allocations can be changed only on an office.** For a huma
+on managed agents, or with no workplace, a change to them answers `409` and
+`needs_office_until_cutover` until the huma is on an office again.
+
 ## How to move a huma
 
 You need permission to manage the huma (`huma:manage`), and permission to manage
 (`office:manage`) every office the move touches: the one it leaves and the one
-it goes to.
+it goes to. A move onto managed agents needs no other permission.
 
 <Steps>
 
 <Step>
-**Open Change run location.** It is on the huma's page, in its Runs on section,
-and on the huma's card in **Workplaces**.
+**Open Change run location.** It is on the huma's **Workplace** page. In
+**Workplaces**, it is also on a row of the **Offices** tab that has a huma, and
+**Unassign** is on the office's **Huma on this office** card.
 </Step>
 
 <Step>
 **Pick the kind of place.** The **Change workplace** dialog offers **A blank
-office**, **Managed agents** and **Unassign**.
+office**, **Managed agents** and **Unassign**. The **What happens** box says
+what the move will do.
 </Step>
 
 <Step>
-**For an office, pick the office.** Search the blank offices in the workspace,
-or create a new one from the same dialog. Only offices with no huma are listed,
-because a huma runs on an office of its own.
+**For an office, pick the office.** Under **Pick a blank office**, search the
+blank offices in the workspace, or use **Create a blank office**. Only offices
+with no huma are listed, because a huma runs on an office of its own. Then
+choose **Move to** that office.
 </Step>
 
 </Steps>
 
 **An archived huma can only be unassigned.** The dialog says so, and offers no
-other choice.
+other choice. See [Archive and delete](/docs/humi/archive-and-delete).
 
-**If someone else moved the huma at the same moment,** your move is refused and
-nothing changes. Open the dialog again to see where the huma is now.
+**If someone else moved the huma at the same moment,** your move is refused, and
+the huma stays where the other move put it. Close the dialog, check where the
+huma runs now, and try again.
+
+**Nova cannot move a huma.** Nova can place a new huma on a blank office, but it
+cannot move a placed huma, unassign it, or put it on managed agents. Do those
+on the huma's **Workplace** page.
 
 **Deleting a huma that runs somewhere** unassigns it first, then deletes it. Its
-office stays, empty. The console asks whether to delete the huma's vault too;
-keeping it is the default.
+office stays, empty. See [Archive and delete](/docs/humi/archive-and-delete).
+
+## Over the API
+
+A move is one request: `PUT /api/v1/w/{workspaceId}/humas/{humaId}/runs-on`,
+with the new place in `runsOn`.
+
+| `runsOn` | Moves the huma to |
+| --- | --- |
+| `{ "kind": "office", "id": "<officeId>" }` | That office, which must have no huma |
+| `{ "kind": "managed" }` | Managed agents |
+| `null` | No workplace (unassign) |
+
+`GET /api/v1/w/{workspaceId}/humas/{humaId}/runs-on` reads where it runs now
+(`huma:read`). `GET /api/v1/w/{workspaceId}/workplaces` lists every office,
+managed agents, the workspace's machines and the humi with no workplace
+(`huma:read` on the workspace, filtered to what you may read).
+
+| Status, code | When |
+| --- | --- |
+| `400` `invalid_input` | `runsOn` is missing, or its `kind` is not `office` or `managed` |
+| `501` `not_supported_yet` | `kind` is `machine`: "A huma cannot run on a machine yet." |
+| `403` `forbidden` | `office:manage` is missing on an office the move touches |
+| `404` `huma_not_found` | No such huma |
+| `404` `office_not_found` | No such office |
+| `409` `office_has_huma` | The office already has a huma |
+| `409` `runs_on_changed` | The huma was moved while you were looking. Read it again and retry |
+| `409` `huma_archived` | The huma is archived; only `null` is allowed |
+
+Every error has the shape `{ "success": false, "error": "<code>", "message": "..." }`.
+See [Responses and errors](/docs/responses).
 
 ## What you see afterwards
 
@@ -109,15 +158,15 @@ keeping it is the default.
 | The office the huma left | **No huma**. It cannot start until a huma is placed on it |
 | The office the huma moved to | The huma's face. The huma runs there from the office's next start |
 | A huma moved to managed agents | **Ready**. There is no machine to start, so it can answer at once |
-| A huma you unassigned | No workplace. It cannot run until you place it again |
+| A huma you unassigned | **Not placed**. It cannot run until you place it again |
 
 ## Thinking with your machine is not a move
 
-A computer you own does a huma's thinking through its **Thinks with
-(`inference`)** setting, not through Change run location. Choosing a machine
-there does not move the huma: it stays on managed agents or its office, and its
-tools and secrets stay in Humanik Cloud. See
-[Your own machines](/docs/workplaces/machines).
+A computer you own does a huma's thinking through its
+[Thinks with (`inference`)](/docs/humi/thinks-with) setting, not through Change
+run location. Choosing a machine there does not move the huma: it stays on
+managed agents or its office, and its tools and secrets stay in Humanik Cloud.
+See [Your own machines](/docs/workplaces/machines).
 
 ## What is not guaranteed
 
@@ -130,23 +179,14 @@ tools and secrets stay in Humanik Cloud. See
   settings, its files and its Environment values until you delete it.
 - **Files on the office's disk stay there.** Save what the huma needs to keep in
   its memory, or in a place outside the office, before you move it.
+- **Deleting an office is not a move.** Move the huma off an office before you
+  delete it, so its chats are copied into the huma's history first; see
+  [Deleting an office](/docs/workplaces/offices#deleting-an-office).
 
 ## Next steps
 
 <Cards>
-  <Card
-    title="Workplaces"
-    href="/docs/workplaces"
-    description="Managed agents and offices, and what changes between them."
-  />
-  <Card
-    title="Managed agents"
-    href="/docs/workplaces/managed-agents"
-    description="The workplace with no computer of its own, and no secret in the agent's reach."
-  />
-  <Card
-    title="An office"
-    href="/docs/workplaces/offices"
-    description="A computer of its own, one huma per office, and what belongs to each."
-  />
+  <Card title="Workplaces" href="/docs/workplaces" description="Managed agents and offices, and what changes between them." />
+  <Card title="An office" href="/docs/workplaces/offices" description="What an office adds, and what deleting one does." />
+  <Card title="Chats" href="/docs/humi/chats" description="Where a huma's conversations are kept, and what a move does to them." />
 </Cards>

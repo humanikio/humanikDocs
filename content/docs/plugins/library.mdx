@@ -1,0 +1,88 @@
+---
+icon: pebble-integration
+title: The plugin library
+description: Global Humanik Custom Plugins. Make a plugin once for your organization and install it on any huma, and why every plugin shows the same mark today.
+---
+
+A plugin made on one huma belongs to that huma. If eight humi all need the same connection, that
+is eight plugins to keep up to date.
+
+The **plugin library** solves that. In the console it is called **Global Humanik Custom Plugins**:
+plugins made once for your whole organization. Installing one puts a copy on a huma. Its secrets
+stay in your [global secrets](/docs/plugins#two-vaults-and-the-choice-matters), and the huma gets
+pointers to them, so rotating the credential once reaches every huma using it.
+
+Nova checks the library first whenever you ask it to connect something, so a plugin someone
+already made is offered before a new one is built.
+
+## Where the library is
+
+| Where | What you can do | Permission |
+| --- | --- | --- |
+| The console's **Global Humanik Custom Plugins** page | See every plugin in the library, and make or change one with Nova | `tenant:read` to see, `tenant:manage` to make, change or delete |
+| **Browse library** on a huma's Plugins page | Install a library plugin on that huma | `huma:manage` on the huma |
+| Any Nova chat | "Install the Stripe plugin from the library on this huma" | `huma:manage` on the huma |
+
+The `tenant:` actions are checked on the console, not on a workspace. See
+[Actions](/docs/access-control/actions).
+
+## Installing one on a huma
+
+1. Open the huma, then **Plugins**, then **Browse library**.
+2. Search by name, platform or address, and install the one you want.
+3. The copy appears on the huma's Plugins page. It reaches the huma like any other plugin change:
+   see [When a change reaches the huma](/docs/plugins#when-a-change-reaches-the-huma).
+
+**The global secret must be shared with the huma's workspace.** Each global secret is shared with
+workspaces one by one. If the library plugin points at a secret that is not shared with this
+workspace, the install is refused with "This global secret is not assigned to this workspace".
+
+## A copy, kept in step with the library
+
+An installed plugin is a copy. It records which library plugin and which version it came from,
+and its **Compile** page shows that under **Made from template**.
+
+| Event | What happens to the copy |
+| --- | --- |
+| You sync it with the library | The connection and tools are refreshed from the library plugin. Settings the copy does not have are added; the copy's own setting values are kept |
+| You change the copy on the huma | It is marked as customized. A later sync is refused unless it is forced, so your change is not overwritten by accident |
+| The library plugin is deleted | The copy keeps working. A sync is refused, because there is nothing left to sync from |
+
+Sync with `POST /w/{workspaceId}/humas/{humaId}/plugins/{pluginId}/sync-template` (`huma:manage`),
+or ask Nova. Send `force: true` to sync a customized copy.
+
+## Promoting a plugin into the library
+
+A plugin on a huma that runs in an office can be promoted into the library through that office,
+so other humi can install it.
+
+<Callout type="warn">
+  **Promotion is checked twice.** It needs `office:manage` on the office **and**
+  `integration:publish` or `tenant:manage` on the console, because it writes into a library the
+  whole organization shares and makes a secret every huma can be pointed at. An action that
+  starts inside one boundary and lands in a wider one is checked at both ends.
+</Callout>
+
+## Every plugin shows the same mark today
+
+In the console, every plugin is drawn with the same **integration** mark, in colours chosen from
+the plugin. A plugin has no logo of its own: the plugin record has no field for one, and the
+console does not show the software's own brand logo for a plugin. So a Stripe plugin and a
+SendGrid plugin look alike in the list; tell them apart by **Plugin** and **Platform**.
+
+The library page and the library dialog carry the Humanik Custom Plugins mark, because the
+library holds only plugins Humanik's compiler made.
+
+## Next steps
+
+<Cards>
+  <Card title="Creating a plugin" href="/docs/plugins/creating">
+    Ask Nova when the software is not in the library yet
+  </Card>
+  <Card title="Humanik Custom Plugins" href="/docs/plugins">
+    Huma vault or global secrets, and why the choice matters
+  </Card>
+  <Card title="Settings and parameter defaults" href="/docs/plugins/settings">
+    What a sync adds, and what it leaves alone
+  </Card>
+</Cards>

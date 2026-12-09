@@ -36,7 +36,7 @@ like any other capability.
 ## Phone numbers
 
 <Callout>
-  What these endpoints are for, and how a call actually reaches an employee, is
+  What these endpoints are for, and how a call actually reaches a huma, is
   in [Phone numbers](/docs/phone). Read that first if you are deciding what to
   build rather than looking up a path.
 </Callout>
@@ -68,7 +68,7 @@ Search is a `POST` because it carries many filters. It changes nothing.
 <Callout type="warn">
   **`DELETE` releases the number, it does not unassign it.** The number stops
   being yours and returns to the public pool. Nothing checks what was using it
-  first. To stop an employee or a workspace using a number while keeping it,
+  first. To stop a huma or a workspace using a number while keeping it,
   deallocate below.
 </Callout>
 
@@ -144,12 +144,12 @@ added to a first message and how often they are repeated. The greeting upload is
 `file`, MP3 or WAV, 5 MB. Generating a greeting returns a preview: saving it goes
 back through the upload endpoint, so there is one write path rather than two.
 
-The office voice agent holds how the employee sounds and thinks on a call: the
+The office voice agent holds how the huma sounds and thinks on a call: the
 voice (an ElevenLabs voice id) and the speaking model (an id from
-`/voice-agent/models`). It applies to every number the employee holds, inbound
+`/voice-agent/models`). It applies to every number the huma holds, inbound
 and outbound. Whether a number is answered at all stays on that number's
 `voice-config`. The voice agent requires `?workspaceId=`. A new voice applies to
-the next call. A new speaking model applies after the employee next restarts.
+the next call. A new speaking model applies after the huma next restarts.
 
 #### Checking and repairing where a number routes
 
@@ -199,7 +199,7 @@ Once a number is allocated, the office sends from it through the CRM:
 The office sends as itself, with its own `hsk_` key. `fromNumber` is optional
 and resolves automatically from the numbers allocated to that office.
 
-The same capability is exposed to the AI employee as a tool, gated on the same
+The same capability is exposed to the huma as a tool, gated on the same
 action in process rather than at the route. Route and tool cannot diverge,
 because both evaluate `phone:send`.
 
@@ -214,7 +214,7 @@ because both evaluate `phone:send`.
 
 <Callout>
   The built-in Office Agent role (`office-agent`) holds **`phone:send` and not `phone:call`**. An
-  AI employee can text from its number but cannot mint a dialing credential. That
+  huma can text from its number but cannot mint a dialing credential. That
   is the split doing real work, not decoration.
 </Callout>
 

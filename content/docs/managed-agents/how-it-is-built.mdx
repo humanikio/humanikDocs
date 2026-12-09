@@ -1,0 +1,118 @@
+---
+title: How it is built
+description: The parts of the managed agents service, what each one holds and does, what a huma brings to each run, and which tools a run can use.
+---
+
+A managed agent is not one program. The service that runs a huma is split into
+parts, so that no part holds both a secret and the ability to run something the
+agent chose.
+
+This page covers the parts and what each one holds, what a huma brings to a run,
+the tools a run can use, and which of a huma's settings apply here. How the parts
+work together in one turn is on [One turn](/docs/managed-agents/one-turn). Why
+the split keeps secrets out of reach is on [Security](/docs/managed-agents/security).
+
+## The parts
+
+<GeneratedDiagram
+  src="/diagrams/managed-agents/map"
+  width={1400}
+  height={659}
+  alt="Map of a managed agent in three zones. The agent service, which Humanik runs, holds the LLM gateway, the agent loop and the tool run layer. The Humanik API, which Humanik runs, holds permissions and approvals. The internet, which others run, holds the model provider, a web page and the client's system. The agent loop sends requests to the LLM gateway with no key, and the gateway adds the key when it calls the model provider. The agent loop sends tool calls to the Humanik API. Web page content comes back to the agent loop as text only. The agent loop sends plugin calls to the tool run layer, which gets this call's secrets from the Humanik API and makes one call to the client's system. Calls from the tool run layer to a private network are blocked."
+  caption="Every place a secret is used, in violet, and every request that leaves for the internet. Orange marks what is treated as hostile: outside content, which comes back as text only, and private network addresses, which are blocked."
+/>
+
+| Part | What it does | What it holds |
+| --- | --- | --- |
+| **Agent loop** | Runs the Humanik Nova Framework: builds the prompt, calls the model, runs the tools the model picks, and repeats until the turn is done | The prompt, the conversation, and one run's session token. No model key and no plugin secret |
+| **LLM gateway** | Sends every model call, and adds the model key as the request leaves | The platform's model keys, and your own model key for the length of one run |
+| **Tool run layer** | Runs each plugin call in a fresh process that takes one call and exits | One plugin call's secrets, for that one call |
+| **Humanik API** | Opens each run, runs every Humanik tool, and checks every call against the huma's roles | Our own credentials, the huma's vault and your permission rules |
+| **The model** | Reads text and picks a tool and its inputs, or writes the answer | Nothing |
+
+The LLM gateway and the tool run layer are where the two kinds of secret are
+used. Neither one is ever in the prompt, so the model never sees a key or a
+secret. The detail is on [Security](/docs/managed-agents/security).
+
+When the huma [thinks with a machine you own](/docs/devices), the model call goes
+to your machine instead, and the LLM gateway is not used for it. With Tether
+Runtime the machine runs the whole turn, and Humanik tools come back to the
+Humanik API to run. See [Billing and fallback](/docs/managed-agents/billing-and-fallback).
+
+## Why it is split this way
+
+**A secret and the agent's choices are never in the same place.** The model
+chooses what to do, and anything it reads can try to steer that choice: a web
+page, a document, a message. If the part that acts on those choices also held a
+key, one tricked choice could reveal it. So the model keys live in the gateway,
+plugin secrets live in a process that exists for one call, and Humanik's own
+credentials never leave the Humanik API.
+
+**Permissions are checked where the data is.** Every Humanik tool runs on the
+Humanik API, which reads the huma's roles at the moment of each call. The agent
+loop cannot skip that check, because it never holds a credential that would let
+it reach your data any other way.
+
+## What a huma brings to a run
+
+When a run starts, the Humanik API pins the huma's current **definition**, and
+the run uses that definition from start to finish. A change you make while a run
+is going applies from the next run.
+
+| In the definition | Where you set it |
+| --- | --- |
+| Name, job title and description | The huma's identity. See [Humi](/docs/humi) |
+| Soul and operating text | **Mind** |
+| Its memory index, up to 20,000 characters | **Mind**, **Memory** tab |
+| The people in your workspace | Your workspace members |
+| Its active skills, by name and summary | **Plugins**, **Skills** tab |
+| Its active protocols | **Plugins**, **Protocols** tab |
+| Which native skills are on | **Config**, **Native skills** |
+| Its model, thinking level, context and limits, subagents, compaction, memory search and time zone | **Thinks with** and **Config** |
+| The **names** of the secrets its active plugins may use, never the values | **Vault**. See [Custom Plugins](/docs/plugins) |
+
+## The tools a run can use
+
+| Kind | What it is | Where it runs |
+| --- | --- | --- |
+| **The framework's own tools** | Asking you a question, and posting a file into the chat | In the agent loop |
+| **Humanik tools** | Workspace tools from the huma's native skills: contacts, chats, documents, workflows and more | On the Humanik API, checked against the huma's roles |
+| **Plugin tools** | The huma's own [plugins](/docs/plugins), one call at a time | In the tool run layer, each call in a fresh process |
+| **Web search** | Searching the web | Through the managed agents service |
+
+A Humanik tool is offered only when the huma's own roles allow it on the
+workspace. A tool the huma may not use is left out of the run, so the model
+never picks it.
+
+## Which settings apply here
+
+Most of a huma's settings apply wherever it runs. A few belong to an office's
+computer and do nothing on managed agents.
+
+| Setting | On managed agents |
+| --- | --- |
+| **Thinks with**: model, keys, Tether | Applies |
+| **Config**: thinking level, context and limits, subagents, compaction, memory search, time zone | Applies |
+| **Config**: the run deadline and how many conversations at once | Applies. See [Limits](/docs/managed-agents/limits) |
+| **Config**: **Tools** and **Session** settings | Do not apply. They are for an office |
+| **Native skills** | Apply, except the ones listed on [Limits](/docs/managed-agents/limits) |
+
+## Next steps
+
+<Cards>
+  <Card
+    title="One turn"
+    href="/docs/managed-agents/one-turn"
+    description="How the parts work together from a message to an answer."
+  />
+  <Card
+    title="Security"
+    href="/docs/managed-agents/security"
+    description="Where every secret lives, and how far a tricked agent can get."
+  />
+  <Card
+    title="Humi"
+    href="/docs/humi"
+    description="What a huma is, and what belongs to it wherever it runs."
+  />
+</Cards>

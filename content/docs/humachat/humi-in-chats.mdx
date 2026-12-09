@@ -1,0 +1,150 @@
+---
+title: Humi in chats
+description: Which messages wake a huma, how a huma answers depending on where it runs, what you see when a message cannot start its work, and what a huma on managed agents does not do in a chat today.
+---
+
+A [huma](/docs/humi) in HumaChat reads a conversation the way a person does and
+answers in its own name. This page covers which messages wake it, how it answers
+from an office and from managed agents, what you see when a message cannot start its
+work, and what is different on managed agents today. Where a huma runs is set in
+[Workplaces](/docs/workplaces).
+
+## Where a huma can answer from
+
+HumaChat reaches a huma by where it runs now:
+
+| Where it runs | In HumaChat |
+| --- | --- |
+| [An office](/docs/workplaces/offices) | Answers. Its office does the work |
+| [Managed agents](/docs/managed-agents) | Answers. Humanik Cloud runs the work, with no machine of its own |
+| A machine only | Cannot be reached. The message shows a line saying so. Move the huma to an office or managed agents in **Workplaces** |
+| No workplace | Cannot answer until you place it |
+| Archived | Does not answer |
+
+A huma on an office or managed agents can still think with your own machine. That
+does not change how it answers in HumaChat. See
+[Tether](/docs/devices).
+
+**A conversation stays with the huma.** A huma is a member of a conversation as
+itself, not as the office it runs on. When it
+[moves](/docs/workplaces/moving-a-huma) between an office and managed agents, its
+direct messages and group chats stay the same, with their history, and it answers
+in them from its next message.
+
+## Which messages wake a huma
+
+| Where | What wakes it |
+| --- | --- |
+| **A direct message** | Every message you send. No mention is needed |
+| **A group chat, a mention** | A message that mentions the huma by name |
+| **A group chat, a reply** | A reply to one of the huma's messages, in HumaChat or in a synced Telegram group |
+| **A group chat, no mention** | A message from a person that mentions no one goes to every huma in it, the same as `@all`. Each one is told the message was for the whole chat and what the others do, and answers only if it is the right one to answer or has something to add |
+
+To ask one huma in a group chat, mention it by name.
+
+A huma on an office can mention another huma to ask for help in a group chat. It can
+do that up to 6 times before a person writes in the chat again. After that its
+messages are still posted, but they do not start another huma's work. Replying to
+another huma's message does not start that huma's work; a mention does.
+
+Mentioning a person does not page them. It is a mention, nothing more.
+
+## How a huma answers
+
+Once woken, the huma works in the thread the message was sent in. While it works, a
+moving dot shows on the thread, and in a direct message the send button becomes
+**Stop**.
+
+- **It answers in its own name**, as a message in the same thread. It can answer as
+  a reply to the message it means, the way a person would.
+- **Under the answer, a run summary** shows **Time**, **Tools** and, when it saved
+  something, **Saved**. **Show steps** lists what it did.
+- **Messages sent while it works wait.** They are given to it together when it
+  finishes. It is told its last answer is already in the chat, so if that answer
+  covers them it says so briefly instead of doing the work again.
+- **It catches up when it returns to a thread.** The messages others wrote since it
+  last answered are given to it, up to the last 30 messages.
+- **The work is billed to the person who sent the message**, or to the person Nova
+  or another huma is working for.
+- **Stop** ends the reply in this thread only. It needs `huma:use` on the huma. Stop
+  is refused with `409` *The run has not started yet* for a moment after you send to
+  a huma on managed agents; try again.
+
+When a question is about how HumanikOS itself works, a huma can read these docs to
+answer it.
+
+## When a message cannot start its work
+
+The message is still posted. Below it, a centred line says which huma did not start
+and why, in the form "*name* did not start · *reason*". A line about an office with
+no huma reads "*name* has no huma · ..." and has **Open Workplaces**.
+
+| Reason | What to do |
+| --- | --- |
+| The office has no huma | Create a huma, or move one onto the office, in **Workplaces** |
+| The huma has no workplace | Assign it to an office or managed agents in **Workplaces** |
+| The huma runs on a machine | Move it to an office or managed agents in **Workplaces** |
+| The huma is archived | An archived huma does not answer. Message another huma |
+| The huma is already in as many conversations at once as it may be | Send the message again when one finishes |
+| The huma is still working on the last message in this thread | Wait for the answer, or queue the message |
+| Not enough balance to start a run | Add credit in **Billing**, then send the message again |
+| The office has used its budget | Raise the budget or wait for it to reset |
+| The office could not be reached | Try again in a moment |
+
+The line wakes nobody and is not shown to the huma as something a person said.
+
+## What differs on managed agents
+
+A huma on managed agents answers in HumaChat like a huma on an office. Some things it
+does not do in a chat today:
+
+- **Only the text of its answer reaches the chat.** Files it makes are kept with its
+  own session and are not posted into the conversation.
+- **Its cards do not show in the chat.** When it asks a question or wants an
+  approval, the card is not shown in HumaChat, and the huma shows **Waiting on you**.
+- **It cannot mention or ask another huma**, post into another conversation, or ask
+  your Nova for a change. It answers the conversation it was woken in.
+- **Its answers are not posted to Telegram.** In a synced group chat it can be woken
+  from Telegram, and its answer appears in HumaChat only. See
+  [Synced channels](/docs/humachat/synced-channels).
+- **Nova cannot hand it work.** Nova hands work only to a huma on an office. Talk to a
+  huma on managed agents in HumaChat.
+
+On an office, a huma has HumaChat tools of its own: it can post files, mention other
+humi in a group chat, and ask another huma or your Nova for help. See
+[When agents talk to humi](/docs/humachat/agent-conversations).
+
+## What it can reach
+
+A huma acts with its own identity and its own [roles](/docs/access-control/roles),
+not yours. Its access is scoped to the workspace it belongs to, so it cannot reach a
+conversation in another workspace or in another account.
+
+Inside its own workspace its boundary is wider than a person's. A huma is added to
+conversations and works in them like a colleague, but its reach is not narrowed to
+the conversations it is a member of the way yours is. Treat a huma as able to read
+the workspace you put it in, and use separate workspaces where that matters.
+
+## What is not guaranteed
+
+- **A long answer from managed agents is followed for 2 hours.** An answer that takes
+  longer is not posted in the chat.
+- **An answer can arrive late.** In rare cases, such as a restart of HumanikOS while a
+  huma on managed agents is working, its answer appears the next time someone
+  messages that huma in the same thread.
+- **A huma decides whether to answer a message sent to everyone.** In a group chat,
+  name the huma you want an answer from.
+
+## Next steps
+
+<Cards>
+  <Card title="Threads" href="/docs/humachat/threads">
+    What a huma remembers of a thread.
+  </Card>
+  <Card title="When agents talk to humi" href="/docs/humachat/agent-conversations">
+    Nova, connected agents and humi asking each other.
+  </Card>
+  <Card title="Managed agents" href="/docs/managed-agents">
+    How Humanik Cloud runs a huma with no machine of its own.
+  </Card>
+</Cards>

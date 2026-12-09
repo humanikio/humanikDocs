@@ -4,7 +4,7 @@ import { SHAPES, shapeByKey } from '@/lib/huma-shapes';
 /**
  * The HumanikOS characters, drawn the way the product draws them, for the docs.
  *
- *   employee   an abstract gradient shape with eyes, inside a halo   (app: HumaAvatar)
+ *   huma       an abstract gradient shape with eyes, inside a halo   (app: HumaAvatar)
  *   person     a candy-coloured bean with a face window              (app: PersonAvatar)
  *   workspace  a gradient squircle with a building, no face          (app: WorkspaceAvatar)
  *
@@ -22,14 +22,16 @@ const RAMP = ['#36D1F4', '#4C7BF3', '#6A5CFF', '#9B4DFF', '#D65CF2', '#F27AD8'] 
 const INK = '#17171A';
 const RED = '#ef4444';
 
-type FaceState = 'idle' | 'working' | 'waking' | 'asleep' | 'error';
+type FaceState = 'idle' | 'working' | 'waking' | 'asleep' | 'error' | 'needs';
+
+const AMBER = '#f5b544';
 
 function uid(): string {
   return useId().replace(/:/g, '');
 }
 
 // ============================================================
-// Employee
+// Huma
 // ============================================================
 
 export function EmployeeFace({
@@ -38,7 +40,7 @@ export function EmployeeFace({
   state = 'idle',
   ovalEyes = false,
   size = 56,
-  label = 'AI employee',
+  label = 'A huma',
 }: {
   shape?: string;
   /** First of two neighbouring stops of the logo gradient, 0 to 4. */
@@ -67,7 +69,7 @@ export function EmployeeFace({
           <stop offset="1" stopColor={to} />
         </linearGradient>
       </defs>
-      {/* Halo: the ring every employee sits in, and what it does in each state. */}
+      {/* Halo: the ring every huma sits in, and what it does in each state. */}
       <circle cx={24} cy={24} r={23} fill="none" stroke="var(--color-fd-border)" strokeWidth={1.2} strokeDasharray={state === 'asleep' ? '2 4' : undefined} />
       {state === 'working' && (
         <circle cx={24} cy={24} r={23} fill="none" stroke={`url(#h${id})`} strokeWidth={1.8} strokeDasharray="34 111" strokeLinecap="round" transform="rotate(-30 24 24)" />
@@ -77,6 +79,9 @@ export function EmployeeFace({
       )}
       {state === 'error' && (
         <circle cx={24} cy={24} r={23} fill="none" stroke={RED} strokeWidth={2.2} strokeDasharray="30 115" strokeDashoffset={-58} strokeLinecap="round" />
+      )}
+      {state === 'needs' && (
+        <circle cx={24} cy={24} r={23} fill="none" stroke={AMBER} strokeWidth={2.2} strokeDasharray="38 107" strokeDashoffset={-4} strokeLinecap="round" />
       )}
       <g transform="translate(24 24) scale(0.8) translate(-24 -24)">
         <g opacity={state === 'asleep' ? 0.55 : 1} style={state === 'asleep' ? { filter: 'saturate(0.45)' } : undefined}>
@@ -269,10 +274,10 @@ function Item({ children, title, text }: { children: ReactNode; title: string; t
 /** Employee, person, workspace: how to tell them apart at a glance. */
 export function WhoIsWho() {
   return (
-    <Figure label="The three kinds of character in HumanikOS" caption="Round things are beings and rounded squares are places. Faces and colours come from each one's ID, so the same employee looks the same everywhere.">
+    <Figure label="The three kinds of character in HumanikOS" caption="Round things are beings and rounded squares are places. A huma's face and colours come from its ID, so the same huma looks the same everywhere, unless you give it a Picture.">
       <div className="grid gap-3 sm:grid-cols-3">
-        <Item title="An AI employee" text="An abstract shape with eyes, inside a ring. The ring shows what it is doing.">
-          <EmployeeFace shape="critter-ears" colour={2} label="An AI employee" />
+        <Item title="A huma" text="An abstract shape with eyes, inside a ring. The ring shows what it is doing.">
+          <EmployeeFace shape="critter-ears" colour={2} label="A huma" />
         </Item>
         <Item title="A person" text="A bean with a face window and small arms. No ring.">
           <PersonFace label="A person" />
@@ -288,16 +293,16 @@ export function WhoIsWho() {
 const GALLERY: Array<{ shape: string; colour: number; oval?: boolean; family: string }> = [
   { shape: 'soft-squircle', colour: 0, family: 'Soft shapes' },
   { shape: 'loop-reuleaux', colour: 1, oval: true, family: 'From the Humanik logo' },
-  { shape: 'organic-blob', colour: 2, family: 'Organic, unique to each employee' },
+  { shape: 'organic-blob', colour: 2, family: 'Organic, unique to each huma' },
   { shape: 'petal-5', colour: 3, oval: true, family: 'Petals' },
   { shape: 'critter-antenna', colour: 4, family: 'Critters' },
   { shape: 'system-screen', colour: 1, family: 'Shapes from hardware' },
 ];
 
-/** A few of the shapes and colours an employee can have. */
+/** A few of the shapes and colours a huma's face can have. */
 export function EmployeeShapes() {
   return (
-    <Figure label="Examples of employee faces" caption="Six of the shape families. Each employee gets one shape, two neighbouring colours from the Humanik logo gradient, and round or oval eyes, all worked out from its ID.">
+    <Figure label="Examples of huma faces" caption="Six of the shape families. Each huma gets one shape, two neighbouring colours from the Humanik logo gradient, and round or oval eyes, all worked out from its ID.">
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
         {GALLERY.map((g) => (
           <div key={g.shape} className="flex flex-col items-center gap-2 text-center">
@@ -310,22 +315,32 @@ export function EmployeeShapes() {
   );
 }
 
-const STATES: Array<{ state: FaceState; words: string; dot: string; text: string }> = [
-  { state: 'idle', words: 'Online', dot: 'bg-emerald-400', text: 'Awake and ready. The eyes glance and blink now and then.' },
+type StateRow = { state: FaceState; words: string; dot: string; text: string };
+
+const MANAGED_STATES: StateRow[] = [
+  { state: 'idle', words: 'Ready', dot: 'bg-emerald-400', text: 'Ready for work. There is no machine to start, so it answers at once.' },
   { state: 'working', words: 'Working now', dot: 'bg-blue-400', text: 'A coloured arc turns around the ring, and the face moves with what it is doing.' },
-  { state: 'waking', words: 'Starting up', dot: 'bg-amber-400', text: 'Its machine is booting. The ring fills in.' },
-  { state: 'asleep', words: 'Asleep', dot: 'bg-zinc-500', text: 'Its machine is off to save cost. A message or a scheduled task wakes it.' },
-  { state: 'error', words: 'Has an error', dot: 'bg-red-400', text: 'Its machine or its last run failed. The office view says why. Once you have read it, Clear removes the message; it does not fix the cause.' },
+  { state: 'needs', words: 'Waiting on you', dot: 'bg-amber-400', text: 'It asked a question or wants an approval that nobody has answered yet.' },
+  { state: 'error', words: 'Has an error', dot: 'bg-red-400', text: 'Its last run failed. The reason shows beside the words for 24 hours.' },
+  { state: 'asleep', words: 'Not live yet', dot: 'bg-amber-400', text: 'It is placed on managed agents, which are not running for it yet. It does not answer.' },
 ];
 
-/** The same employee in each state, with the words the app shows beside it. */
-export function EmployeeStates() {
+const OFFICE_STATES: StateRow[] = [
+  { state: 'idle', words: 'Online', dot: 'bg-emerald-400', text: 'Its office is awake and ready. The eyes glance and blink now and then.' },
+  { state: 'working', words: 'Working now', dot: 'bg-blue-400', text: 'A coloured arc turns around the ring, and the face moves with what it is doing.' },
+  { state: 'waking', words: 'Starting up', dot: 'bg-amber-400', text: 'Its office machine is starting. The ring fills in.' },
+  { state: 'asleep', words: 'Asleep', dot: 'bg-zinc-500', text: 'Its office machine stopped to save cost. New work, such as a message, wakes it.' },
+  { state: 'error', words: 'Has an error', dot: 'bg-red-400', text: 'Its office machine or its last run failed. The office view says why.' },
+];
+
+function StateGrid({ title, rows }: { title: string; rows: StateRow[] }) {
   return (
-    <Figure label="An employee in each state" caption="The words are the ones the app shows next to the face, with the same coloured dot.">
-      <div className="grid gap-3 sm:grid-cols-5">
-        {STATES.map((s) => (
-          <div key={s.state} className="flex flex-col items-center gap-2 rounded-2xl border border-fd-border bg-fd-card p-3 text-center">
-            <EmployeeFace shape="soft-hexagon" colour={2} state={s.state} size={52} label={`An employee: ${s.words}`} />
+    <div className="flex flex-col gap-2">
+      <p className="text-xs font-medium text-fd-muted-foreground">{title}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {rows.map((s) => (
+          <div key={s.words} className="flex flex-col items-center gap-2 rounded-2xl border border-fd-border bg-fd-card p-3 text-center">
+            <EmployeeFace shape="soft-hexagon" colour={2} state={s.state} size={52} label={`A huma: ${s.words}`} />
             <p className="inline-flex items-center gap-1.5 text-xs font-medium text-fd-foreground">
               <span aria-hidden className={`size-1.5 rounded-full ${s.dot}`} />
               {s.words}
@@ -333,6 +348,22 @@ export function EmployeeStates() {
             <p className="text-[11px] leading-snug text-fd-muted-foreground">{s.text}</p>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The same huma in each state, with the words the app shows beside it, by where it runs
+ * (hos-frontend humaPlace.ts managedHumaLiveState and officeStatus.ts). A huma with no workplace
+ * reads "Not placed", which the page's table covers.
+ */
+export function EmployeeStates() {
+  return (
+    <Figure label="A huma in each state, on managed agents and on an office" caption="The words are the ones the app shows next to the face, with the same coloured dot. A huma with no workplace shows Not placed.">
+      <div className="flex flex-col gap-5">
+        <StateGrid title="On managed agents" rows={MANAGED_STATES} />
+        <StateGrid title="On an office" rows={OFFICE_STATES} />
       </div>
     </Figure>
   );

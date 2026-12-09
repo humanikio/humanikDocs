@@ -1,0 +1,121 @@
+---
+title: Humi and documents
+description: What a huma can do in HumaDocs, with its own access. A huma on managed agents uses the tools Nova uses, and its sends wait for a card. A huma on an office uses its office's own tools. What each can and cannot do, and how to limit it.
+---
+
+A [huma](/docs/humi) can prepare and send documents in HumaDocs, the same HumaDocs
+people use, with its own identity and its own access. What it can do, and whether a
+send waits for a person to approve it, depends on where the huma runs. This page
+covers the access a huma has, the tools on each workplace, what waits for a card, and
+how to limit a huma. What Nova does in HumaDocs is on
+[Nova and HumaDocs](/docs/signing/nova-and-humadocs).
+
+## The access a huma has
+
+A huma acts as itself, not as the person talking to it. Every huma has its own
+identity with the `office-agent` role on its workspace, which holds `signing:read` and
+`signing:send`, and not `signing:manage`. So, with that role, a huma can:
+
+- read your templates and documents, and find the blanks on a page,
+- make a draft document from a template, or from a PDF saved in a bucket,
+- place and fix the fields on a draft, and put a new PDF behind a draft's fields,
+- add the people who sign, from your CRM or typed in, and
+- send a draft, or send a ready template in one step.
+
+It cannot create, copy or change templates. A person, or Nova with your approval,
+does that. The actions are described on [HumaDocs](/docs/signing#who-can-do-what),
+and a huma's roles can be changed like any other
+[role assignment](/docs/access-control/assignments).
+
+Choosing a CRM contact as a signer also needs `contact:read`, and every sending check
+applies to a huma as it does to a person: every role needs a person with an email
+address who can be reached, and a contact who asked not to be contacted is refused.
+See [Sending](/docs/signing/sending).
+
+A huma never sees signing links. With **Links only**, copy each link from the
+document page yourself.
+
+## By where the huma runs
+
+| | A huma on managed agents | A huma on an office |
+| --- | --- | --- |
+| **Tools** | The same HumaDocs tools Nova uses | The HumaDocs tools of its office |
+| **A send** | Waits for a card that a person approves | Goes out when the huma sends it, with no card |
+| **A change to a draft's fields or PDF** | Waits for a card that a person approves | Made when the huma makes it |
+| **Templates** | Cannot make, copy or change them | Cannot make or change them |
+| **Cancel, resend, delete a document** | No | No |
+
+Where a huma runs is set in [Workplaces](/docs/workplaces).
+
+## A huma on managed agents
+
+A huma on [managed agents](/docs/managed-agents) has HumaDocs as one of its native
+skills, and it uses the same tools as [Nova](/docs/signing/nova-and-humadocs). The
+tools it is offered follow its roles, so with the default role the template tools
+are left out.
+
+**In a person's chat, a send or a field change waits for a card.** These steps run
+only after a person approves:
+
+| The huma does | Card first? |
+| --- | --- |
+| Lists and reads templates and documents | No |
+| Makes a draft document, or copies a document | No |
+| Names the people on a draft | No |
+| Puts a new PDF behind a draft's fields | Yes |
+| Changes fields on a draft | Yes |
+| Sends a document or a template | Yes |
+
+The send card lists every person again before anything is sent.
+
+<Callout>
+  **The card is not shown in HumaChat today.** While a card waits, the huma shows
+  **Waiting on you** on its page. See
+  [Humi in chats](/docs/humachat/humi-in-chats#what-differs-on-managed-agents).
+</Callout>
+
+## A huma on an office
+
+A huma on an [office](/docs/workplaces/offices) uses the HumaDocs tools built into its
+office. They call HumaDocs with the office's own identity and its roles.
+
+- **A send does not wait for a card.** When the huma sends a document, the people on
+  it get their emails or texts straight away, the same way a huma's texts from the
+  [CRM](/docs/crm) go out.
+- **The same send is not repeated by mistake.** The huma does not send the same
+  document to the same people twice within 7 days unless you asked it to send again.
+- **It works on drafts only.** It cannot make or change templates, and it cannot
+  cancel, resend or delete a document.
+
+## Where a huma's PDF comes from
+
+A huma works from a template or from a PDF saved in a workspace
+[bucket](/docs/namespaces/files). It needs read access to that bucket. HumaDocs never
+edits the text inside a PDF: when the wording must change, the PDF is edited first,
+saved in a bucket, and then put behind the fields with **Replace PDF**.
+
+## What you should do
+
+**Decide who may send with the huma's roles.** A huma's access is its own. To stop a
+huma from sending documents, remove `signing:send` from its roles. To stop it from
+reading them, remove `signing:read` as well.
+
+**Check the people before you approve a send.** The card lists every person, their
+email address and phone number, and how they get their link.
+
+**Keep templates with people.** Prepare and check a template yourself, or with Nova,
+and let a huma send copies of it.
+
+## Next steps
+
+<Cards>
+  <Card title="Nova and HumaDocs" href="/docs/signing/nova-and-humadocs">
+    What Nova does in HumaDocs, and which steps wait for your approval.
+  </Card>
+  <Card title="Humi" href="/docs/humi">
+    What a huma is, and how it acts with its own permissions.
+  </Card>
+  <Card title="Sending" href="/docs/signing/sending">
+    How people get their link, and the checks every send runs.
+  </Card>
+</Cards>

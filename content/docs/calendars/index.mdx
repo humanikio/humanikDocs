@@ -1,6 +1,7 @@
 ---
+icon: pebble-calendar
 title: Calendars and booking
-description: One calendar over several accounts, shared with people and employees alike.
+description: One calendar over several accounts, shared with people and humi alike.
 ---
 
 A calendar here is not a copy of your Google or Outlook calendar. It is a
@@ -21,7 +22,7 @@ colour, and any of them can be muted without unbinding it.
      └─ google      personal@…            ○ muted
 ```
 
-An office's scheduled work can appear alongside them, so what an AI employee is
+An office's scheduled work can appear alongside them, so what a huma is
 booked to do sits beside what people are booked to do. That view is read-only:
 schedules are not created here.
 
@@ -55,16 +56,20 @@ The same rules apply when [Nova acts for you](/docs/access-control/acting-for-yo
 To read or change a calendar's events through Nova, you need the permission and
 the membership, exactly as above.
 
-## An AI employee is a member like anyone else
+## A huma is a member like anyone else
 
-An office joins the member list as an ordinary row, and then calls the same
-endpoints a person calls, through the same checks.
+A [huma](/docs/humi) joins the member list through the office it runs on, as an ordinary row,
+and then calls the same endpoints a person calls, through the same checks.
 
-There is no agent path and no elevated access. You give an employee a calendar
+There is no agent path and no elevated access. You give a huma a calendar
 the same way you give a colleague one, and you take it away the same way.
 
+Today a calendar is given to a huma through its office. A huma that does not run on an
+office, such as one on [managed agents](/docs/managed-agents), cannot be given a calendar
+yet: the request answers that the change still runs through an office.
+
 This is the cleanest example of the idea on the platform: the thing that decides
-whether an AI employee can see Thursday afternoon is a row in a list, which you
+whether a huma can see Thursday afternoon is a row in a list, which you
 can look at.
 
 ## Letting other people book

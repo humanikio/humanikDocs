@@ -3,7 +3,7 @@ title: Where work runs
 description: The locations HumanikOS and Humanik Cloud run in, which kinds of work run in each, and what that means for where a request travels.
 ---
 
-HumanikOS runs in two locations, plus any hardware of your own that you connect.
+HumanikOS runs in two locations, plus any machine of your own that a huma thinks with.
 This page lists them, says which kinds of work run in each, and what that means
 for where a request travels. It is about where work runs, not where data is
 stored. How a single machine starts and stops is on
@@ -13,9 +13,13 @@ stored. How a single machine starts and stops is on
 
 | Location | What runs there |
 | --- | --- |
-| **United States (Ohio)** | The HumanikOS API, Humanik Cloud itself (the system that starts, stops and bills machines), [offices](/docs/cloud/offices), and [web services](/docs/cloud/web-services) |
-| **Canada (Toronto)** | [Cloud browsers](/docs/api-reference/browsers), the connection your [devices](/docs/devices) hold open, [workflow](/docs/workflows) runs, and [workspace copies](/docs/workspaces/duplicating) |
-| **Your own hardware** | Anything an employee does on a [device you connect](/docs/devices) |
+| **United States (Ohio)** | The HumanikOS API, Humanik Cloud itself (the system that starts, stops and bills machines), [managed agents](/docs/managed-agents), [offices](/docs/cloud/offices), and [web services](/docs/cloud/web-services) |
+| **Canada (Toronto)** | [Cloud browsers](/docs/api-reference/browsers), the connection your machines hold open for [Tether](/docs/devices), [workflow](/docs/workflows) runs, and [workspace copies](/docs/workspaces/duplicating) |
+| **Your own machine** | The model calls of a huma that thinks with it through [Tether](/docs/devices). The huma itself still runs on managed agents or an office |
+
+A machine of yours is not a [workplace](/docs/workplaces). A huma thinks with it: your machine
+thinks, Humanik acts. The huma's tool calls, secrets and permission checks stay in Humanik
+Cloud.
 
 You cannot choose the location of a service. Every office and every web service
 runs in Ohio, in the AWS region `us-east-2`, so a database you put in or near that
@@ -24,31 +28,32 @@ region is close to your web service. See
 
 ## Where a request travels
 
-Most work stays in Ohio: a call to the HumanikOS API, an employee running in its
-office, and a request to a web service all run there.
+Most work stays in Ohio: a call to the HumanikOS API, a huma running on managed agents or
+on an office, and a request to a web service all run there.
 
 Some work crosses to Toronto and back:
 
 | Work | Path |
 | --- | --- |
-| An employee uses a cloud browser | Office (Ohio) to browser (Toronto) |
-| An employee works on your device | Ohio to the device connection (Toronto) to your device, and back |
+| A huma uses a cloud browser | Office (Ohio) to browser (Toronto) |
+| A huma thinks with your machine | Ohio to the machine connection (Toronto) to your machine, and back |
 | A workflow runs | The run happens in Toronto, and reaches your data and your offices from there |
 | A workspace is copied | The copy happens in Toronto, reading the old workspace and writing the new one from there |
 
 <Callout>
-  **If your work must stay in one country,** a cloud browser, a device, a
-  workflow or a workspace copy passes through Canada. An office or web service
+  **If your work must stay in one country,** a cloud browser, a machine of yours, a
+  workflow or a workspace copy passes through Canada. A huma or web service
   that uses none of these stays in the United States.
 </Callout>
 
 ## What is outside both
 
-- **AI models.** An employee's model calls go to the model provider you chose,
+- **AI models.** A huma's model calls go to the model provider you chose,
   or to your own account or hardware if you set that up. Where that provider
   runs is up to the provider. See [Models](/docs/models).
-- **Plugins and the systems you connect.** A plugin call goes from the office to
-  the address you gave the plugin, wherever that system runs.
+- **Plugins and the systems you connect.** A plugin call goes from Humanik Cloud (the
+  office, or the managed agents service) to the address you gave the plugin, wherever that
+  system runs.
 
 ## What is not guaranteed
 
@@ -72,8 +77,8 @@ Some work crosses to Toronto and back:
     description="How an office gives its agent tools, and what keeps the agent apart."
   />
   <Card
-    title="Devices"
+    title="Tether"
     href="/docs/devices"
-    description="Run an employee's work on hardware you own."
+    description="Let a huma think with a machine you own. Your machine thinks. Humanik acts."
   />
 </Cards>

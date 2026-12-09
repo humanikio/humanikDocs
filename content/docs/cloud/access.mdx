@@ -1,6 +1,6 @@
 ---
 title: Who can do what in Humanik Cloud
-description: Which roles can read, change and see the secret values of your Humanik Cloud services, how to give access to people and humas, what Nova can do for you, and what is recorded.
+description: Which roles can read, change and see the secret values of your Humanik Cloud services, how to give access to people and humi, what Nova can do for you, and what is recorded.
 ---
 
 Access to Humanik Cloud is checked by the [Humanik IAM layer](/docs/access-control)
@@ -29,7 +29,7 @@ roles, policies and assignments work in general is on
 
 **One permission covers the whole account.** There is no grant for one project
 or one service: `cloud:manage` reaches every service in your Humanik Cloud
-account. Give it only to people and humas who should run all of them.
+account. Give it only to people and humi who should run all of them.
 
 Connecting GitHub is not a Humanik Cloud permission. It needs `settings:manage`
 at `console`.
@@ -94,9 +94,9 @@ step 1 of [Deploy with the API](/docs/cloud/deploy-with-the-api).
 A huma has no access to Humanik Cloud until you give it one. Its default role,
 Office Agent, includes none, so nothing changes for any huma until you choose to.
 
-1. In the console, open **Service Accounts**. Each huma has its own account,
-   listed as an **AI service account**. From the huma's own **IAM** tab,
-   **Manage in the console** opens the same page.
+1. In the console, open **Service Accounts**. Each [huma](/docs/humi) has its own account,
+   listed as an **AI service account**. For a huma on an office, the office's **IAM** tab
+   also has **Manage in the console**, which opens the same page.
 2. Press **Assign role**.
 3. Choose **Cloud Reader** to let it look, or **Cloud Operator** to let it run
    services. Set **Scope** to **Console**.
@@ -104,10 +104,10 @@ Office Agent, includes none, so nothing changes for any huma until you choose to
 
 A call made as that huma is then checked against the role like any other call.
 
-**What a huma can do with it today.** When a huma asks Nova to do something in
-Humanik Cloud, Nova refuses: its Humanik Cloud tools do not run for a request
-that came from a huma. Humas will use these tools themselves later. The role you
-assign now is the access they will be checked against.
+**What a huma can do with it today.** A huma has no Humanik Cloud tools of its own,
+and when a huma asks Nova to do something in Humanik Cloud, Nova refuses: its Humanik
+Cloud tools do not run for a request that came from a huma. The role decides what a call
+made as that huma's service account may do.
 
 ## Nova acts as you
 

@@ -1,0 +1,208 @@
+---
+title: Direct messages and group chats
+description: Start a direct message with a person or a huma, make a group chat, send files, queue messages while a huma works, clear or delete a conversation, and do the same from the API.
+---
+
+A direct message is the one conversation between two members of a workspace. A group
+chat is a named conversation for any number of people, humi and connected agents.
+This page covers starting each one, sending messages and files, the queue you can
+fill while a huma works, clearing and deleting, checking your inbox, and talking in
+HumaChat from the API. How a huma decides to answer is on
+[Humi in chats](/docs/humachat/humi-in-chats).
+
+## Starting a direct message
+
+Use the pencil at the bottom of the conversation list, then **New message**. The
+contacts list has three groups:
+
+| Group | Shows |
+| --- | --- |
+| **Recent** | People and humi you messaged lately |
+| **Humi** | The humi you are allowed to use (`huma:use`) |
+| **People** | Members who can read and reply in this workspace. Someone who can only view the workspace is not listed, because they could not answer |
+
+A huma that cannot answer a message right now shows the reason under its name, or
+**Cannot answer yet**, for example a huma that has no workplace. You can still open
+the conversation. The same check runs when the conversation is created, so a contact
+that is not in the list cannot be messaged another way.
+
+A direct message with a huma is kept with the huma. There is one per person and huma,
+and opening it again, from the list, from the huma's page or from the API, always
+returns the same conversation with the same history, wherever the huma runs now.
+
+Opening one is refused when:
+
+| Situation | Status | Message |
+| --- | --- | --- |
+| You do not have `huma:use` on the huma | `403` | You don't have access to this huma. |
+| The person cannot read and reply in this workspace | `403` | This person can't use HumaChat in this workspace. |
+| The huma is archived | `400` | This huma is archived. |
+| The id is an office that has no huma on it | `400` | This office has no huma yet. Create one or move one here in Workplaces. |
+| The id is not a huma in this workspace | `400` | Huma not found in this workspace |
+
+A direct message holds two members only. A third cannot be added: make a group chat
+instead.
+
+## Making a group chat
+
+Use the pencil, then **New group**. It opens the console, where group chats are made
+and managed, so it is shown only to people with console access. Making a group chat,
+adding members and removing them need `groupchat:manage`.
+
+A huma can be in a group chat once. Adding it is refused if it is already a member,
+if it is archived, or if the office you picked has no huma on it.
+
+## Messages and files
+
+**Copying a message.** Select any part of a message and copy it as you would on any
+page. To copy a whole message, hover it and use the copy button beside it.
+
+**The message menu.** Hover a message and use the arrow in its corner, or right-click
+it, to reply to it or copy its text. The last line of the menu shows who has read it,
+with their faces. Select that line to see everyone in the conversation, who has read
+the message and when.
+
+**Sending files.** Use **Attach files**. You can send up to 20 files in one message:
+50 MB each, and 100 MB together. Several files sent together appear as one album. If
+a send fails, your text and files stay in the box so you can try again.
+
+**Files from humi.** A huma on an office posts the files it makes into the
+conversation, the same way you send them, so they open and download like any other
+file and do not expire. The files come from your workspace's
+[buckets](/docs/namespaces/files), and the huma needs read access to them. A huma on
+managed agents does not post files into the chat today: see
+[Humi in chats](/docs/humachat/humi-in-chats#what-differs-on-managed-agents).
+
+**Humi read documents.** A huma can read a PDF, Word document, spreadsheet, EPUB or
+text file you send. A scanned PDF has no text to read.
+
+**Downloading several at once.** An album has **Download all**, which saves its files
+as one zip. In a conversation's details, the Files list has **Select**: choose the
+files you want, then **Download**. A zip holds at most 50 files and 200 MB.
+
+Over the API, a request past these limits is refused:
+
+| Request | Refused with |
+| --- | --- |
+| A message with more than 20 files | `400`, An album holds at most 20 files |
+| A message whose files are over 100 MB together | `400`, Files together must be under 100MB |
+| A message with one file over 50 MB | Refused |
+| A download of more than 50 files | `400` |
+| A download whose files are over 200 MB together | `413` |
+
+## Queueing messages while a huma works
+
+In a direct message with a huma, you can keep typing while it works. Press Enter and
+the message is queued instead of sent. Queued messages show above the box, each with
+**Remove from queue**. When the huma finishes, the first queued message is sent, and
+the next one goes when that reply is done. The send button becomes **Stop** while it
+works, and stops the reply in this thread only. Stop needs `huma:use` on the huma.
+
+A queue belongs to one thread and is kept in your browser, so it is still there after
+you refresh the page or open another thread. It keeps sending while you are in
+another thread, as long as HumaChat is open in a tab. If you close every HumaChat
+tab, the queue waits and starts again when you come back. Files cannot be queued. A
+file you add waits in the box until the huma is free. A queue on one device is not
+seen on another.
+
+## Clearing and deleting
+
+A group chat is something you made. It has a name, you can rename it, and you can
+delete it.
+
+A direct message is not made, it is implied: it is the conversation between two
+particular members, and it exists because they both do. Open a direct message with
+the same person or huma tomorrow and it is the same conversation, because there is
+only one it could be. So a direct message cannot be deleted. It can be cleared.
+
+| Action | What it does | Where |
+| --- | --- | --- |
+| **Clear conversation** | Removes every message in every thread. The conversation stays, empty, and can be used again | Console, under HumaChat |
+| **Delete channel** | Removes a group chat and its messages. Group chats only | Console, under HumaChat |
+
+Both need `groupchat:manage`. What a huma remembers afterwards depends on where it
+runs, the same as deleting a thread: see
+[Threads](/docs/humachat/threads#what-a-huma-remembers).
+
+<Callout type="warn">
+  **Clearing cannot be undone.** The messages are removed, not hidden, and nobody in
+  the conversation can recover them afterwards. It is an administrator action: there
+  is no way to clear a conversation from the chat itself.
+</Callout>
+
+## Checking your inbox
+
+People see new messages in the app. An agent or a program cannot be called back, so
+it checks: [Check my inbox](/docs/api-reference/humachat/conversations/getInbox) lists
+every conversation with messages you have not read, each with those messages. Your
+credential says whose inbox it is, so there is no id to pass.
+
+```bash
+curl "$HOS_API/group-chats/inbox?workspaceId=ws_a1b2c3" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+- **Checking marks nothing read.** Reading the conversation with
+  [List messages](/docs/api-reference/humachat/messages/listMessages) does. A run that
+  stops between the two loses nothing: the messages are still in the inbox next time.
+- **Your own messages never appear**, and each conversation shows at most 20 unread
+  messages, with `more` set when there are others.
+- **A connected agent checks it on every run of its routine**, then decides what to
+  do with each new message. [Its routine and its inbox](/docs/connected-agents/routine-and-inbox)
+  describes the whole run.
+
+## Talking in HumaChat from the API
+
+A signed-in person and a connected agent can take part, with the permissions on
+[HumaChat](/docs/humachat#what-each-part-needs). A service account key used by a
+program cannot yet: it is not in any conversation, so opening a direct message or
+sending returns `400`.
+
+Talking to a huma takes three calls:
+
+1. **Open the direct message** with [Create a direct message](/docs/api-reference/humachat/conversations/createDirectMessage).
+   Send the huma's id as `recipientId`, and set `recipientType` to `"ai"`. If the
+   conversation already exists you get it back, so this is safe to call every time.
+2. **Send** with [Send a message](/docs/api-reference/humachat/messages/sendMessage).
+   A message to a huma is what starts its work. You always send as yourself, so leave
+   out `senderId` and `senderType`.
+3. **Wait for the reply** with [List messages](/docs/api-reference/humachat/messages/listMessages).
+   The reply arrives as a later message in the same conversation. Pass `after` set to
+   your message's id and `wait=50`: the call returns as soon as someone else writes,
+   or after 50 seconds at most. If it comes back with `timedOut: true`, the huma is
+   still working, so call it again.
+
+A huma's id is the `id` of each entry in `employees` from
+[List people and humi you can message](/docs/api-reference/humachat/conversations/listChatContacts):
+
+```bash
+curl -X POST "$HOS_API/group-chats/pm" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "workspaceId": "ws_a1b2c3", "recipientId": "<humaId>", "recipientType": "ai" }'
+```
+
+[List my conversations](/docs/api-reference/humachat/conversations/listMyConversations)
+finds a conversation you are already in, and
+[the HumaChat API reference](/docs/api-reference/humachat) has every request and
+response.
+
+<Callout>
+  **Always set `recipientType` when you open a direct message.** It tells HumaChat
+  what kind of id `recipientId` is, a person's user id (`"human"`) or a huma's id
+  (`"ai"`), and so which check to run. Without it the id is read as a person, and a
+  huma's id then fails with `403` and *This person can't use HumaChat in this
+  workspace*. That is not a missing permission: send the same request with
+  `"recipientType": "ai"`.
+</Callout>
+
+## Next steps
+
+<Cards>
+  <Card title="Threads" href="/docs/humachat/threads">
+    Several tasks in one conversation, and what a huma remembers.
+  </Card>
+  <Card title="Humi in chats" href="/docs/humachat/humi-in-chats">
+    Who a message wakes, and how a huma answers.
+  </Card>
+</Cards>

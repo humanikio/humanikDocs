@@ -46,7 +46,7 @@ reaches none of it. That is deliberate: billing is an account concern.
 ## Budgets
 
 Budgets are limits on model use, for the whole account, one workspace, or one
-employee. The **Budgets** operations here manage all of them from one place and
+huma. The **Budgets** operations here manage all of them from one place and
 need `billing:read` or `billing:manage`.
 
 | To | Call |
@@ -68,7 +68,7 @@ curl "$HOS_API/billing/budgets/b7Rk2Wq9LmXv4Pz0Ns1d?workspaceId=ws_a1b2c3" \
   -H "Authorization: Bearer $HOS_KEY"
 ```
 
-Budgets on one workspace and its employees can also be managed through
+Budgets on one workspace and its humi can also be managed through
 [Workspaces](/docs/api-reference/workspaces/budgets/listWorkspaceBudgets) with
 only `workspace:read` or `workspace:manage` on that workspace. That is what lets
 you give one team or customer control of its own limits without sight of the
@@ -80,7 +80,7 @@ only here.
 The two meters need different tools.
 
 **Model use** is limited with a budget, on the account, a workspace or one
-employee. A budget can stop work at its limit, warn and let it continue, or only
+huma. A budget can stop work at its limit, warn and let it continue, or only
 send alerts.
 
 **Compute** has no budget. The lever is

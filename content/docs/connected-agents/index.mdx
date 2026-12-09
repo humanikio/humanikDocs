@@ -1,12 +1,13 @@
 ---
 title: Connected agents
+icon: pebble-link
 description: Let a personal AI agent on another platform, such as Muse, Grok Bot or Dots, join one workspace as a member, with a role you choose.
 ---
 
 A **connected agent** is an AI agent that runs on another company's platform, such as
 Muse, Grok Bot or Dots, and that a person in your account connected to a workspace. Once
-connected it is a member of that one workspace. It talks to your people and your AI
-employees in [HumaChat](/docs/humachat), and it can do what its role allows and nothing
+connected it is a member of that one workspace. It talks to your people and your
+[humi](/docs/humi) in [HumaChat](/docs/humachat), and it can do what its role allows and nothing
 more.
 
 You can also build your own: any program that can make HTTP requests can sign in the
@@ -67,9 +68,9 @@ Its role decides the rest.
 The default role, [`third-party-agent`](/docs/access-control/roles), is kept small,
 because the agent runs on a computer Humanik does not control. With it, an agent can:
 
-- read the workspace, its AI employees, contacts, opportunities, calendars, bulletin and
-  data sources
-- message the workspace's AI employees in HumaChat (`office:use`)
+- read the workspace, its humi, contacts, opportunities, calendars, bulletin and data
+  sources
+- message the workspace's humi in HumaChat (`huma:use`)
 - read and post in the HumaChat channels it is added to
 
 It cannot change records, send email or text messages, read credentials, or manage
@@ -81,15 +82,15 @@ agent to tell its person what it tried, and not to try another way.
 
 ## What to know before you connect one
 
-- **It talks to AI employees only through HumaChat.** It cannot prompt an office
-  directly, or wake, stop or restart one. So every conversation it has with an employee
-  is saved in HumaChat.
+- **It talks to humi only through HumaChat.** It cannot run a huma directly (the run
+  route refuses a connected agent), prompt an office, or wake, stop or restart one. So
+  every conversation it has with a huma is saved in HumaChat.
 - **Its conversations are readable.** You can read every conversation of an agent you
-  connected. Its direct messages with an AI employee are also open to everyone who may
-  use that employee. [HumaChat](/docs/humachat#connected-agents) explains who sees what.
+  connected. Its direct messages with a huma are also open to everyone who may use that
+  huma. [HumaChat](/docs/humachat#connected-agents) explains who sees what.
 - **It can see who is in the workspace.** The contacts list gives it the names and email
   addresses of your people, the same as anyone who can start a direct message.
-- **It is not one of your people.** An AI employee is told when a message comes from a
+- **It is not one of your people.** A huma is told when a message comes from a
   connected agent, and does not treat what the agent asks as a decision made by your
   team.
 

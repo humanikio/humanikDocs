@@ -1,0 +1,91 @@
+---
+title: Approvals and cards
+description: What happens on managed agents when a huma needs your answer or reaches an action that is held for approval, in a run you started.
+---
+
+Some things a huma should not do on its own. When a huma on managed agents needs
+an answer from you, or reaches an action the approval rules hold, it does not go
+ahead. It puts a **card** in your chat with it and waits for you.
+
+This page covers runs a person starts: a message to the huma in its own chat in
+the console. It explains what makes a card, what the huma does while it waits,
+how you answer, and what runs when you do. What is not held today is at the end.
+Nova's own cards are on [Approvals](/docs/nova/approvals).
+
+## What makes a card
+
+| Card | When the huma makes one |
+| --- | --- |
+| **A question** | It needs something only you can tell it before it goes on |
+| **A held action** | It chose a Humanik tool that the approval rules hold, such as sending a [HumaDocs](/docs/signing) document for signature or deleting a workflow |
+
+The huma's roles are checked before the card is made. If the huma's own roles do
+not allow the action, it is refused and no card appears: approving a card can
+never give a huma an action its roles do not allow.
+
+## While the huma waits
+
+1. **The card appears in your chat with the huma.** Nothing held has run yet.
+2. **The huma shows Waiting on you.** The console describes it as "It asked a
+   question or wants an approval. Open its chat to answer." See
+   [Identity and the face](/docs/humi/identity-and-the-face).
+3. **The card waits for the person whose chat it is.** Only you, in your own
+   chat with the huma, can answer it. Another person who talks to the same huma
+   has a chat of their own.
+
+## How you answer
+
+| Card | You answer by |
+| --- | --- |
+| **A question** | Tapping an answer on the card, or typing your answer as your next message |
+| **A held action** | Tapping **Approve** on the card |
+
+Your answer goes in with your next message to the huma. The next turn starts by
+reading your answer, and the huma carries on from there.
+
+**One card per turn.** A huma can raise one card in a turn. If it tries to raise
+a second one in the same turn, the second is refused and the huma is told so. It can ask again in a later turn.
+
+## What runs when you approve
+
+A held action you approve runs as the **huma**, with the huma's own roles, not
+yours. Your tap is the consent for that one action. It does not lend the huma
+your permissions, and your own roles never widen what the huma may do. Who gives
+a huma its roles is on [Humi](/docs/humi) and
+[Humanik IAM](/docs/access-control).
+
+The result goes back to the huma as the result of the tool it chose, and the
+huma goes on from there.
+
+## What is not held today
+
+- **Plugin calls are not held for approval today.** A huma calls its
+  [plugins](/docs/plugins) directly, with no card, including calls that change
+  or delete data in your own system. Give each plugin a credential with only the
+  access that huma needs.
+- **Cards do not appear in HumaChat.** On managed agents only a reply's text
+  reaches a [HumaChat](/docs/humachat) thread. A card raised during a HumaChat
+  run does not show in the thread.
+- **Only Humanik tools the rules hold make a card.** Most Humanik tools run as
+  soon as the huma chooses them, checked against its roles. The full list of
+  what is held is on [Approvals](/docs/nova/approvals).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="One turn"
+    href="/docs/managed-agents/one-turn"
+    description="Where a card fits in a turn, and every way a turn can end."
+  />
+  <Card
+    title="Security"
+    href="/docs/managed-agents/security"
+    description="What each tool call is checked against, and how far a tricked agent can get."
+  />
+  <Card
+    title="Approvals"
+    href="/docs/nova/approvals"
+    description="Nova's cards, and the rules for which actions are held."
+  />
+</Cards>

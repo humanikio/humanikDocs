@@ -1,0 +1,77 @@
+---
+title: Updating
+description: "Update humanikd and the Humanik app from This machine › Updates, or by running the install command again."
+---
+
+There are two ways to update humanikd and the Humanik app: from the app, or by
+running the install command again. Both keep your settings and this computer's
+enrolment.
+
+This page covers both, and how to see when an update is waiting. What else the
+**Updates** tab shows is on [This machine](/docs/app/this-machine#updates).
+
+## When an update is waiting
+
+The tray menu, the update button at the top of the window and **This machine ›
+Overview** say when humanikd or the app is out of date. In a terminal,
+`humanikd upgrade` checks for a newer release and prints the command, and
+`humanikd version` shows the installed version and whether a newer one exists.
+
+## Update from the app
+
+**This machine › Updates › Update now** updates humanikd and, when it is older
+than the newest release, the app.
+
+The app goes last: it downloads the new version, checks it against its published
+checksum, then closes and opens again on it. Your sign-in, workspace and
+settings are kept.
+
+An app older than v0.1.30 cannot update itself, and an app whose folder cannot be
+written to cannot either. Use the install command instead.
+
+## Update with the install command
+
+Run the install command again. It replaces humanikd and the app with the newest
+release, keeps your settings and enrolment, and restarts the background service
+if it was running. Before replacing humanikd, it checks that the new version can
+read your config file.
+
+<Tabs items={['macOS', 'Windows', 'Linux']}>
+<Tab value="macOS">
+
+In Terminal:
+
+```bash
+curl -fsSL https://app.humanik.io/install.sh | sh
+```
+
+</Tab>
+<Tab value="Windows">
+
+In **PowerShell**, not Command Prompt:
+
+```powershell
+irm https://app.humanik.io/install.ps1 | iex
+```
+
+</Tab>
+<Tab value="Linux">
+
+In a terminal. This updates humanikd; there is no Linux app.
+
+```bash
+curl -fsSL https://app.humanik.io/install.sh | sh
+```
+
+</Tab>
+</Tabs>
+
+Every release, with its notes, is on GitHub at
+[humanikio/humanikd-dist](https://github.com/humanikio/humanikd-dist/releases).
+
+## Next steps
+
+<Cards>
+  <Card title="This machine" href="/docs/app/this-machine" description="Run mode, access, sleep, the service, logs and updates." />
+  <Card title="Troubleshooting" href="/docs/app/troubleshooting" description="Install errors, the is damaged message, and a screen that shows an error." />
+</Cards>

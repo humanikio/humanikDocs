@@ -31,6 +31,15 @@ const withMDX = createMDX();
  * offices pages when the OpenAPI spec landed.
  */
 const movedPages = [
+  // 2026-12-08: the app pages left Tether for their own Humanik app section. Tether links to them.
+  ['/docs/devices/install', '/docs/app/install'],
+  ['/docs/devices/humanikd', '/docs/app/humanikd'],
+  ['/docs/devices/desktop-app', '/docs/app'],
+  // 2026-12-08: the office pages were folded into the Humi and Workplaces sections.
+  ['/docs/offices-and-employees', '/docs/workplaces/offices'],
+  ['/docs/offices-and-employees/:page', '/docs/workplaces/offices'],
+  ['/docs/frameworks', '/docs/workplaces/offices'],
+  ['/docs/skills-and-protocols', '/docs/humi/skills'],
   // Integrations became a folder: the two standalone pages moved under it and a
   // third joined them. Both old addresses stay live. Each points straight at the
   // plugins page, so no address takes two redirects.

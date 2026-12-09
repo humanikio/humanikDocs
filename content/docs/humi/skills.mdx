@@ -1,0 +1,185 @@
+---
+icon: pebble-wand
+title: Skills and native skills
+description: What a skill is, how one reaches a huma, where a huma's skills come from, drafts and Promote draft, and which native skills work on managed agents and on an office.
+---
+
+A **skill** is a named body of instructions a huma reads when a task matches
+it. A huma's skills belong to the huma, not to the place it runs, so they go
+with it when it moves. Some are built in (its **native skills**), and the rest
+are compiled for it from its [plugins](/docs/humi/plugins) and
+[protocols](/docs/humi/protocols).
+
+This page covers the format of a skill, how a skill reaches a huma, where a
+huma's skills come from, drafts and how to promote one, the native skills and
+where each one works, and what a skill does not do. The difference between a
+skill and a protocol is on [Protocols](/docs/humi/protocols#a-skill-or-a-protocol).
+
+## They are Agent Skills
+
+A skill on HumanikOS is a directory containing a `SKILL.md` file: YAML
+frontmatter naming and describing it, then a markdown body of instructions.
+That is the [Agent Skills](https://agentskills.io/) layout, an open
+specification also implemented by Microsoft's Agent Framework and others.
+
+It matters for a practical reason. A skill is not trapped here. The same shape
+is portable to any Agent Skills compatible product, and skills written elsewhere
+are readable to you.
+
+<Callout>
+  **Further reading.** The
+  [Agent Skills specification](https://agentskills.io/specification) defines the
+  format itself. Microsoft's
+  [Agent Skills guide](https://learn.microsoft.com/en-us/agent-framework/agents/skills)
+  is a good second perspective on the same idea, written against a different
+  runtime.
+</Callout>
+
+**What we share with the specification:** one directory per skill, a `SKILL.md`
+carrying frontmatter and a body, `name` and `description` as the identifying
+fields, and the advertise-then-load pattern below.
+
+**What is ours:** the fields around it, such as the rules that lock a compiled
+skill's text, the environment values and programs a skill says it needs, and
+whether a person or the model may start it. Our `description` is capped at 100
+characters, which is tighter than the specification allows. We do not claim
+full compliance with the specification. We share its shape.
+
+## How a skill reaches a huma
+
+Skills are not all loaded into every conversation. That would spend the context
+window on instructions the huma does not need.
+
+Instead the huma sees the **name and description** of every skill it has, and
+reads the **body** of one only when a task matches it. On managed agents, each
+run carries the name and summary of every skill that is on, and the huma reads
+a body with its skill tools. On an office, the skills are written to the office
+in the shape its framework reads.
+
+**Write a description that says what the skill does and when to use it.**
+"Reconcile orders" is a label. "Match settled payments against open orders, for
+nightly reconciliation or a payment dispute" is a decision. The description is
+the only thing the huma has to decide with.
+
+## Where a huma's skills come from
+
+| Kind | Made by | Runs |
+| --- | --- | --- |
+| **Native skills** | Humanik. Built in, turned on and off in **Config** | Yes, where the workplace supports it (see [Native skills](#native-skills)) |
+| **A plugin's skill** | The plugin compiler, from the plugin's record | Yes, while the plugin is on |
+| **A protocol's skill** | The protocol compiler, from the rule you wrote | Yes, while the protocol is active |
+| **A draft** | A person (**new skill** in the console), Nova, or the huma itself while it worked | **No.** A draft never runs until it is promoted |
+
+**Only compiled skills run.** Anything written by hand is kept as a draft. This
+is on purpose: a compiled skill has passed the compiler's checks, and a
+hand-written one has not. The compiler for plugins is described on
+[The compiler](/docs/plugins/compiler).
+
+**A compiled skill cannot be edited by hand.** The console says: "Compiled
+skills cannot be edited by hand. Change the plugin and the compiler writes the
+skill again." The same holds for a protocol: change the protocol.
+
+## The Skills tab
+
+Open the huma, then **Plugins**, then **Skills**. Reading it needs
+`huma:inspect`; changing anything on it needs `huma:manage`.
+
+| Part | What it shows |
+| --- | --- |
+| **Skills on** | Compiled skills the huma can use now |
+| **Turned off** | Compiled skills that are kept but not used. Turn one on again at any time |
+| **Drafts waiting** | Drafts, from a person, Nova or the huma. None of them runs |
+
+Turning a skill on or off writes a change notice. When it takes effect depends
+on where the huma runs: see [Change notices](/docs/humi/change-notices).
+
+### Promote draft
+
+**Promote draft** turns a draft into something that runs, by sending it through
+a compiler. You choose what to promote it as:
+
+| Promote as | What happens |
+| --- | --- |
+| **A protocol** (the default) | A protocol is made from the draft, and the protocol compiler writes its skill. If the compile fails, the new protocol is removed again |
+| **A plugin** | The plugin's setup runs again, and the plugin compiler writes that plugin's skill again |
+
+A failed compile answers `502` and `compile_failed`: "The compiler could not
+turn this into a skill." The draft is kept, so you can change it and try again.
+Nova can promote a draft too, and asks you first.
+
+## Native skills
+
+Native skills are the ones Humanik builds in. They are listed at the bottom of
+the huma's **Config** page. With no choice saved, every native skill is on.
+Turning one off saves the list. Three are marked **Required** and cannot be
+turned off, because the huma needs them:
+
+- `skills`: reading the full text of its skills.
+- `plugins`: calling its plugins.
+- `group-chats`: taking part in HumaChat, which is how people and other humi
+  reach it.
+
+Not every native skill works in every workplace:
+
+| Native skill | What it gives the huma | Managed agents | An office |
+| --- | --- | --- | --- |
+| `skills`, `protocols` | Read its skills; list its protocols and apply one | Yes | Yes |
+| `plugins` | Call its plugins | Yes | Yes |
+| `group-chats` | Take part in HumaChat channels | Yes | Yes |
+| `data-plane` | Query and manage the databases it is allocated | Yes | Yes |
+| `crm` | Contacts, notes, tags, pipelines and opportunities | Yes | Yes |
+| `humadocs` | HumaDocs templates, documents and signers | Yes | Yes |
+| `bulletin` | The workspace noticeboard | Yes | Yes |
+| `hierarchy` | Read the workspace's chart of who sits where | Yes | Yes |
+| `navigation` | Find console pages and send people to them | Yes | Yes |
+| `docs` | Read these docs and answer from them | Yes | Yes |
+| `browser-control` | Use the cloud browsers it is allocated | Yes | Yes |
+| `calendar-control` | Read and manage the calendars it is a member of | Yes | Yes |
+| `nova` | Ask the Nova of the person who started the run for a change only they can make | No tools yet | Yes |
+| `twilio-calling` | Make outbound phone calls | No tools yet | Yes |
+| `connected-apps` | Call connected third-party accounts, such as Slack or Notion | No tools yet | Yes |
+| `image-gen`, `mockup-gen`, `logo-gen` | Generate images, page mockups and logo marks | No tools yet | Yes |
+| `phoenix5-code`, `phoenix5-runtime`, `phoenix5-env`, `phoenix-projects`, `deployment` | Work on code projects and deploy them | Never. They need a machine | Yes |
+
+**On managed agents, a native skill that has no tools there can still be
+switched on.** It gives the huma nothing until it has tools. The console lists
+it as a normal switch.
+
+**On managed agents, each tool is also checked against the huma's own roles.**
+A tool the huma's service account may not use on the workspace is left out of
+its run, whatever the switch says. Give the huma a role that allows the work;
+see [A huma acts with its own permissions](/docs/humi#a-huma-acts-with-its-own-permissions).
+
+**Browser and calendar allocations can be changed only while the huma runs on
+an office.** A change for a huma anywhere else answers `409` and
+`needs_office_until_cutover`: "Place this huma on an office first, then try
+again."
+
+## A skill is instructions, not a connection
+
+A skill is a document. It carries no credential, no host, and no ability to
+call anything on its own. What a huma can reach comes from a
+[plugin](/docs/humi/plugins): a host, an authentication scheme, and a pointer to
+a credential in a vault.
+
+| | Skill | Plugin |
+| --- | --- | --- |
+| Is | A document | A connection |
+| Holds | Instructions | A host, an auth scheme, a credential pointer |
+| Changing it | Changes what the huma tries | Changes what the huma can reach |
+
+Editing a skill to describe an endpoint does not make that endpoint reachable,
+and removing a skill does not revoke a credential.
+
+**Skills do not grant access.** A huma with a skill that describes how to read
+a database still cannot read it unless the database is allocated to it and its
+roles allow it. Instructions and permissions are separate systems on purpose:
+a skill that overstates what a huma may do produces a `403`, not a breach.
+
+## Next steps
+
+<Cards>
+  <Card title="Protocols" href="/docs/humi/protocols" description="Rules that hold whatever the huma is doing, and how they are compiled." />
+  <Card title="Plugin skills" href="/docs/plugins/skills" description="The skill compiled from a plugin, and what its stamps mean." />
+  <Card title="Change notices" href="/docs/humi/change-notices" description="When a skill change takes effect, in each workplace." />
+</Cards>

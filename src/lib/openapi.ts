@@ -48,6 +48,7 @@ function system(id: string, file: string) {
 export const apis = [
   system('workspaces', 'workspaces.yaml'),
   system('namespaces', 'namespaces.yaml'),
+  system('humi', 'humi.yaml'),
   system('offices', 'offices.yaml'),
   system('humachat', 'humachat.yaml'),
   system('crm', 'crm.yaml'),

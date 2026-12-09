@@ -1,62 +1,70 @@
 ---
+icon: pebble-devices
 title: Bring your own compute
-description: Running the thinking on hardware you own.
+description: "Running the thinking on hardware you own, through Tether by Humanik: for a huma, for Nova, and for an office. What it saves, who can set it, and how an office handles a machine that fails."
 ---
 
-Instead of a vendor account, you can point an office or a Nova conversation at a
-machine you own. The work happens there.
+Instead of a model company's servers, a machine you own can do the thinking for
+a huma, for Nova, or for an office. This is **Tether by Humanik**: **Your machine
+thinks. Humanik acts.**
 
-This is a different argument from [bringing your own key](/docs/models/your-own-key).
-That one is about who invoices you. This one is about where the work physically
-happens, and for some organisations that is the only question that matters.
+This page covers the choice from the Models side: why you would use it, how each
+of the three chooses a machine, and the rules for an office. Setting up the
+machine, how a turn works on it, and its limits are in the
+[Tether section](/docs/devices).
+
+It is a different argument from [bringing your own key](/docs/models/your-own-key).
+That one is about who invoices you. This one is about where the thinking
+physically happens.
 
 ## Why bother
 
-**Nothing leaves the building.** The prompt, the context and the response stay on
-your hardware. For work under a residency requirement, that is not a saving, it
-is the difference between possible and not.
+**Nothing leaves the building.** On a machine running Ollama, the conversation
+and the answer stay on your hardware. For work under a residency requirement,
+that is the difference between possible and not.
 
-**No per-token cost.** There is no vendor and no meter. The machine is the cost,
-and you already own it.
+**No per-token cost.** Humanik bills thinking your machine does at $0. The
+machine is the cost, and you already own it. See
+[What Tether costs](/docs/devices/billing).
 
-**Your own models.** The machine declares what it can run, so whatever you have
+**Your own models.** The machine says what it can run, so whatever you have
 pulled is what is on offer, including models nobody sells access to.
 
-## Getting a machine connected
+## Two ways a machine can think
 
-Enrolling a machine, choosing its run mode, and setting what it is allowed to do
-all live in [Your Machines](/docs/devices), which covers the whole setup. This
-page picks up once a machine is connected.
+| | Tether Model (`tether`, mode `model`) | Tether Runtime (`tether`, mode `runtime`) |
+| --- | --- | --- |
+| **Run mode on the machine** | Ollama | Claude Code (OpenClaw is experimental) |
+| **Behaves like** | A model | An agent |
+| **Can also act on that machine** | No | Yes, within the ceiling you set |
+| **Who runs Humanik's tools** | Humanik Cloud | Humanik Cloud, through [Cloud Hands](/docs/devices/cloud-hands) |
 
-Two run modes can serve thinking, and they are not two versions of the same
-thing — see [Run modes](/docs/devices/run-modes) for the full breakdown:
+See [Run modes](/docs/devices/run-modes) for the full comparison.
 
-| Run mode | Serves | Behaves like | Can also act on that machine |
-| --- | --- | --- | --- |
-| **Ollama** | Completions from a local model | A model | No |
-| **Claude Code** | An agent turn | An agent | Yes, within the ceiling you set |
+## Choosing a machine
 
-**Ollama run mode moves the inference and nothing else.** The machine receives a
-conversation and returns text. The employee's tools all run where they always
-did, in the office.
+A machine must first be added and assigned to the workspace. See
+[Set up a machine](/docs/devices/setup). Then:
 
-**Claude Code run mode moves the reasoning to a capable agent that is already on
-your computer.** It can read your files, run things, and use the connectors that
-machine is signed into, in the middle of the same turn it is answering in. That
-is what produces the split below, and it does not arise on a machine in Ollama
-run mode, because there is no local half for it to be a split between.
+| For | Where | Permission |
+| --- | --- | --- |
+| **A huma** | The huma's **Thinks with** page: **Tether by Humanik**, then the machine and model | `huma:manage` on the huma |
+| **Nova** | Nova's model picker, under **Local machine**. Each person picks for themselves | Picking a model in Nova |
+| **An office** | The office's **LLM providers** tab: turn on its own key, choose **Local machine**, pick the machine | `office:manage` on the office |
 
-See [the split](#one-turn-two-sets-of-tools) below.
+A huma that runs on an office thinks with the machine set on the huma. When it
+takes effect is on [Set up a machine](/docs/devices/setup#choose-it-in-the-humas-thinks-with).
 
-## Allocating it to a workspace
+<Callout>
+  **For a huma on managed agents, the machine decides more than you might
+  expect.** On Tether Runtime, the model picked in Humanik is not used: Claude
+  Code on the machine uses its own model setting. Each turn must fit in the
+  huma's run limit. See [Limits and fixes](/docs/devices/limits).
+</Callout>
 
-A connected machine is not available until it is allocated to a workspace, which
-is a console step alongside the other credential settings.
+## An office pointed at a machine
 
-A workspace can hold **several machines** and nominates one as its default. That
-is different from keys, where there is one per vendor.
-
-Then an office picks which machine it runs on:
+An office can also be pointed at a machine with the API:
 
 ```bash
 curl -X PUT "$HOS_API/cloud-claw/byok-config?workspaceId=ws_a1b2c3&officeId=off_dispatch" \
@@ -70,54 +78,43 @@ curl -X PUT "$HOS_API/cloud-claw/byok-config?workspaceId=ws_a1b2c3&officeId=off_
   }'
 ```
 
-Omit `deviceId` and the office uses the workspace default. As with any office
-setting, it lands when the office next starts, so follow it with [Restart an office](/docs/api-reference/offices/machine/restartOfficeMachine).
+Omit `deviceId` and the office uses the workspace's default machine. As with any
+office setting, it lands when the office next starts, so follow it with
+[Restart an office](/docs/api-reference/offices/machine/restartOfficeMachine).
 
-<Callout>
-  **You do not pick a model for a local machine.** The machine declares what it
-  runs, so choosing the machine is choosing the model source. Picking a row under
-  *Local machine* is picking that exact machine.
-</Callout>
+### How it looks on the board
 
-## How it looks on the board
-
-Once an office is pointed at a machine you own, it changes appearance on the
-board. This is deliberate: where an employee thinks changes what you can expect
-from it, so it should be visible without opening anything.
+An office whose thinking runs on your machine changes appearance on the command
+board, so you can see it without opening anything.
 
 <BoardNodes />
 
-Expand the node and the model row changes with it.
-
 | The row says | Meaning |
 | --- | --- |
-| **Model** | An ordinary employee. The value is the model it runs |
-| **Model · your machine** | Running on your hardware right now. The value names the machine |
+| **Model** | An ordinary office. The value is the model it runs |
+| **Model · your machine** | Thinking on your hardware right now. The value names the machine |
 | **Model · fallback** | Pointed at your machine, but that machine is not connected, so work is going to the cloud |
 
-That third state is the one to look for when an employee is behaving like an
-ordinary cloud employee and you expected it not to. It means the machine is
-offline, not that the setting was lost.
+### When a connected machine fails a request
 
-## When a connected machine fails a request
-
-There are two kinds of failure, and the office handles them differently.
+These are the office's rules. The rules for Nova and for humi on managed agents
+are on [When the machine cannot answer](/docs/devices/fallback).
 
 | What happened | What the office does |
 | --- | --- |
-| **The machine cannot be reached.** It is not connected, or its connection drops while it is working on the request | Sends the request to its fallback model, so the employee keeps working |
+| **The machine cannot be reached.** It is not connected, or its connection drops while it is working on the request | Sends the request to its fallback model, so the huma keeps working |
 | **The machine answered with an error.** Its Claude subscription reached its usage limit, a setting on the machine refused the job, or the agent on it exited with an error | The request fails with the machine's own error message |
 
-**Why an error is not sent to the fallback.** A fallback model is in the cloud. It
-cannot see your machine, its files or its connectors, so it cannot fix a problem
-on your machine, and an answer from it would hide the message that tells you what
-to change. The error says what went wrong on the machine, in the machine's words.
+**Why an error is not sent to the fallback.** A fallback model is in the cloud.
+It cannot see your machine, its files or its connectors, so it cannot fix a
+problem on your machine, and an answer from it would hide the message that tells
+you what to change.
 
 When the fallback does run:
 
 - **Only with a fallback model.** An office with no `fallbackModelId` has nothing
   to fall back to, and the request fails.
-- **Billed to credits.** The fallback is a platform model. If the workspace has no
+- **Billed to credit.** The fallback is a platform model. If the workspace has no
   credit, the request fails with a message giving both reasons.
 - **Only before any answer arrives.** If the machine has already started
   answering and then fails, the request fails. Starting again would show two
@@ -128,147 +125,84 @@ When the fallback does run:
 - **Repeated failures pause the fallback.** After ten in a row it stops for five
   minutes, so a broken machine cannot move an office onto paid models all day.
 
-<Callout type="warn">
-  **The employee itself has not moved.** Pointing an office at your machine moves
-  where the thinking happens. The office is still a machine on HumanikOS, still
-  holding its skills, its plugins, its secrets and its environment, and that
-  is where its tools still run. An employee running on your laptop does not have
-  your laptop's copy of anything, and looking for its plugins there is the
-  mistake this distinction exists to prevent.
-</Callout>
+**An office reaches a machine as itself.** The request carries the office's own
+credential and is checked against `device:use` in that office's workspace. The
+workspace is taken from the credential, not from the request, so an office
+cannot ask for a machine belonging to a workspace it is not in.
 
 ## One turn, two sets of tools
 
-This is the part worth reading twice, because a machine in **Claude Code run
-mode** serving an office holds **two different kinds of tool at once**, and they
+A machine in Claude Code run mode holds **two kinds of tool at once**, and they
 run in different places under different rules.
-
-It exists because the thing on your machine is an agent rather than a model. A
-model would end its turn and hand every tool back to the office. An agent already
-holds tools of its own, on the computer it is running on, so a single turn now
-spans two places.
 
 <ToolSplit />
 
-The agent is thinking on your hardware, and in one turn it can read a file on
-your disk **and** do something inside the office it is working for.
-
-| | Your machine's tools | The office's tools |
+| | Your machine's tools | Humanik's tools |
 | --- | --- | --- |
-| Run where | On your machine | On the office's machine |
-| Using whose credentials | Yours | The office's |
-| Bounded by | The ceiling in your device's config | The office's own permissions |
-| Examples | Local files, your connected apps | The office's data, its plugins |
+| Run where | On your machine | In Humanik Cloud, where the huma runs |
+| Using whose credentials | Yours | The huma's, or its office's |
+| Bounded by | The ceiling in the machine's config | The huma's roles |
+| Examples | Local files, your connected apps | Your CRM, calendars, the huma's plugins |
 
-**The office's credentials never travel to your laptop.** A tool that needs them
-runs where they already are, and only the result comes back. That is why this is
-safe to do at all, and it is also why your device's ceiling does not govern the
-office's tools: that ceiling exists to protect *your machine*, not to limit the
-office.
-
-The two are told apart by name and nothing else, which is why the agent is
-briefed on the distinction explicitly rather than left to work it out.
-
-For what this means for the plugins you have connected to an office, and a worked example
-of both halves in one turn, see
-[Tools your machine does not hold](/docs/devices/office-tools).
+The credentials never travel to your machine. A worked example of both halves in
+one turn is on [Tools your machine does not hold](/docs/devices/office-tools).
 
 ## When to use this
 
-**Reach for a local machine when:**
+**Reach for a machine of yours when:**
 
 - Data cannot leave your premises
 - You have capable hardware sitting idle and a steady workload
-- The job needs your own files or your own connected apps in the same breath as
-  the office's work
+- The job needs your own files or your own connected apps in the same turn as
+  work in Humanik
 - You want a model nobody offers as a service
 
 **Reach for a key or platform credit when:**
 
 - The work needs the strongest available models
-- Volume is spiky, and a machine sitting idle costs more than tokens would
+- Volume is uneven, and a machine sitting idle costs more than tokens would
 - You need it to work when a particular laptop is closed
 
 ## Who can do what
 
-Machines are governed more tightly than most things on the platform, and
-deliberately so: a machine is somebody's actual computer.
+A machine is somebody's actual computer, so it is governed more tightly than most
+things on the platform.
 
-| Action | Needed | Who typically has it |
-| --- | --- | --- |
-| Enrol a machine, revoke it, see the fleet | `tenant:manage` @ console | The owner only |
-| Allocate a machine to a workspace, set its default | `tenant:manage` @ console | The owner only |
-| Point an office at a machine | `office:manage` @ that office | Workspace admin, office operator |
-| Pick a local model for yourself in Nova | `nova:manage` @ workspace | Workspace admin |
-| See which machines a workspace has | `nova:read` @ workspace | Everyone with access |
+| Action | Needed |
+| --- | --- |
+| Add a machine, revoke it, see every machine | `tenant:manage` on the console |
+| Assign a machine to a workspace, set its default | `tenant:manage` on the console |
+| Choose a machine for a huma | `huma:manage` on the huma |
+| Point an office at a machine | `office:manage` on the office |
+| See a workspace's machines in **Models and machines** | `workspace:read` on the workspace |
+| See machines in Nova's model picker | `nova:read` on the workspace |
 
-Two things follow from this that are worth saying plainly.
-
-**Everything about the machine itself is owner-only, and console-only.** Enrolling
-one, revoking it, and deciding which workspaces may use it are all held at the
-same level as storing a vendor key. There is no API for them, which is the same
-posture as [bringing your own key](/docs/models/your-own-key).
-
-**Using one is delegated.** Once a machine is allocated to a workspace, an office
-operator can point their own office at it without being able to enrol, revoke, or
-reallocate anything. Holding the machine and using it are different privileges.
-
-<Callout>
-  **An office reaches a machine as itself.** When an office runs on your
-  hardware, the request carries the office's own credential and is checked
-  against `device:use` in that office's workspace. The workspace is taken from
-  the credential rather than from the request, so an office cannot ask for a
-  machine belonging to a workspace it is not in, even by naming one.
-</Callout>
+**Everything about the machine itself is console only**, held at the same level
+as storing a model key. **Using one is delegated:** once a machine is assigned
+to a workspace, someone who manages a huma or an office there can choose it,
+without being able to add, revoke or reassign anything.
 
 ## Things that will catch you out
 
-<Callout type="warn">
-  **An offline machine disappears from the picker.** It is absent rather than
-  greyed out, because a disconnected machine advertises nothing. A closed laptop
-  is the normal state of a machine that is enrolled and fine.
-</Callout>
+**An offline machine disappears from Nova's picker.** A disconnected machine
+advertises nothing, so it is absent there. On a huma's **Thinks with** page and
+in **Workplaces**, it is shown as **Offline** instead.
 
-<Callout type="warn">
-  **There is no failover to another machine.** If the machine an office uses is
-  offline or fails a request, work falls back to the cloud, never to a second machine. One machine
-  per role, so what a job runs on is predictable.
-</Callout>
+**There is no failover to another machine.** When a machine cannot answer, work
+fails or falls back to the cloud, never to a second machine.
 
 **A machine goes offline about ninety seconds after it stops answering.** Nothing
-polls it and nothing marks it down; its absence is the signal. A crash, a closed
-lid and a pulled cable all look the same, which is deliberate.
+polls it; its absence is the signal. See
+[How work reaches your machine](/docs/devices/how-work-reaches-it).
 
 **Your connected apps belong to your account, not the machine.** If you sign the
 machine into a different account, hosted connectors go with the old one. Servers
-registered on the device itself survive. For a machine meant to serve a
-workspace, prefer device-registered servers and treat the account it is signed
-into as part of the machine's configuration rather than a personal preference.
-
-**"Everything" really does mean everything.** Setting the ceiling to Everything
-(`allowed_tools: ["*"]`) removes it rather than narrowing it: a job that names no
-tools gets every built-in tool, every connector and MCP server your Claude Code
-setup has, and the browser when it is on. That is the point for a machine
-dedicated to serving remote agents, and the reason it is worth naming
-deliberately rather than reaching for by default — see
-[Run modes](/docs/devices/run-modes) for when each ceiling shape makes sense.
+registered on the machine itself stay.
 
 ## Next steps
 
 <Cards>
-  <Card
-    title="Your Machines"
-    href="/docs/devices"
-    description="Enrolling a machine, run modes, and the ceiling."
-  />
-  <Card
-    title="Choosing a model"
-    href="/docs/models/choosing-a-model"
-    description="Per person and per office, including defaults."
-  />
-  <Card
-    title="Bring your own key"
-    href="/docs/models/your-own-key"
-    description="The other way to leave platform billing."
-  />
+  <Card title="Tether by Humanik" href="/docs/devices" description="What Tether is, and every page about it." />
+  <Card title="Set up a machine" href="/docs/devices/setup" description="Add it, assign it, and choose it." />
+  <Card title="Bring your own key" href="/docs/models/your-own-key" description="The other way to leave platform billing." />
 </Cards>

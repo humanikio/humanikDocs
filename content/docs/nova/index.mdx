@@ -31,8 +31,9 @@ This section covers the ways to reach it that are not the chat window.
 
 This is the thing to understand before anything else on these pages.
 
-A huma (an AI employee, working in an office) is one agent that answers for the
-whole business. Nova is not a huma. There is no single Nova behind a workspace:
+A [huma](/docs/humi) is one AI agent that works for the whole business. It has its own
+name, memory and skills, and it runs in a [workplace](/docs/workplaces): on managed agents or on
+an office. Nova is not a huma. There is no single Nova behind a workspace:
 each person gets their own, with their own model, their own permissions, their
 own memory and their own budget.
 
@@ -41,7 +42,7 @@ person is this?** A message with no identifiable person behind it cannot run,
 because there is nothing to run it as.
 
 <Cards>
-  <Card title="Nova and your AI employees" href="/docs/nova/employees" description="How Nova hands work to an employee, and how an employee asks your Nova for a change only you can make." />
+  <Card title="Nova and humi" href="/docs/nova/employees" description="How Nova hands work to a huma on an office, and how that huma asks your Nova for a change only you can make." />
   <Card title="What Nova asks you to approve" href="/docs/nova/approvals" description="Which actions wait for your approval, and how you give it in the app, by text and from a scheduled task." />
   <Card title="Texting Nova" href="/docs/nova/texting" description="Assign a phone number to Nova, then text it, or send it a photo or a file, from your own handset." />
   <Card title="Scheduled tasks" href="/docs/nova/scheduled-tasks" description="Give Nova work to do on a schedule, running with your permissions when nobody is watching." />
@@ -83,30 +84,33 @@ At the start of each new chat, Nova is told where your company documents are: th
 reads them when your question is about your business. Keep that namespace up to date and every
 new chat starts from what is in it.
 
-## When Nova hands work to an AI employee
+## When Nova hands work to a huma
 
-Nova sends the work as a message in HumaChat, in a direct message between your Nova and
-the employee, and the employee answers there. The conversation is listed in your HumaChat
-as "Nova (your name) with" the employee, and only you can read it.
-[Nova's chats with AI employees](/docs/humachat#novas-chats-with-ai-employees) covers what
-it shows.
+Nova hands work only to a huma that runs on an [office](/docs/workplaces/offices) today. A huma
+on [managed agents](/docs/managed-agents), or one that is not placed yet, cannot be
+reached this way: Nova says so, and you talk to that huma yourself in
+[HumaChat](/docs/humachat).
+
+For a huma on an office, Nova sends the work as a message in HumaChat, in a direct message
+between your Nova and the huma, and the huma answers there. The conversation is listed in your
+HumaChat as "Nova (your name) with" the huma, and only you can read it.
 
 "Nova (your name)" is a name in that conversation, not an identity. It holds no role, and
-asking an employee for work still needs your own `office:use` on it.
+asking a huma for work through its office still needs your own `office:use` on that office.
 
 Everywhere else in HumaChat, Nova posts as you. A message Nova sends for you in a channel or
-in your own direct message with an employee carries your name, never an employee's.
+in your own direct message with a huma carries your name, never the huma's.
 
-**Nova can show you what the employee did.** After the employee answers, Nova can read
-that run: the prompt, the answer, how long it took, and each tool the employee called with
-the arguments it used. Ask, for example, "which arguments did it pass to the report?". This
-needs `office:read` on the employee. It shows a tool call only once the office has saved it,
-so a run that is still going may show fewer calls than it will have at the end.
+**Nova can show you what the huma did.** After the huma answers, Nova can read that run: the
+prompt, the answer, how long it took, and each tool the huma called with the arguments it
+used. Ask, for example, "which arguments did it pass to the report?". This needs `office:read`
+on the office. It shows a tool call only once the office has saved it, so a run that is still
+going may show fewer calls than it will have at the end.
 
-The conversation also works the other way: an employee can ask your Nova for a change only you
-can make. [Nova and your AI employees](/docs/nova/employees) covers both directions.
+The conversation also works the other way: a huma on an office can ask your Nova for a change
+only you can make. [Nova and humi](/docs/nova/employees) covers both directions.
 
 <Callout type="warn">
-  **Tool calls are not shown yet for an employee whose turns run on a machine you own.** Nova
+  **Tool calls are not shown yet for an office whose model runs on a machine you own.** Nova
   can still read that run's prompt, answer and status.
 </Callout>

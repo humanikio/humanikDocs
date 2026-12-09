@@ -27,7 +27,7 @@ Nova then:
 
 - **Attached to your chat with Nova.** Nova can use a PDF from any earlier message in the same
   chat, not only the last one. Only you can use the files in your own chats.
-- **A bucket in your workspace.** Files your AI employees save, such as a PDF they edited, are
+- **A bucket in your workspace.** Files your humi save, such as a PDF they edited, are
   found by name or folder. Nova needs your permission to read that bucket.
 
 Files in Google Drive, email attachments and files posted in HumaChat cannot be used yet:
@@ -65,7 +65,7 @@ open.
 - Nova places fields next to words that are printed on the page or on blanks it found. It does
   not guess positions.
 - Nova never changes the text of the PDF. To change the wording, the PDF is edited first (by you,
-  or by an AI employee with PDF tools that saves it in a bucket). Nova then puts the new PDF
+  or by a huma with PDF tools that saves it in a bucket). Nova then puts the new PDF
   behind the template's fields with **Replace PDF**, and the fields stay where they were.
 - A scanned PDF has no text Nova can read. Place its fields by hand.
 - A document that has been sent cannot change. Nova can make a copy as a new draft, change it,
@@ -99,33 +99,14 @@ is missing for a send, Nova is told why straight away, fixes it or asks you, and
 card. If the fields change between the card and your approval, the change is refused and the card
 closes, and Nova reads the fields again. Nobody's changes are overwritten without warning.
 
-## AI employees
+## Humi and HumaDocs
 
-Your AI employees have HumaDocs too, as one of their built-in skills. An employee works through
-the same HumaDocs that people use, with its own access, and by default it can:
+A [huma](/docs/humi) can work in HumaDocs too. A huma on managed agents uses the same
+tools Nova uses, and a huma on an office uses tools of its own, with different rules
+for what waits for a card. See [Humi and documents](/docs/signing/humi-and-documents).
 
-- read your templates and documents, and find the blanks on a page,
-- make a draft document from a template, or from a PDF saved in a bucket,
-- place and fix the fields on a draft, and put a new PDF behind a draft's fields,
-- add the people who sign, from your CRM or typed in, and
-- send a draft, or send a ready template in one step.
-
-An employee cannot create or change templates. A person, or Nova with your approval, does that.
-
-<Callout type="warn">
-  **Nothing asks you before an employee sends a document.** An employee that decides to send
-  one sends it, and the people on it get their emails or texts straight away, the same way an
-  employee's texts from the [CRM](/docs/crm) go out. The sending checks still apply: every role
-  needs a person who can be reached, and contacts who asked not to be contacted are refused. An
-  employee will not send the same document to the same people twice within 7 days unless you
-  asked it to send again.
-
-  The control you have is permissions, not review. If an employee should not send documents,
-  remove its signing permissions.
-</Callout>
-
-When an employee asks Nova for help with a document instead, Nova's own rules apply: anything it
-would make or change waits on a card for you, and Nova does not send documents for an employee.
+When a huma asks your Nova for help with a document, Nova's own rules apply: anything
+it would make or change waits on a card for you.
 
 ## The people who sign
 
@@ -150,6 +131,11 @@ with links only, copy each one from the document page. See [Sending](/docs/signi
     title="Templates and documents"
     href="/docs/signing/templates-and-documents"
     description="Prepare a PDF once and send copies of it."
+  />
+  <Card
+    title="Humi and documents"
+    href="/docs/signing/humi-and-documents"
+    description="What a huma can do in HumaDocs, by where it runs."
   />
   <Card
     title="What Nova asks you to approve"

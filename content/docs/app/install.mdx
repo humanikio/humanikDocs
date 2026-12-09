@@ -1,17 +1,31 @@
 ---
-title: Install humanikd and the app
-description: One command installs humanikd, and on macOS and Windows the Humanik OS desktop app with it.
+title: Install the Humanik app
+description: One command installs humanikd, and on macOS and Windows the Humanik app with it. System requirements, the install command, other ways to install, and how to check a download.
 ---
 
-Two programs make a computer of yours into a device. **humanikd** does the work:
-it connects to HumanikOS and runs jobs on this computer. **Humanik OS** is the
-desktop app on top of it, for chats, this machine's settings, updates and
-notifications.
+Two programs connect a computer of yours to [Tether by Humanik](/docs/devices).
+**humanikd** does the work: it connects to Humanik Cloud and runs jobs on this
+computer. **The Humanik app** is the desktop app on top of it, for chats, this
+machine's settings, updates and notifications. On your computer the app is named
+**Humanik OS**.
 
 <TwoPrograms />
 
 One command installs both. It is the same command the console shows in
-**Resources → Devices → Install**.
+**Resources → Devices → Install**. This page covers the system requirements, the
+command, what to do when it fails, other ways to install, and how to check a
+download. After the install, go to [First steps](/docs/app/first-steps).
+
+## System requirements
+
+| System | Requirement |
+| --- | --- |
+| **macOS** | macOS 12 Monterey or later, on Apple silicon or Intel. One app runs on both |
+| **Windows** | Windows 10 or 11, x64. There is no build for ARM. The app needs Microsoft Edge WebView2: Windows 11 has it, and most Windows 10 computers get it with Edge. If it is missing, the installer stops and prints the WebView2 download link |
+| **Linux** | humanikd only, on x86_64 or ARM64. There is no Linux app |
+
+Each system also needs the program the run mode uses. See *Before you start*,
+below.
 
 <Platforms />
 
@@ -20,7 +34,7 @@ One command installs both. It is the same command the console shows in
 - **An enrolment code.** In the console, open **Resources → Devices** and choose
   **Add machine**. It makes a one-time code and waits until this computer
   connects. You can also get the code during setup.
-- **The program that will do the work.** A device serves one run mode, and each
+- **The program that will do the work.** A machine serves one run mode, and each
   one needs its own program on this computer: Ollama for a local model, Claude
   Code (installed and signed in) for an agent, or Docker for OpenClaw. See
   [Run modes](/docs/devices/run-modes). `humanikd setup` checks for it and prints
@@ -107,7 +121,7 @@ humanikd setup
 ```
 
 Setup walks the steps in order and stops at the first one that needs you: the
-system check, which kind of device this is, the program that does the work, the
+system check, which kind of machine this is, the program that does the work, the
 enrolment code, the config file, and starting automatically. Its last step offers
 to install the service that runs humanikd in the background and starts it when
 you log in.
@@ -115,15 +129,18 @@ you log in.
 </Step>
 <Step>
 
-### Sign in to Claude once (agent devices)
+### Sign in to Claude once (Claude Code run mode)
 
-If this computer runs the Claude Code agent, sign in a single time:
+If this computer runs in Claude Code run mode (Tether Runtime), sign in a single
+time:
 
 ```bash
 claude
 ```
 
-Jobs fail with `authentication_failed` until you do.
+Until you do, a run sent to this machine fails with the code `auth_required` and
+the message "The local device is not signed in to Claude Code (...). Run `claude`
+on that machine once and sign in, then retry."
 
 </Step>
 <Step>
@@ -131,25 +148,30 @@ Jobs fail with `authentication_failed` until you do.
 ### Check it
 
 ```bash
-humanikd verify     # is everything this device needs in place? Spends no model quota
-humanikd status     # what this device is advertising right now
+humanikd verify     # is everything this machine needs in place? Spends no model quota
+humanikd status     # what this machine is advertising right now
 ```
 
-In the console the machine shows as online. Assign it to a workspace on its own
-page, and it starts receiving work. See
-[Bring your own compute](/docs/models/your-own-compute).
+In the console, under **Resources → Devices**, the machine shows as **Online**.
+Two console steps remain, and both are required before a huma can think with it:
+
+1. **Assign it to a workspace.** On the **Devices** page, assign the machine to
+   each workspace that may use it.
+2. **Choose it for a huma.** On the huma's **Thinks with (`inference`)** page,
+   choose **Tether by Humanik** and pick the machine.
+
+Both steps, in the console's order, are on
+[Set up a machine](/docs/devices/setup), and the app's side is on
+[First steps](/docs/app/first-steps).
 
 </Step>
 </Steps>
 
 ## If the install command fails
 
-| What you see | What it means | What to do |
-| --- | --- | --- |
-| `curl: (2) no URL specified`, then `command not found` | The command was split across two lines when it was pasted. curl is not missing: macOS includes it. | Paste the command again as one line. The copy button on the Devices page in Humanik Cloud copies it on one line. |
-| `needs an administrator password, and there is no terminal here to type it into` | The command ran somewhere that cannot ask for a password, such as an AI agent's shell, a CI job or an editor's task runner. Nothing was downloaded or changed. | Run the command in Terminal. |
-| `CHECKSUM MISMATCH` | The download did not match the published checksum. Nothing was installed. | Run the command again. If it happens again, tell us. |
-| `syntax error` on line 1 | The address returned a web page, not the installer. This happens with a shortened or mistyped link. | Use the command on this page exactly as written. |
+The installer prints what went wrong and stops. Each message, what it means and
+what to do is on
+[Troubleshooting](/docs/app/troubleshooting#if-the-install-command-fails).
 
 ## Install humanikd without the app
 
@@ -187,11 +209,12 @@ it runnable (`chmod +x` on macOS and Linux), and put it on your PATH as
 | Linux, ARM64 | `humanikd-linux-arm64` |
 | Windows, x64 | `humanikd-windows-amd64.exe` |
 
-**The app has no download button yet.** It is not signed by Apple or Microsoft,
-and a file downloaded in a browser is marked as coming from the internet. macOS
-and Windows block or warn about unsigned apps with that mark, and on macOS the
-message says the app "is damaged", which is not true. The install command
-downloads without that mark, so use it for the app.
+**The app has no download button.** It is not signed by Apple or Microsoft, and
+a file downloaded in a browser is marked as coming from the internet. macOS and
+Windows block or warn about unsigned apps with that mark. The install command
+downloads without that mark, so use it for the app. What macOS says when the
+mark is there is on
+[Troubleshooting](/docs/app/troubleshooting#macos-says-the-app-is-damaged).
 
 ## Verify a download
 
@@ -235,28 +258,11 @@ cosign verify-blob humanikd-linux-amd64 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
-## Updating
+## Updating and uninstalling
 
-Run the install command again. It replaces humanikd and the app with the newest
-release, keeps your settings and enrolment, and restarts the background service if
-it was running. Before replacing humanikd, it checks that the new version can read
-your config file.
-
-- `humanikd upgrade` checks for a newer release and prints the command.
-- In the app, **This machine › Updates** updates humanikd and the app (the app
-  from v0.1.30), and lists the version of each program this computer uses for
-  work (Claude Code, OpenClaw, Ollama).
-
-## Uninstall
-
-**humanikd:** run `humanikd service uninstall` to stop it starting at login, then
-delete the `humanikd` program file. Its settings and this machine's key are in
-`~/.humanikd`. To remove the machine from your account, revoke it in the console.
-
-**The app:** turn off **Profile › Notifications › Open at login**, quit it from the
-menu bar or tray, then delete it (`/Applications/Humanik OS.app`, or the
-`%LOCALAPPDATA%\Programs\Humanik OS` folder and its Start menu shortcut).
-Uninstalling the app does not touch humanikd or the machine's enrolment.
+To update, run the install command again, or use **This machine › Updates** in
+the app. See [Updating](/docs/app/updating). To remove the app or humanikd, see
+[Uninstall](/docs/app/uninstall).
 
 ## Releases and the README
 
@@ -266,7 +272,7 @@ notes, the files for each system, and their checksums and signatures. The
 repository's [README](https://github.com/humanikio/humanikd-dist#readme) and its
 [docs folder](https://github.com/humanikio/humanikd-dist/tree/main/docs) cover
 humanikd in more depth: how it connects, security, files and logs,
-notifications, the desktop app, and troubleshooting.
+notifications, the Humanik app, and troubleshooting.
 
 The source code is private. That repository holds the released programs only.
 
@@ -274,13 +280,18 @@ The source code is private. That repository holds the released programs only.
 
 <Cards>
   <Card
+    title="First steps"
+    href="/docs/app/first-steps"
+    description="Sign in, enrol this computer, choose a run mode, and point a huma at it."
+  />
+  <Card
     title="humanikd"
-    href="/docs/devices/humanikd"
+    href="/docs/app/humanikd"
     description="What it does, how it runs, and its commands."
   />
   <Card
     title="Run modes"
     href="/docs/devices/run-modes"
-    description="What your machine runs for an employee."
+    description="What your machine runs for a huma: Tether Model or Tether Runtime."
   />
 </Cards>

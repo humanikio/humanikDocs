@@ -1,40 +1,75 @@
 ---
 title: HumaDocs
-description: Send a PDF to people for signature. They sign on a private link, with no account, and everyone gets a sealed copy.
+description: Send a PDF to people for signature. They sign on a private link, with no account, and everyone gets a sealed copy by email. What HumaDocs is, how a document moves from prepared to signed, who can do what, and its limits.
 ---
 
-HumaDocs turns a PDF into something people can sign online. You prepare the PDF once as a
-**template**, then send it as a **document** to the people who need to sign. Each person gets
-their own private link. They do not need an account.
+HumaDocs turns a PDF into something people can sign online. You prepare the PDF once
+as a **template**, then send it as a **document** to the people who need to sign. Each
+person gets their own private link. They do not need an account. When the last person
+has signed, HumanikOS makes the finished document: every answer and signature drawn
+onto the PDF, audit pages added at the end, and a digital seal that shows if anyone
+changes the file later. Everyone receives it by email.
 
-When the last person has signed, HumanikOS makes the finished document: every answer and
-signature drawn onto the PDF, audit pages added at the end, and a digital seal that shows if
-anyone changes the file later. Everyone receives a copy.
+This page covers how a document moves from prepared to signed, the HumaDocs screens,
+who can do what, how HumaDocs works with the rest of HumanikOS, and its limits.
+Preparing a PDF is on [Templates and documents](/docs/signing/templates-and-documents).
 
-<SigningLifecycle />
+## From prepared to signed
 
-## Where to start
+<SigningLifecycle compact />
 
-<Cards>
-  <Card title="Templates and documents" href="/docs/signing/templates-and-documents">
-    Roles, fields, values you fill in yourself, and signing order.
-  </Card>
-  <Card title="Sending" href="/docs/signing/sending">
-    Email, text message or links only, reminders, sign-by dates, and each person's link.
-  </Card>
-  <Card title="What signers see" href="/docs/signing/signing-experience">
-    The guided page a signer fills in, on a computer or a phone.
-  </Card>
-  <Card title="Security and the audit record" href="/docs/signing/security-and-audit">
-    Encryption, private links, the audit pages and the digital seal.
-  </Card>
-  <Card title="Checking a finished document" href="/docs/signing/verify">
-    Confirm a copy is exactly the file HumanikOS made.
-  </Card>
-  <Card title="API reference" href="/docs/api-reference/signing">
-    Every endpoint, for sending and tracking documents from your own code.
-  </Card>
-</Cards>
+Each step names who acts, and the protection that applies at that step.
+
+1. **Prepare the document.** You, the sender, set up a PDF, the roles who sign it,
+   and the fields each role fills in. Only people with the right permission in the
+   workspace can make, change or send it. Sending makes one copy of the template,
+   frozen for this document. Protection: permission checked.
+2. **Send.** HumanikOS gives each person their own private link, by email, text
+   message, or handed over by you. It keeps only a fingerprint to look the link up,
+   and the current link encrypted so you can copy it. Protection: secret link, audit record.
+3. **Open the link.** The signer's link is checked: it must be the newest one for
+   that person, the document must still be out, and in a signing order it must be
+   their turn. Before filling anything in, they agree to sign electronically.
+   Protection: order enforced, consent recorded, audit record.
+4. **Fill in and sign.** The signer sees only their own fields. Every value and every
+   signature image is encrypted the moment it is saved, and can only be read back as
+   part of this one document. They then select **Finish**. Protection: encrypted.
+5. **Check before accepting.** HumanikOS checks every required field again on the
+   server. The page only helps a person see a problem first; the server decides. The
+   time, address, browser and time zone are recorded. Protection: checked again, audit record.
+6. **Make the finished document.** When the last person finishes, HumanikOS draws the
+   values and signatures onto the PDF, adds audit pages, applies the digital seal, and
+   records the SHA-256 fingerprint of the result. The file is stored encrypted. Each
+   signer gets an email with a download link, never an attachment. Protection: audit record, digital seal, SHA-256 fingerprint, encrypted.
+7. **Verify, at any time.** Anyone with the file can check it. Any PDF reader checks
+   the seal offline. The verify page checks the fingerprint, without the file leaving
+   the computer. Change one byte and both checks fail. Protection: digital seal, SHA-256 fingerprint.
+
+What each status means along the way is on [Statuses](/docs/signing/statuses).
+
+## The HumaDocs screens
+
+HumaDocs has three pages in the workspace: **Home**, **Documents** and **Templates**.
+
+**Home** shows what needs doing, in four tabs:
+
+| Tab | Holds |
+| --- | --- |
+| **Actions required** | Documents where it is your turn to sign, matched by your account's email address, and documents you sent that were declined, expired or could not be finished |
+| **Drafts** | Documents saved and not sent |
+| **Waiting for others** | Documents out for signing, and documents being finished |
+| **Finalized** | Documents everyone has signed, finished |
+
+**New document** starts a document from a template.
+
+**Signing from Actions required.** When it is your turn on a document sent to your
+account's email address, select **Sign** on its row to sign as yourself. This makes
+a new link for you, so the link in the email you were sent stops working.
+
+**Documents** lists every document, with its status and a search by title or
+recipient. Open one to see the **Finished document**, the **Signers** and their links,
+and the **Activity**. **Templates** lists your templates and how many are ready to
+send.
 
 ## Who can do what
 
@@ -46,26 +81,34 @@ Three actions control HumaDocs in a workspace:
 | `signing:send` | Send a template, change and send drafts, send a new link, see each person's link, and cancel a document |
 | `signing:manage` | Create, change and archive templates, and delete documents |
 
-The built-in [Workspace Admin](/docs/access-control/roles) (`workspace-admin`) role holds all three.
-`office-operator` holds `signing:read` and `signing:send`. `viewer` holds `signing:read`.
-Choosing a CRM contact as a signer also needs `contact:read`.
+| Role | Holds |
+| --- | --- |
+| [Workspace Admin](/docs/access-control/roles) (`workspace-admin`) | All three |
+| `office-operator` | `signing:read` and `signing:send` |
+| `viewer` | `signing:read` |
+| `office-agent`, the role every huma's own identity has | `signing:read` and `signing:send` |
+
+Choosing a CRM contact as a signer also needs `contact:read`. Sending from one of the
+workspace's own email addresses or numbers needs more: see
+[Sending](/docs/signing/sending#where-it-is-sent-from).
 
 Signers need none of these. Their link is their access. See
 [the Humanik IAM layer](/docs/access-control) for how actions are granted, and
-[Actions](/docs/access-control/actions) for every endpoint each one allows.
+[Actions](/docs/access-control/actions#signing) for every endpoint each one allows.
 
 ## With other parts of HumanikOS
 
-- **CRM.** A signer can be a [contact](/docs/crm). Their name, email address and mobile
-  number come from the contact, and a contact who has asked not to be contacted is refused.
-- **Nova.** [Nova](/docs/nova) can make a template or document from a PDF, copy one, put a
-  new PDF behind its fields, place and review the fields, add the people who sign, and send it.
-  Changes to what you have, and every send, are held until you approve them, the same way as
-  Nova's other [approvals](/docs/nova/approvals). Nova never shows signing links. See
+- **CRM.** A signer can be a [contact](/docs/crm). Their name, email address and
+  mobile number come from the contact, and a contact who has asked not to be
+  contacted is refused.
+- **Nova.** [Nova](/docs/nova) can make a template or document from a PDF, copy one,
+  put a new PDF behind its fields, place and review the fields, add the people who
+  sign, and send it. Changes to what you have, and every send, wait for your approval
+  on a card. Nova never shows signing links. See
   [Nova and HumaDocs](/docs/signing/nova-and-humadocs).
-- **AI employees.** Your AI employees can make drafts, add the people and send documents
-  themselves, without asking first. They cannot change templates. See
-  [Nova and HumaDocs](/docs/signing/nova-and-humadocs#ai-employees).
+- **Humi.** A [huma](/docs/humi) can work in HumaDocs with its own access. What it can
+  do, and whether a send waits for a card, depends on where it runs. See
+  [Humi and documents](/docs/signing/humi-and-documents).
 - **API.** Everything on these pages can be done with a
   [service account](/docs/access-control/service-accounts) key. See the
   [API reference](/docs/api-reference/signing).
@@ -74,9 +117,42 @@ Signers need none of these. Their link is their access. See
 
 - A PDF can be up to 25 MB and 200 pages. A password protected PDF cannot be used.
 - A template has 1 to 10 roles and up to 500 fields.
+- Every person who signs needs an email address, whichever way they get their link.
 - HumaDocs places fields on a PDF. It does not edit the PDF's own text. To change the
   wording, edit the PDF itself, then use **Replace PDF** on the template or draft. The
   fields stay where they were.
-- Chinese, Japanese and Korean characters are not drawn onto the finished document yet.
-  They appear as question marks, and the audit pages say so. The answers themselves are
-  kept as typed.
+- Chinese, Japanese and Korean characters are not drawn onto the finished document
+  yet. They appear as question marks, and the audit pages say so. The answers
+  themselves are kept as typed.
+
+## In this section
+
+<Cards>
+  <Card title="Templates and documents" href="/docs/signing/templates-and-documents">
+    Roles, fields, the editor, values you fill in yourself, and signing order.
+  </Card>
+  <Card title="Sending" href="/docs/signing/sending">
+    How people get their link, who it is sent from, reminders and sign-by dates.
+  </Card>
+  <Card title="Statuses" href="/docs/signing/statuses">
+    What each document and signer status means, and what to do.
+  </Card>
+  <Card title="What signers see" href="/docs/signing/signing-experience">
+    The guided page a signer fills in, on a computer or a phone.
+  </Card>
+  <Card title="Nova and HumaDocs" href="/docs/signing/nova-and-humadocs">
+    What Nova does in HumaDocs, and which steps wait for your approval.
+  </Card>
+  <Card title="Humi and documents" href="/docs/signing/humi-and-documents">
+    What a huma can do in HumaDocs, by where it runs.
+  </Card>
+  <Card title="Security and the audit record" href="/docs/signing/security-and-audit">
+    Encryption, private links, the audit pages and the digital seal.
+  </Card>
+  <Card title="Checking a finished document" href="/docs/signing/verify">
+    Confirm a copy is exactly the file HumanikOS made.
+  </Card>
+  <Card title="API reference" href="/docs/api-reference/signing">
+    Every endpoint, for sending and tracking documents from your own code.
+  </Card>
+</Cards>

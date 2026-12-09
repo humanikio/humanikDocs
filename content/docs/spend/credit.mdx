@@ -13,8 +13,9 @@ how to keep it filled. Model work on
 
 | Spend | Drawn from your credit |
 | --- | --- |
-| Nova, an AI employee or a cloud browser, on our model account | **Yes**, at what the work cost |
+| Nova, a huma or a cloud browser, on our model account | **Yes**, at what the work cost |
 | The same work on your own model account | **No**. Your provider bills you, and we charge nothing |
+| A huma thinking with your own machine ([Tether](/docs/devices)) | **No**. Recorded at $0. A run that fell back to the platform default is charged like any platform work |
 | Machines running (offices, browsers, web services) | **Yes**, once an hour, at the [price of each machine](/docs/cloud/pricing) |
 
 Each piece of model work is charged once, when it finishes, at what its tokens
@@ -24,12 +25,12 @@ same figure is what [budgets](/docs/spend/budgets) count.
 ## What model work is charged at
 
 Model work on our account runs through OpenRouter, and **you are charged what OpenRouter
-charged for that request**. Nova and AI employees are charged the same way. OpenRouter
+charged for that request**. Nova and humi are charged the same way. OpenRouter
 reports the charge for each request, so the figure already includes what the model's
 vendor charges for cached tokens, longer prompts and any other pricing rule. We do not
 work it out again from a price list of our own.
 
-- **One piece of work, many requests.** A task an AI employee works on can make many model
+- **One piece of work, many requests.** A task a huma works on can make many model
   requests, for example one for each tool it uses. Its charge is the total of all of them.
 - **When OpenRouter does not report a charge** for a request, that request is
   priced from the model's published price per token instead.
@@ -80,8 +81,8 @@ Before work on our model account starts, and again while it runs, the balance is
 checked.
 
 **Work is refused when the balance is at or below five cents** and automatic top
-ups are off. Nova answers with a `402` and `code: "insufficient_balance"`, and an
-AI employee is refused in the same way.
+ups are off. Nova answers with a `402` and `code: "insufficient_balance"`, and a
+huma is refused in the same way.
 
 **The work that crosses that floor is allowed to finish.** The check happens
 between steps, not in the middle of one, so the step that takes the balance
@@ -193,6 +194,6 @@ viewed and paid in the console.
   <Card
     title="Your own model account"
     href="/docs/models/your-own-key"
-    description="Running employees on a key you hold, which we never bill."
+    description="Running humi and Nova on a key you hold, which we never bill."
   />
 </Cards>

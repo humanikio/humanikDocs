@@ -3182,7 +3182,7 @@ paths:
         tested, so it cannot have a transform turned on. Send something to its
         Test URL first.
 
-        Turning it off (`enabled: false`) is never blocked and is not tested.
+        Turning it off (`enabled: false`) is never blocked and is not checked.
         It keeps the statement; [Remove a transform](/docs/api-reference/namespaces/transform/deleteSourceTransform)
         deletes it.
 

@@ -1,0 +1,122 @@
+---
+title: When the machine cannot answer
+description: "What happens to a run when the machine it thinks with is offline or fails: a person's chat fails at once, a run nobody is watching moves to the platform model, and what each one costs."
+---
+
+When a run is set to think with a machine and the machine cannot answer, one of
+two things happens: the run **fails**, or it **falls back** to a platform model
+in Humanik Cloud and is billed as platform use. Which one depends on where the
+huma runs and on who started the run.
+
+This page gives the rules for Nova and humi on managed agents, then for a huma on
+an office, then what you should do. What a fallback costs is on
+[What Tether costs](/docs/devices/billing). Time limits and other errors are on
+[Limits and fixes](/docs/devices/limits).
+
+## On managed agents: by who started the run
+
+This covers Nova, and every huma that runs on
+[managed agents](/docs/workplaces/managed-agents).
+
+| Who started the run | The machine cannot be used | The machine took the run, then failed |
+| --- | --- | --- |
+| **A person**, in the app or in HumaChat | The run fails at once, with `Local device unavailable:` and the reason | The run fails, with `LLM call failed:` and the machine's own error |
+| **Nobody is watching**: a [Nova scheduled task](/docs/nova/scheduled-tasks), a [text message to Nova](/docs/nova/texting), an office's message to Nova, or a run started with a service account key through `POST /ai/run` | The run uses the platform's default model, billed as platform use | The turn is run again in the cloud on the platform's default model, billed as platform use |
+
+**Why a person's run fails instead.** Choosing a machine is a choice about where
+the conversation goes. A person is there to see the error and fix the machine,
+and an answer from a cloud model could not see the machine's files or accounts
+anyway. A run nobody is watching has no one to fix anything, so it is finished in
+the cloud rather than lost.
+
+A message posted in a HumaChat chat counts as a person's run, including one that
+arrived from a synced channel.
+
+### What "cannot be used" means
+
+The machine counts as unusable when any of these is true at the moment the turn
+needs it:
+
+| Situation | What a person sees |
+| --- | --- |
+| The machine is offline: enrolled, but humanikd is not connected | `Local device unavailable: local device <id> is offline` |
+| The machine is online but serves no model | `Local device unavailable:` and that it advertises no model; check its models list |
+| The machine runs a program Humanik cannot use | `Local device unavailable:` and that the program is not supported |
+
+The machine counts as having **taken the run, then failed** when it accepted the
+turn and then stopped: for example, Claude Code reached its subscription's usage
+limit, the agent program exited with an error, or the time limit ran out.
+
+**If Humanik cannot check the machine at all**, the run fails for every source,
+including runs nobody is watching, with `Local device check failed:`. This is a
+fault on Humanik's side, and it does not fall back, because Humanik cannot tell
+whether the machine is still working on the turn.
+
+### What a fallback run does
+
+- **It uses the platform's default model.** Always. On managed agents, the
+  huma's own **Fallback model** setting is not used.
+- **It is billed as platform use**, at the platform's price. See
+  [What Tether costs](/docs/devices/billing).
+- **The agent is told.** A notice is added to the run telling the huma or Nova
+  that it fell back, that anything which needed the machine (its files, its
+  accounts, its local agent) is not available, and that it must say so in its
+  report and skip, not fake, any step that needed the machine.
+- **After a failure part way through, the agent is told the machine may have
+  partly run**, and to check the current state before repeating any step that
+  changes something. An agent on your machine can act before it fails.
+- **The rest of the turn stays in the cloud.** Once one step of a turn falls
+  back, the remaining steps of that turn do not go back to the machine.
+- **No email is sent.** A fallback on managed agents is shown in billing usage
+  as **Fell back to platform**, with the machine and the reason. See
+  [Spending](/docs/spend).
+
+## On an office
+
+A huma on [an office](/docs/workplaces/offices) reaches the machine through its
+office, and the office applies its own rules:
+
+| What happened | What the office does |
+| --- | --- |
+| **The machine cannot be reached**: it is offline, or its connection dropped while it was working | Sends the request to its fallback model, billed as platform use |
+| **The machine answered with an error**: a usage limit, a setting on the machine refused the job, or the agent exited with an error | The request fails with the machine's own error |
+
+The office falls back only before any part of an answer has arrived, only when it
+has a fallback model, and only when the workspace has credit. After ten fallbacks
+in a row it stops falling back for five minutes. The details are on
+[Bring your own compute](/docs/models/your-own-compute#when-a-connected-machine-fails-a-request).
+
+## What you should do
+
+**Keep a machine that matters switched on.** A closed laptop is the normal state
+of an enrolled machine, not an error. But if the local part of a job is the
+point, such as reading files on that computer, a fallback cannot do it.
+
+**Watch for "Fell back to platform" in billing usage.** It is the only record of
+a fallback on managed agents. A steady run of them means the machine is often
+offline when scheduled work runs.
+
+**Write scheduled work so a fallback is safe.** A run nobody is watching may
+finish in the cloud without the machine. Ask for a report of what was done, so a
+skipped step is visible.
+
+**Fix the machine when a person's run fails.** The error says what is wrong. The
+common fixes are on [Limits and fixes](/docs/devices/limits#errors-and-fixes).
+
+## What is not guaranteed
+
+- **No fallback to another machine.** A fallback always goes to the cloud, never
+  to a second machine of yours.
+- **No fallback for a person's run on managed agents.** It fails, by design.
+- **A fallback cannot use the machine's files, accounts or local tools.** It runs
+  in the cloud with Humanik's tools only.
+- **A partly run turn is not undone.** If the machine acted before it failed,
+  those actions stay done.
+
+## Next steps
+
+<Cards>
+  <Card title="What Tether costs" href="/docs/devices/billing" description="$0 for what your machine answers. A fallback is billed as platform." />
+  <Card title="Limits and fixes" href="/docs/devices/limits" description="Time limits, what is sent to the machine, and the errors you may see." />
+  <Card title="How work reaches your machine" href="/docs/devices/how-work-reaches-it" description="Why a closed laptop is not an error, and how a machine goes offline." />
+</Cards>

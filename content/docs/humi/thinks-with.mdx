@@ -1,0 +1,125 @@
+---
+icon: pebble-models
+title: Thinks with
+description: How a huma picks the model that answers it (Humanik platform, your own keys, or a machine of yours through Tether), what each choice costs, and the Config settings that go with it.
+---
+
+**Thinks with (`inference`)** is the setting on a huma that decides which model
+answers it, and so who pays for each model call. It is separate from where the
+huma runs: a huma on managed agents and a huma on an office can each think with
+any of the three kinds below.
+
+This page covers the three kinds, what each one costs, what happens when a
+machine of yours is offline, and the **Config** settings that shape how the
+huma uses its model. How models are billed across HumanikOS is on
+[Models](/docs/models).
+
+## The three kinds
+
+Open the huma, then **Thinks with**. Under **Where model calls go** you pick one
+of three cards.
+
+| Kind | The model runs on | Billed to |
+| --- | --- | --- |
+| **Humanik platform** | Humanik's account, on the model you pick, or Auto | Your credit, at the price of the model that answered. See [How Auto works](/docs/models/auto) |
+| **Your own keys** | Your Anthropic or OpenRouter account, when the workspace holds a key for that model's provider | Your vendor invoice. If the workspace holds no key for that provider, the run uses Humanik's account and your credit |
+| **Tether by Humanik** | A machine of yours, with humanikd installed. Your machine thinks. Humanik acts | Nobody. Model calls your machine answers are recorded at $0 |
+
+**A huma never uses anyone's Nova choice.** Every run of the huma uses its own
+Thinks with setting, whoever started the run.
+
+**Who may change it.** Reading the page needs `huma:inspect` on the huma.
+Saving needs `huma:manage`. The first time a huma's settings are saved, Thinks
+with must be part of the save.
+
+A Claude model picked under **Your own keys** needs an Anthropic key given to
+the workspace. With no Anthropic key, a run on managed agents uses the Humanik
+platform default model instead, billed to your credit. How a key is stored and
+given to a workspace is on [Bring your own key](/docs/models/your-own-key).
+
+## Thinking with a machine of yours
+
+**Tether by Humanik** sends the huma's model calls to a computer you own. The
+huma does not move: it stays on managed agents or its office, and its tools,
+plugins and secrets stay in Humanik Cloud. The machine is chosen under
+**Machine and model**.
+
+| Tether mode | What the machine does |
+| --- | --- |
+| **Tether Model** | The machine answers model calls only. Humanik Cloud runs the turn and every tool |
+| **Tether Runtime** | The machine runs an agent program, such as Claude Code, for the whole turn. With Claude Code, every Humanik tool call comes back to Humanik Cloud through Cloud Hands |
+
+The mode comes from the program the machine runs, so the machine decides it.
+How to set up a machine, what it holds and never holds, and the limits of each
+mode are on [Your own machines](/docs/workplaces/machines) and
+[Tether](/docs/devices).
+
+**Pick a machine that has been given to this workspace.** A machine is added
+to your account once, then assigned to each workspace that may use it. Only the
+workspace's machines should be picked for its humi.
+
+**Tether Runtime uses the model the machine is set up with.** With Claude Code,
+the model picked on the Thinks with page is not sent to the machine. Claude Code
+uses its own setting on that computer.
+
+### When the machine is offline
+
+| The run | What happens |
+| --- | --- |
+| A person is waiting on it, such as a message in HumaChat | The run fails with "Local device unavailable", and the reason |
+| Nobody is waiting on it | The run can fall back to the Humanik platform default model, billed to your credit. The huma is told it fell back and says so |
+
+**The Fallback model on the page is not used on managed agents.** The page asks
+for a **Fallback model** under **When the machine is offline (fallback)**. On
+managed agents a run that falls back always uses the Humanik platform default
+model. The full rules, by kind of run, are on
+[Billing and fallback](/docs/managed-agents/billing-and-fallback).
+
+## What a change does
+
+| The huma runs on | A change to Thinks with applies |
+| --- | --- |
+| Managed agents | From its next run. A run already going keeps its model |
+| An office | When the office's gateway restarts. **Apply now** on the **Changes** band restarts it |
+| No workplace | When it next runs somewhere |
+
+Every save writes a change notice. See [Change notices](/docs/humi/change-notices).
+
+## Config
+
+**Config** holds the settings that shape how the huma uses its model. Reading
+it needs `huma:inspect`; changing it needs `huma:manage`. A value outside its
+range is refused with `400` and `invalid_input`, and a message that names the
+setting.
+
+| Setting | Range | Used on managed agents |
+| --- | --- | --- |
+| **Model** | Set on Thinks with | Yes |
+| **Thinking level** | off, minimal, low, medium, high, xhigh, adaptive | Yes |
+| **Context and limits**: context tokens | 32,000 to 200,000 | Yes |
+| **Context and limits**: run time limit | 30 to 900 seconds | Yes. Default 600 seconds |
+| **Context and limits**: parallel runs | 1 to 16 | Yes. Default 4 |
+| **Subagents**: on or off, and how many at once | 1 to 32 | Yes |
+| **Compaction**: what happens when a conversation grows past the context | default, safeguard | Yes |
+| **Memory search** | On or off | Yes. Off leaves its memory out of each run |
+| **Timezone** | An IANA name, for example `America/New_York` | Yes |
+| **Tool profile**, **Browser**, **Web search**, **Web fetch** | On an office | No |
+| **Reset**: daily at an hour, after a quiet time, or never | On an office | No |
+
+**Parallel runs** is how many conversations the huma can be in at once. When
+every slot is taken, a new message is answered with `429` and `huma_busy`, for example:
+"This huma is already in 4 conversations at once, its limit. Try again when
+one finishes." Within one chat, a second message while the first is still
+running is answered with `409` and `run_in_progress`. The other limits of a run
+are on [Managed agents limits](/docs/managed-agents/limits).
+
+**Native skills** are at the bottom of Config. They are covered on
+[Skills and native skills](/docs/humi/skills#native-skills).
+
+## Next steps
+
+<Cards>
+  <Card title="Models" href="/docs/models" description="Who pays for each kind of model call, across Nova and humi." />
+  <Card title="Your own machines" href="/docs/workplaces/machines" description="Setting up a machine a huma can think with, and what it holds." />
+  <Card title="Skills and native skills" href="/docs/humi/skills" description="What a huma can do with the model it thinks with." />
+</Cards>

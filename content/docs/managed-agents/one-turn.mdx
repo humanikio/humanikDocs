@@ -1,0 +1,163 @@
+---
+title: One turn
+description: What happens on managed agents from the moment someone messages a huma to the moment its answer appears, what the run route answers, and how a turn can end.
+---
+
+A **turn** is one message to a huma and everything the huma does to answer it.
+On managed agents each turn is one **run**: it starts when the message arrives,
+and it ends when the huma has answered, hit a limit, or been stopped.
+
+This page follows one turn step by step, then lists what the run route answers
+and every way a turn can end. The parts named here are described on
+[How it is built](/docs/managed-agents/how-it-is-built). The numbers that limit a
+turn are on [Limits](/docs/managed-agents/limits).
+
+## Where a turn starts
+
+| Where the message is sent | What starts the run | Who must have access |
+| --- | --- | --- |
+| The huma's own chat in the console | `POST /api/v1/w/{workspaceId}/humas/{humaId}/run` | `huma:use` on the huma |
+| A [HumaChat](/docs/humachat) direct message or group chat the huma is in | The message itself, in the thread | See [HumaChat](/docs/humachat) |
+
+Either way, the run is the huma's: it acts with the huma's own roles, not the
+roles of the person who wrote the message.
+
+## Step by step
+
+<GeneratedDiagram
+  src="/diagrams/managed-agents/turn"
+  width={1400}
+  height={823}
+  alt="One turn as a sequence between five parts: the person, the agent loop, the LLM gateway, the model provider and the Humanik API. 1, the person sends a message to the agent loop. 2, the agent loop sends a request with no key to the LLM gateway. 3, the gateway adds the key and calls the model provider. 4, the model picks a tool and the choice comes back to the agent loop. 5, the agent loop sends the tool call to the Humanik API. 6, the Humanik API checks permissions. 7, the result comes back to the agent loop. 8, the agent loop sends the answer to the person."
+  caption="The key is added in one place, the LLM gateway, on the way to the model provider. Permissions are checked in one place, the Humanik API, on every tool call. A turn can repeat steps 2 to 7 several times before it answers."
+/>
+
+<Steps>
+<Step>
+
+**The Humanik API checks the huma and opens the run.** The huma must be placed
+on managed agents and have its own service account. The API pins the huma's
+current definition, takes the chat's turn (one turn per chat at a time) and one
+of the huma's run slots, saves any files you attached, and issues a session
+token for this run only. The huma's state changes to **Working now**.
+
+</Step>
+<Step>
+
+**The service loads the huma.** The agent loop loads the pinned definition and
+starts the run deadline, 600 seconds by default.
+
+</Step>
+<Step>
+
+**The loop builds the prompt and the tool list.** It asks the Humanik API for
+the prompt context, the Humanik tools this huma may use, and its native skills,
+and adds the huma's own plugin tools and web search. The prompt is built once per
+turn.
+
+</Step>
+<Step>
+
+**Each pass checks billing first.** Before every model call, the Humanik API
+checks your balance and budgets. If the check says stop, or cannot be made, the
+turn stops here. See [Billing and fallback](/docs/managed-agents/billing-and-fallback).
+
+</Step>
+<Step>
+
+**The loop calls the model.** The request leaves through the LLM gateway, which
+adds the model key as it goes out. The model answers with text, or with one or
+more tool choices.
+
+</Step>
+<Step>
+
+**Each tool runs where it belongs, in order.** A Humanik tool runs on the
+Humanik API, checked against the huma's roles at that moment. A plugin tool runs
+in the tool run layer, in a fresh process for that one call. The results go back
+to the model, with secret values removed, and the loop goes back to the billing
+check for the next pass.
+
+</Step>
+<Step>
+
+**The turn ends.** When the model answers with text and no tool choice, that text
+is the reply. After **10 passes**, the huma is asked once more, with no tools, to
+sum up what it did and what is left, and that summary is the reply.
+
+</Step>
+<Step>
+
+**The run is recorded.** The model use is reported for billing, the conversation
+is saved, and the reply appears in the chat. In HumaChat the reply is posted in
+the thread as the huma. The huma's state goes back to **Ready**, or to
+**Waiting on you** if it left a card for you to answer (see
+[Approvals and cards](/docs/managed-agents/approvals-and-cards)).
+
+</Step>
+</Steps>
+
+If the last turn left a card open, the next message you send in that chat
+answers it before the new turn begins.
+
+## What the run route answers
+
+`POST /api/v1/w/{workspaceId}/humas/{humaId}/run` answers at once, before the
+turn is done. A refusal means no run started and nothing was billed.
+
+| Situation | Status | Code | What it says |
+| --- | --- | --- | --- |
+| No text in the message | `400` | `invalid_input` | "text is required" |
+| The chat is not one of yours | `404` | `session_not_found` | |
+| The huma has no service account | `409` | `huma_has_no_identity` | "This huma has no service account, so it cannot run on managed agents." |
+| The huma is still answering the last message in this chat | `409` | `run_in_progress` | "This huma is still working on the last message in this chat." |
+| An attached file is too large | `413` | `too_large` | |
+| The huma is already in as many conversations as it may have at once | `429` | `huma_busy` | "This huma is already in N conversations at once, its limit. Try again when one finishes." |
+| The run could not be started | `502` | `run_not_started` | "Could not check how many conversations this huma is in. Try again." or "The agent service did not start the run" with the reason |
+
+**Wait and send again** on `409 run_in_progress` and `429 huma_busy`: both clear
+when a turn ends. Retry `502 run_not_started` after a short wait. How many
+conversations a huma may be in at once is on
+[Limits](/docs/managed-agents/limits).
+
+## How a turn can end
+
+| Ending | What you see |
+| --- | --- |
+| **Answered** | The huma's reply |
+| **10 passes reached** | A summary reply of what it did and what is left |
+| **Run deadline reached** | The run fails: "run deadline reached (the huma's timeout is N s)" |
+| **Balance too low** | The turn stops, and the chat says to add credits to continue |
+| **Budget reached** | The turn stops, and the chat names the budget that stopped it |
+| **Stopped in HumaChat** | The run is cancelled. The thread shows any part of the reply that was written, or "Stopped." |
+| **The huma was moved, archived or deleted during the run** | The run fails when its session token is next renewed, with the reason, for example "the huma no longer runs on managed agents" |
+| **Something else failed** | In HumaChat the huma posts "I couldn't finish this one:" with the reason. The huma shows **Has an error** for 24 hours |
+
+## What is not guaranteed
+
+- **A turn cannot be stopped from the huma's own chat today.** Only **Stop** in
+  a HumaChat thread ends a run early. See [Limits](/docs/managed-agents/limits).
+- **A run is not resumed.** If a run is cut short when Humanik replaces one of
+  its servers, nothing picks it up again. Send the message again.
+- **Only the reply's text reaches HumaChat.** Cards and files a huma posts
+  during a HumaChat run do not appear in the thread.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Approvals and cards"
+    href="/docs/managed-agents/approvals-and-cards"
+    description="What happens when a huma asks a question or reaches a held action."
+  />
+  <Card
+    title="Limits"
+    href="/docs/managed-agents/limits"
+    description="The run deadline, busy answers and what managed agents do not do today."
+  />
+  <Card
+    title="Billing and fallback"
+    href="/docs/managed-agents/billing-and-fallback"
+    description="How the model for each pass is chosen and billed."
+  />
+</Cards>

@@ -1,17 +1,28 @@
 ---
+icon: pebble-office
 title: Offices
-description: The machines behind your AI employees, how they sleep and resume, and what they cost while awake.
+description: The machines a huma can run on, how they sleep and resume, and what they cost while awake.
 ---
 
 Every office runs on a machine. Understanding when that machine exists, and when
 it does not, is most of what you need to reason about performance and cost.
 
+An office is one of the [workplaces](/docs/workplaces) a [huma](/docs/humi) can run on. It adds
+what managed agents does not have, such as a phone number, a browser and a calendar.
+[Offices](/docs/workplaces/offices) in the Workplaces section covers what an office adds and
+[Moving a huma](/docs/workplaces/moving-a-huma) covers placing a huma on one. This page covers
+the machine.
+
 The arrangement is unusual and it is worth naming before the detail. **The unit
-of compute here is an employee, not a request and not a replica.** A machine
-belongs to one employee, holds that employee's filesystem and credentials, and
-scales on its own. A workspace with forty employees is forty independent
+of compute here is an office, not a request and not a replica.** A machine
+belongs to one office, holds the filesystem of the huma that runs there, and
+scales on its own. A workspace with forty offices is forty independent
 machines, each sleeping and waking on its own schedule, and none of them is
 holding a slot for any of the others.
+
+The huma's own secrets and plugin credentials belong to the huma, not to the office. The
+office reads them when it starts. An office can also be **blank**, with no huma on it. A
+blank office does not start.
 
 ## An office is a service
 
@@ -26,14 +37,14 @@ What runs inside that machine, how its agent gets its tools, and what keeps the
 agent apart from the platform is on [Inside an office](/docs/cloud/inside-an-office).
 
 It is also why the size of a workspace is not a capacity question you have to
-plan. Nothing is shared between employees, so adding one does not take anything
-away from another, and an employee that is busy does not slow down an employee
+plan. Nothing is shared between offices, so adding one does not take anything
+away from another, and an office that is busy does not slow down an office
 that is idle.
 
 ## Sleeping is the normal state
 
 An office that is not working does not exist as a running machine, and **an
-employee that is not working costs nothing to run.**
+office that is not working costs nothing to run.**
 
 ```
    work arrives ──▶ machine starts ──▶ works ──▶ idle ──▶ sleeps
@@ -54,11 +65,11 @@ conversation live off the machine entirely. So waking is a restore: the
 filesystem comes back, the configuration changes made since the snapshot are
 applied on top, and the conversation is rehydrated before the agent starts.
 
-The practical consequence is the one customers notice. **An employee that wakes
+The practical consequence is the one customers notice. **A huma whose office wakes
 on Thursday still has what it did on Monday.** A repository it cloned is still
 cloned. A file it left itself is still there. A conversation that stopped
 mid-thread continues rather than beginning again. The machine not existing for a
-week is not an event the employee experiences.
+week is not an event the huma experiences.
 
 ### The first request after sleeping waits
 
@@ -95,8 +106,8 @@ So the controls are structural rather than a ceiling:
 | **Size** | A smaller machine has a lower hourly price. See [Machine sizes](/docs/cloud/sizes) |
 | **Idle timeout** | A shorter one means fewer hours awake. See [Scaling and sleep](/docs/cloud/scaling) |
 
-Because each employee carries its own size and its own timeout, these are per
-employee decisions rather than one setting for the account. An office that
+Because each office carries its own size and its own timeout, these are per
+office decisions rather than one setting for the account. An office that
 handles inbound calls during business hours and one that runs a nightly
 reconciliation want opposite answers, and they can have them.
 
@@ -114,12 +125,20 @@ to stay off.
 
 ## Configuration is read at startup
 
-An office reads its settings once, when it starts, and holds them for as long as
-that machine lives.
+An office reads most of its settings when it starts. A change to the huma that runs
+on it lands at one of two times:
 
-| Changing | Applies |
+| Changing the huma's | Applies |
 | --- | --- |
-| Skills, model provider, secrets, plugins, protocols | At the next restart |
+| Soul, operating text, identity, memory | Straight away, while the office runs |
+| Skills, model (**Thinks with**), secrets, plugins, protocols, other settings | When the office's agent restarts |
+
+You do not have to remember which changes are waiting. When something has been
+changed and not yet applied, the console says so and names the specific changes.
+**Apply now** restarts the office's agent so that they take effect; it does not
+replace the machine.
+
+Changes to the machine itself, such as its size, apply when the machine is replaced.
 
 <Callout type="warn">
   **Restarting means replacing the machine, not rebooting it.**
@@ -133,10 +152,6 @@ There is a gap in service while the new machine starts, usually a few minutes.
 Work that arrives during the gap waits for the new machine. See
 [Machine lifecycle](/docs/cloud/lifecycle#restarts-and-deploys).
 
-You do not have to remember which changes are waiting. When something has been
-changed and not yet applied, the console says so and names the specific changes,
-with a control to apply them.
-
 ## What else runs here
 
 Offices are the common case, but they are not the only thing. Cloud browsers and
@@ -147,13 +162,16 @@ breakdown separates what it can identify as an office from what it cannot.
 
 Use the [Humanik Cloud API](/docs/api-reference/cloud) when you want a view
 across everything, and the office's own endpoints when you are working with one
-employee. The office route is narrower, and it can be granted to someone
-responsible for a single employee without giving them the whole account.
+office. The office route is narrower, and it can be granted to someone
+responsible for a single office without giving them the whole account.
+
+A huma on [managed agents](/docs/managed-agents) has no office and no machine of its own, so
+none of this page applies to it. It is billed for model use only.
 
 <Callout type="warn">
   **Do not create or delete an office as a service.** Creating an office through
   [Create an office](/docs/api-reference/offices/offices/createOffice) sets up its
-  identity, its vault and its data access alongside the machine. A bare service
+  identity and its data access alongside the machine. A bare service
   has none of that, and deleting the service alone leaves an office whose machine
   no longer exists.
 </Callout>
@@ -161,7 +179,7 @@ responsible for a single employee without giving them the whole account.
 ## What is not guaranteed
 
 - **Files are saved when the machine stops normally.** Sleeping, a shut down and
-  a restart all save the employee's working folder first. A machine that is
+  a restart all save the huma's working folder first. A machine that is
   ended without warning, such as one that crashes, can lose the changes made
   since it started. The next machine restores the last saved copy. See
   [When a machine crashes](/docs/cloud/lifecycle#when-a-machine-crashes).
@@ -184,6 +202,6 @@ responsible for a single employee without giving them the whole account.
   <Card
     title="Spending"
     href="/docs/spend"
-    description="The two meters, and which one can be capped."
+    description="The two meters, the billing modes, and which one can be capped."
   />
 </Cards>

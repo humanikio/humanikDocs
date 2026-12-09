@@ -33,7 +33,9 @@ Most services sleep when idle and cost much less. See the
 
 ### Offices
 
-The machine behind one AI employee. Set with `instanceType`. The default is `pro`.
+The machine a [huma](/docs/humi) runs on when it runs on an office. Set with `instanceType`. The default is `pro`.
+
+A huma on [managed agents](/docs/managed-agents) has no machine of its own, so it has no machine time: it is billed for model use only. See [Billing and fallback](/docs/managed-agents/billing-and-fallback).
 
 | `instanceType` | vCPU | Memory | Per hour | Awake all month |
 | --- | --- | --- | --- | --- |
@@ -185,8 +187,8 @@ and 365 hours at $0.1260: about $70.37.
 ## Seeing what you have spent
 
 The console shows machine time on the Billing page and on each service's Usage
-tab, broken down by service. Each office is matched to its employee, so you can
-see which employee a cost belongs to.
+tab, broken down by service. Each office is matched by name, so you can
+see which office a cost belongs to.
 
 There are two kinds of figure, and only one of them is money:
 
@@ -203,7 +205,7 @@ For what you paid, use the charged figures:
 | Charges over a window, for a chart | [Get a compute charge series](/docs/api-reference/billing/compute/getComputeChargeSeries) |
 | Each hourly charge, with the balance before and after and what top ups did | [List compute bills](/docs/api-reference/billing/compute/listComputeBills) |
 | What each service was charged over a window | [Get compute charges by service](/docs/api-reference/billing/compute/getComputeByService) |
-| One service's charges and its employee's model use, together | [Get usage for one service](/docs/api-reference/billing/compute/getComputeServiceUsage) |
+| One service's charges and its office's model use, together | [Get usage for one service](/docs/api-reference/billing/compute/getComputeServiceUsage) |
 
 [Get estimated compute spend](/docs/api-reference/billing/compute/getComputeSpendSummary)
 is the running time estimate. Use it to see what is running now, not to answer

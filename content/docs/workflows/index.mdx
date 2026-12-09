@@ -1,9 +1,10 @@
 ---
+icon: pebble-flowchart
 title: Workflows
-description: When to draw the steps, and when to ask an employee.
+description: When to draw the steps, and when to ask a huma.
 ---
 
-An AI employee decides what to do. A workflow decides what always happens.
+A huma decides what to do. A workflow decides what always happens.
 
 Both get work done, and they are not interchangeable. Choosing between them is
 the first real design decision on this platform, so it is worth being precise
@@ -17,7 +18,7 @@ mistake for each other.
 | | What it is |
 | --- | --- |
 | **Webhooks** | The inbound door. A URL an outside system posts to |
-| **AI Subscriptions** | When something lands, send this prompt to these employees |
+| **AI Subscriptions** | When something lands, send this prompt to these humi |
 | **Workflows** | When something lands, walk these steps |
 
 One inbound payload can start both automations at once. They run independently
@@ -26,14 +27,14 @@ and neither knows about the other.
 ```
     incoming payload
           │
-          ├──▶  AI Subscription  ──▶  an employee is asked to handle it
+          ├──▶  AI Subscription  ──▶  a huma is asked to handle it
           │
           └──▶  Workflow         ──▶  fixed steps run in order
 ```
 
 That picture is the whole distinction:
 
-> **An AI subscription asks an employee to handle it. A workflow performs fixed
+> **An AI subscription asks a huma to handle it. A workflow performs fixed
 > steps.**
 
 ## Choosing between them
@@ -41,7 +42,7 @@ That picture is the whole distinction:
 The question is not which is more capable. It is **where you want the judgement
 to happen.**
 
-| | Ask an employee | Draw a workflow |
+| | Ask a huma | Draw a workflow |
 | --- | --- | --- |
 | The steps are | Decided each time | Fixed in advance |
 | You can predict what happens | Broadly | Exactly |
@@ -50,18 +51,18 @@ to happen.**
 | Reading what it did | The conversation | Each step, in order |
 | Changing it | Edit instructions | Edit the graph |
 
-Give an employee the whole job and you have traded a sequence you can inspect
+Give a huma the whole job and you have traded a sequence you can inspect
 for a decision you have to trust. Sometimes that trade is right, because the
 work genuinely varies. Often it is not.
 
 **A good rule:** if you would write the procedure down for a new hire and expect
 them to follow it exactly, draw it. If you would explain the goal and let them
-work it out, ask an employee.
+work it out, ask a huma.
 
 ### Most real automations want both
 
 The two are not rivals, and the interesting designs use them together. One step
-in a workflow can hand work to an AI employee, which means the mechanical part
+in a workflow can hand work to a huma, which means the mechanical part
 stays deterministic and judgement enters at exactly the point you choose.
 
 Take a lead that arrives from a form:
@@ -70,7 +71,7 @@ Take a lead that arrives from a form:
   new lead
     │
     ├─ 1. look up the contact          fixed
-    ├─ 2. ask an employee to qualify   judgement
+    ├─ 2. ask a huma to qualify        judgement
     ├─ 3. tag the contact              fixed
     └─ 4. wait 3 days, then follow up  fixed
 ```
@@ -78,14 +79,14 @@ Take a lead that arrives from a form:
 Step 2 is the only place anything is decided. Steps 1, 3 and 4 happen the same
 way every time, and you can read them off the graph without running anything.
 
-Handing the whole thing to an employee would work. It would also mean the
+Handing the whole thing to a huma would work. It would also mean the
 tagging and the follow-up are decisions rather than guarantees.
 
 <Callout>
-  **The handoff is one direction.** A workflow hands work to an employee and
-  carries on. The employee's reply lands in its own conversation rather than
+  **The handoff is one direction.** A workflow hands work to a huma and
+  carries on. The huma's reply lands in its own conversation rather than
   coming back as a value the next step can use. Design the steps after the
-  handoff so they do not depend on what the employee said.
+  handoff so they do not depend on what the huma said.
 </Callout>
 
 ## How a workflow starts
@@ -175,7 +176,7 @@ Worth knowing before you design around it.
 | --- | --- |
 | **Loop or repeat** | A workflow runs forward once. There is no going back to an earlier step |
 | **Branch on failure** | There is no "if this step fails, do that instead" step |
-| **Use an employee's answer** | The handoff is one direction, as above |
+| **Use a huma's answer** | The handoff is one direction, as above |
 | **Restore an old version** | Snapshots are readable. Bringing one back means saving it again as a new version |
 | **Create a task** | There is no task step. To make sure someone follows up, open a deal with Create Opportunity and text them with Notify User |
 
@@ -219,14 +220,14 @@ from start to finish, with the prompt to use and what you still do yourself.
     description="Ordering, connections, fields, and letting Nova build it for you."
   />
   <Card
-    title="Offices and employees"
-    href="/docs/offices-and-employees"
+    title="Humi"
+    href="/docs/humi"
     description="What a workflow hands a step to."
   />
   <Card
     title="Skills and protocols"
-    href="/docs/skills-and-protocols"
-    description="Shaping how an employee handles what it is given."
+    href="/docs/humi/skills"
+    description="Shaping how a huma handles what it is given."
   />
   <Card
     title="Workflows API"

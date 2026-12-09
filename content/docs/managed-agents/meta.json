@@ -1,0 +1,15 @@
+{
+  "title": "Managed agents",
+  "root": true,
+  "pages": [
+    "---Start here---",
+    "index",
+    "how-it-is-built",
+    "one-turn",
+    "---How it behaves---",
+    "approvals-and-cards",
+    "billing-and-fallback",
+    "limits",
+    "security"
+  ]
+}

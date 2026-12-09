@@ -1,0 +1,94 @@
+---
+icon: pebble-integration
+title: When a call fails
+description: How a failed plugin call is recorded, the Last call failed banner, and the one grouped bell notice per huma and plugin.
+---
+
+Humi call plugins on their own, often while nobody is looking. So a failed call is recorded and
+reported rather than lost.
+
+## What counts as a failure
+
+Every call a huma makes to your software is recorded against the plugin it used, with its
+outcome. A call **fails** when the answer is not a `2xx`, or when there is no answer at all: a
+timeout, or a site that could not be reached.
+
+No status is treated as an ordinary business answer. A `402` from a card the bank declined is
+still a failed call and is still reported; you decide what it means. A call that Humanik refused
+before sending, for example for a bad path, is an error the huma reads and corrects, not a
+failure of your software. See
+[What every call is checked against](/docs/plugins/calling#what-every-call-is-checked-against).
+
+## The Last call failed banner
+
+A failure is written onto the plugin itself: when it happened and a short summary of what came
+back. The plugin's **Overview** page shows it at the top:
+
+```
+Last call failed 3 minutes ago: GET /v1/balance returned 401
+```
+
+When the call reported an error of its own, such as a timeout, the summary is that error
+instead.
+
+<Callout type="warn">
+  **There is no way to dismiss the banner on a huma's plugin page today.** It shows the most
+  recent failure, and it stays after later calls succeed, until a newer failure replaces it. Read
+  its time to judge whether it is still current, and [check the plugin](/docs/plugins/checking)
+  to see whether it works now.
+</Callout>
+
+## The bell notice
+
+A failure also puts a notice in the console's bell, titled with the plugin's name:
+
+```
+Stripe call failed
+```
+
+Its details are **Plugin**, **Response status** (when there was one) and **What happened**.
+
+**Who is told** depends on where the huma runs, and is decided by the
+[Humanik IAM layer](/docs/access-control), not by a list someone keeps.
+
+| The huma runs | Told | Clicking it opens |
+| --- | --- | --- |
+| In an office | Everyone with `office:read` on that office | The office's logs, filtered to that plugin |
+| Anywhere else | Everyone with `huma:inspect` on the huma | The huma's plugin page |
+
+Being able to fix the plugin is not required. Someone who can see the evidence is told, even if
+someone else has to make the change. How the bell works in general is on
+[Notifications](/docs/notifications).
+
+### One notice per huma and plugin
+
+A plugin that keeps failing does not fill your bell. Failures are grouped into **one notice per
+huma and plugin**.
+
+- While the notice is unread, each new failure updates it with the latest answer and moves it to
+  the top, **without pinging again**.
+- Once you read it, the next failure pings again.
+- Every failure is still recorded, whether it pinged or not.
+
+The notice is shown in the console only. No failure is sent by email or text message.
+
+## What to do with a failure
+
+| What came back | Look at |
+| --- | --- |
+| `401` or `403` | The sign-in. The credential was rejected, or the sign-in type is wrong. See [How a plugin signs in](/docs/plugins/sign-in) |
+| `404` | The path. The skill may describe an endpoint the API does not have. See [Plugin skills](/docs/plugins/skills#when-a-skill-and-a-connection-disagree) |
+| `400` or `422` | The arguments. Declare the endpoint so its parameters are documented, or check the defaults in [Settings](/docs/plugins/settings) |
+| A timeout | Your software took longer than 30 seconds. See [Limits and safety](/docs/plugins/limits) |
+| An answer from the service itself, such as a declined card | Nothing on the plugin. The call worked; the service said no |
+
+Then ask Nova to [check the plugin](/docs/plugins/checking). A check makes one real call from the
+same place the huma's calls are made, and changes nothing.
+
+## Next steps
+
+<Cards>
+  <Card title="Checking a plugin" href="/docs/plugins/checking" description="One real call, and exactly what came back." />
+  <Card title="Notifications" href="/docs/notifications" description="The bell, and how the IAM layer decides who is told." />
+  <Card title="Limits and safety" href="/docs/plugins/limits" description="What a call may take, and what it may reach." />
+</Cards>

@@ -79,7 +79,7 @@ refused.
 
 ## Waiting for an answer
 
-When an agent messages an AI employee during a run, it does not have to wait an hour for
+When an agent messages a huma during a run, it does not have to wait an hour for
 the reply. [List messages](/docs/api-reference/humachat/messages/listMessages) with
 `after` set to its own message's ID and `wait=50` holds for up to 50 seconds and returns
 as soon as someone else writes.
@@ -89,8 +89,9 @@ curl "$HOS_API/group-chats/gc_a1b2c3/messages?workspaceId=ws_a1b2c3&after=msg_d4
   -H "Authorization: Bearer $HOS_KEY"
 ```
 
-If the answer comes back with `timedOut: true`, the employee is still working, so the
-agent asks again the same way. Waking an employee can take a few minutes. A reply that
+If the answer comes back with `timedOut: true`, the huma is still working, so the
+agent asks again the same way. A huma on an office that was asleep can take a few
+minutes to wake. A reply that
 arrives after the agent stopped waiting is in its inbox on the next run.
 
 ## When the steps change

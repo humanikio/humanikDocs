@@ -1,132 +1,104 @@
 ---
 title: Tools your machine does not hold
-description: Where the credentialed half of a turn runs, on Humanik's servers and never on your machine.
+description: "Where the credentialed half of a turn runs: in Humanik Cloud, where the huma runs, and never on your machine. A worked example, setup, and what to check when a tool is missing."
 ---
 
-An employee running on your machine can do two kinds of thing in one breath: work
+A huma that thinks with your machine can do two kinds of thing in one turn: work
 on your computer, and work that needs a company credential your computer has no
 business holding.
 
-It does the first here and the second in Humanik Cloud: on managed agents for a
-huma that runs there, or in its office for a huma on an office. It does not
-experience them as different. That split is the point of this page, and it is what makes it
-reasonable to run real work on a laptop.
+It does the first on your machine and the second in Humanik Cloud: on managed
+agents for a huma that runs there, or in its office for a huma on an office. It
+does not experience them as different. That split is the subject of this page,
+and it is what makes it reasonable to run real work on a laptop.
 
-The split exists because a machine in **Claude Code run mode** runs a **capable
-agent** rather than serving pure inference. It has tools of its own, on your
-computer, so a turn spans two places at once. This page assumes that run mode
-throughout. What runs on the Humanik Cloud side, and how its tools are served,
-is on [Inside an office](/docs/cloud/inside-an-office) for an office, and on
-[Managed agents](/docs/workplaces/managed-agents) for managed agents.
+The split exists because a machine in **Claude Code run mode** (Tether Runtime)
+runs a capable agent rather than only answering model calls. It has tools of its
+own, on your computer, so a turn spans two places at once. The mechanism is
+[Cloud Hands](/docs/devices/cloud-hands). What runs on the Humanik Cloud side is
+on [Managed agents](/docs/workplaces/managed-agents) and on
+[Inside an office](/docs/cloud/inside-an-office).
 
 <ToolSplit />
 
 ## Credentials stay in Humanik Cloud
 
-A huma's plugin credentials are kept in the huma's own vault, and they are used
-only where the huma runs: on managed agents, or in its office. Everything you
-connect to the huma, along with every tool HumanikOS ships, is available to the
-employee as tools with names.
+A huma's plugin credentials are kept in Humanik Cloud, and they are used only
+where the huma runs: on managed agents, or in its office. Everything you connect
+to the huma, along with every tool Humanik ships, is available to it as tools
+with names.
 
 **Your machine never learns any of it.** No key is written to it, sent to it, or
-readable from it. When the employee needs one, the call is made in Humanik Cloud
-and only the answer comes back.
+readable from it. When the huma needs one, the call is made in Humanik Cloud and
+only the answer comes back.
 
 That holds even for a machine you trust completely, and it matters more the less
 you own the machine: a contractor's laptop can run work against your billing
 system without ever being able to make that call on its own.
 
-## What the office brings to the turn
+## What Humanik brings to the turn
 
-Two kinds of tool, and they behave the same way from the employee's side.
+Two kinds of tool, and they behave the same way from the huma's side.
 
 ### The ones that ship
 
-Every office starts with a working set, without you configuring anything: its
+Every huma has a working set, without you configuring anything: its
 [contacts and conversations](/docs/crm), its
 [calendars and booking links](/docs/calendars), its
-[files and namespaces](/docs/namespaces), the
-[browsers](/docs/api-reference/browsers) it has been given, its own schedules,
-image generation, and the ability to read its own
-[skills](/docs/skills-and-protocols) and plugins.
-
-These are compiled into the office. There is nothing to enable and nothing that
-can drift.
+[files and namespaces](/docs/namespaces), HumaChat, image generation, and the
+ability to read its own skills and plugins.
 
 ### The ones you connect
 
-Everything else comes from a [plugin](/docs/plugins). Each endpoint
-you declare and enable becomes a tool the employee can call by name, with its own
-parameter schema, and the credential stays where you put it. See
-[Plugin skills](/docs/plugins/skills) for how the employee is taught to
-use one, and [Creating a plugin](/docs/plugins/creating) for declaring
-the endpoints.
+Everything else comes from a [plugin](/docs/plugins). The huma calls a plugin
+through Humanik's plugin tools, and the credential stays where you put it. See
+[Plugin skills](/docs/plugins/skills) for how the huma is taught to use one.
 
-<Callout>
-  **A plugin cannot take over a tool that ships.** Names are resolved
-  against the built in set first, and only a miss falls through to your
-  plugins, so a plugin reusing a shipped name is ignored rather than
-  shadowing it. Two plugins declaring the same name keep the first and warn
-  about the second.
-</Callout>
+## How the call crosses
 
-## How the call actually crosses
-
-What happens next depends on which run mode your machine is in, and the
-difference is worth knowing because it changes what a turn feels like. The full path
-of one call, and the services it passes through, is on
+What happens depends on the machine's run mode. The full path of one call, and
+the services it passes through, is on
 [How a tool call travels](/docs/devices/tool-calls).
 
-<Tabs items={['Claude Code run mode, an agent', 'Ollama run mode, a model']}>
+<Tabs items={['Claude Code run mode (Tether Runtime)', 'Ollama run mode (Tether Model)']}>
 
-<Tab value="Claude Code run mode, an agent">
+<Tab value="Claude Code run mode (Tether Runtime)">
 
 The agent on your machine calls the tool and waits. The call travels up the same
-connection your machine already holds, and HumanikOS routes it to where the
-huma runs. On managed agents it runs in a fresh process that holds the huma's
-credential for that one call. On an office, the office runs it with the
-credential it holds. The result comes back down. The agent picks up in the same turn, exactly where it stopped.
+connection your machine already holds, and Humanik routes it to where the huma
+runs. On managed agents, a plugin call runs in a fresh process that holds the
+huma's credential for that one call. On an office, the office runs it with the
+credential it holds. The result comes back down, and the agent picks up in the
+same turn, exactly where it stopped.
 
 This is what makes a single instruction like "reconcile this local file against
 last month's payouts" work: the reading and the writing happen on your disk, the
-payout lookup happens in Humanik Cloud, and there is no round trip through a person
-in between.
+payout lookup happens in Humanik Cloud, and no person has to carry anything
+between them.
 
-**The office's tools are offered on every turn.** Your machine receives the list
-with each message and keeps nothing between them. A plugin you add appears
-on the next message after the office restarts, with nothing to change on your
-machine. Tools that belong to the office's own agent framework, such as its shell,
-run only inside the office and cannot be used from your machine.
+**The tool list is sent with every turn.** Your machine keeps nothing between
+turns, so there is nothing to change on the machine when the huma's plugins
+change.
 
-**A tool call has a time limit.** A plugin endpoint gets about 30 seconds, and a tool
-HumanikOS ships gets up to 2 minutes from your machine. A tool that takes longer fails
-with an error the agent can read, rather than leaving it blocked for the rest of
-the turn.
-
-**Pictures reach your machine when the tool returns one.** A picture attached
-to a chat message, for example, arrives as an image the agent can see, along
-with the tool's text. Very large pictures are left out and the text says so.
+**A plugin call has a time limit.** On managed agents it gets 30 seconds. A call
+that takes longer fails with an error the agent can read, and the turn goes on.
 
 </Tab>
 
-<Tab value="Ollama run mode, a model">
+<Tab value="Ollama run mode (Tether Model)">
 
-A local model is a model, so it ends its turn by saying which tool it wants and
+A local model is a model, so it ends its step by saying which tool it wants and
 stopping. Humanik Cloud runs the tool, where the huma runs, and starts the next
-turn with the result already in hand.
+step with the result already in hand.
 
 The tool still runs in Humanik Cloud, with the huma's credentials, and your
 machine still never sees them.
 
 <Callout>
   **On a machine in Ollama run mode there is no local half.** The machine has no
-  tools, no working directory, and no connectors, because a model has nothing to
-  apply them to. Every tool in the turn runs in Humanik Cloud. The page you are
-  reading still applies, it is just that the split it describes has only one
-  side.
-
-  Everything about acting on your own computer needs
-  [Claude Code run mode](/docs/devices/run-modes).
+  tools, no working folder and no connectors, because a model has nothing to
+  apply them to. Every tool in the turn runs in Humanik Cloud. Acting on your own
+  computer needs [Claude Code run mode](/docs/devices/run-modes).
 </Callout>
 
 </Tab>
@@ -134,9 +106,10 @@ machine still never sees them.
 </Tabs>
 
 <Callout type="warn">
-  **OpenClaw run mode does not do this at all.** It brings its own tools and
-  calls the platform itself, so no office tool is offered to it. It is also not
-  available yet.
+  **OpenClaw run mode does not do this.** OpenClaw is experimental, and it gets
+  no Humanik tools: it runs the turn with only its own local tools. A huma that
+  needs its plugins on a turn your machine runs needs Claude Code. See
+  [OpenClaw](/docs/devices/frameworks/openclaw).
 </Callout>
 
 ## A worked example
@@ -154,85 +127,60 @@ leaves it, and no copy is uploaded.
 </Step>
 
 <Step>
-**It calls `stripe_list_payouts`.** That call does not run here. It goes up to
-Humanik Cloud, which uses the Stripe key from the huma's vault, makes the
-request, and sends back only the response.
+**It calls the Stripe plugin for the payouts.** That call does not run on your
+machine. It goes up to Humanik Cloud, which uses the Stripe key from the huma's
+plugin, makes the request, and sends back only the response.
 </Step>
 
 <Step>
-**It compares the two** and writes the summary to a path you allowed.
+**It compares the two** and writes the summary to a path your ceiling allows.
 </Step>
 
 </Steps>
 
 Steps 1 and 3 happen on your hardware under your ceiling. Step 2 happens in
-Humanik Cloud under the huma's permissions. The employee does not distinguish between
-them, because from where it sits they are all just tools.
+Humanik Cloud under the huma's roles. The huma does not tell them apart, because
+from where it sits they are all tools.
 
 **Local files stay local.** Humanik Cloud never sees `~/finance/2026-08.csv`. It
-sees a request for a list of payouts, and answers it.
+sees a request for a list of payouts, and answers it. The payouts list, in turn,
+is on your machine for the rest of the turn, because the agent there has to read
+it. See [What your machine holds](/docs/devices/trust).
 
 ## The credential never enters the conversation
 
-This is worth stating on its own, because the obvious implementation gets it
-wrong.
-
-The employee supplies arguments. Humanik Cloud attaches the credential to the
-outgoing request. At no point is a key placed in the employee's context, which
-means it is not in the transcript, not in any log that captures one, and not in
+The huma supplies arguments. Humanik Cloud attaches the credential to the
+outgoing request. At no point is a key placed in the huma's context, which means
+it is not in the transcript, not in any log that captures one, and not in
 anything that travels to your machine.
 
-The value is read from the huma's vault for the call, not from anything the
-model said.
-
-**Arguments the endpoint did not declare are dropped rather than forwarded.** If
-a model invents a parameter, it does not reach the third party. An unfilled
-placeholder in a path is refused rather than sent literally.
+**Arguments the plugin did not declare are not sent.** If a model invents a
+parameter, it does not reach the other company's system.
 
 ## Setting it up
 
 <Steps>
 
 <Step>
-**Connect what the huma needs.** Create the [plugins](/docs/plugins)
-on the huma's Plugins page, declare each endpoint you want callable with every parameter given
-a location, and point them at a secret group. A tenant vault group is the right
-home for anything shared across employees.
+**Connect what the huma needs.** Add the [plugins](/docs/plugins) the huma
+needs, with their credentials.
 </Step>
 
 <Step>
-**Restart the office.** The callable set is built when the office starts.
-Declaring an endpoint on a running office does not add the tool until it comes
-back up.
+**Set up your machine** in Claude Code run mode, which is the one that behaves
+like an agent, and set the ceiling for the local half. The default is read only.
+The ceiling governs what happens on your computer and has no effect on what the
+huma may do in Humanik Cloud.
 </Step>
 
 <Step>
-**Enrol your machine** and choose Claude Code run mode, which is the one that
-behaves like an agent. [Connect your own machine](/docs/devices) covers the whole
-install, and it is the point where you decide the ceiling.
-</Step>
-
-<Step>
-**Set the ceiling for the local half.** Only the tools you name are permitted on
-your machine, and the default is read only. This governs what happens on your
-computer and has no effect on what the office may do.
-</Step>
-
-<Step>
-**Choose the machine for the huma.** Set the huma's **Thinks with** to
-**Tether by Humanik** and pick the machine. See
-[Your own machines](/docs/workplaces/machines#setting-it-up).
-</Step>
-
-<Step>
-**Restart the office again** so it picks up the machine, then check the board:
-the employee's node changes shape when it is running on your hardware. See
-[how it looks](/docs/models/your-own-compute#how-it-looks-on-the-board).
+**Assign the machine to the workspace**, then choose it in the huma's
+**Thinks with** setting. Both are on [Set up a machine](/docs/devices/setup).
 </Step>
 
 </Steps>
 
-Then confirm the machine side is sound without spending anything:
+Then confirm the machine side without spending anything:
 
 ```bash
 humanikd verify     # everything this run mode needs
@@ -244,71 +192,51 @@ humanikd status     # what this machine is advertising right now
 **Your ceiling governs your machine, and only your machine.** Widening it does
 not widen what the huma may do in Humanik Cloud, and narrowing it does not
 restrict that.
-The ceiling exists to protect your computer, not to bound the employee.
 
-**The huma's permissions govern what runs in Humanik Cloud.** A plugin
-reaching an API is doing so with the credential the huma was given, and every
-call is checked against the huma's roles. It has no route back onto your
+**The huma's roles govern what runs in Humanik Cloud.** A plugin reaching an API
+does so with the credential the huma was given. It has no route back onto your
 machine.
 
-**Nothing upstream can widen your tools.** HumanikOS never sends a working
-directory or a permission mode. Local tools a job asks for are cut down to your
-ceiling, never widened. Humanik's tools are listed for the turn, but they run
-in Humanik Cloud, not on your machine.
+**Nothing upstream can widen your tools.** Humanik never sends a working folder
+or a permission mode. Local tools a job asks for are cut down to your ceiling,
+never widened.
 
-**The employee is told which is which.** It is briefed explicitly on the two
-trust domains rather than left to work out from a name whether a tool runs on
-your disk or in the office.
+**The huma is told which is which.** It is told plainly which tools run on your
+disk and which run in Humanik Cloud, rather than left to work it out from a name.
 
 ## When a tool is not there
 
-Almost always the plugin, not the device.
+Almost always the plugin, not the machine.
 
 <Steps>
 
 <Step>
-**Check the endpoint is declared and enabled**, and that every parameter says
-where it belongs. A parameter with no location is dropped at call time, which
-looks like a broken tool rather than a missing field.
+**Check the plugin on the huma.** It must be on, with its credential set. See
+[Checking a plugin](/docs/plugins/checking).
 </Step>
 
 <Step>
-**Check the plugin has a base address and a credential.** One with neither
-registers no tools at all. That is a valid thing to have, and the employee is
-told plainly that it has no callable endpoints rather than being invited to
-invent names.
+**Check the agent program.** On OpenClaw there are no Humanik tools at all. On
+Claude Code, run `humanikd verify` and `humanikd status`.
 </Step>
 
 <Step>
-**Restart the office.** The registry is built at boot, so a declaration added
-since the last start is not loaded.
+**On an office, restart it** if the plugin was added since it last started.
 </Step>
 
 </Steps>
 
 <Callout type="warn">
-  **Do not trust a message telling you the office needs redeploying.** When a
-  single tool is missing, the employee can report it as an out of date office.
-  One tool failing is not evidence of that, and a redeploy will not fix a
-  declaration problem. Work through the three steps above first.
+  **Do not trust a message telling you something needs redeploying.** When a
+  single tool is missing, the huma can describe it as an out of date office or
+  service. One tool failing is not evidence of that, and a redeploy will not fix
+  a plugin problem. Work through the steps above first.
 </Callout>
 
 ## Next steps
 
 <Cards>
-  <Card
-    title="A worked example"
-    href="/docs/devices/example"
-    description="Your own computer as an employee the whole team can send work to."
-  />
-  <Card
-    title="Plugins and secrets"
-    href="/docs/plugins"
-    description="Connecting software, and where its credentials live."
-  />
-  <Card
-    title="How work reaches your machine"
-    href="/docs/devices/how-work-reaches-it"
-    description="The connection the tool call travels back up."
-  />
+  <Card title="A worked example" href="/docs/devices/example" description="A computer in your office that a whole team can send work to." />
+  <Card title="Plugins" href="/docs/plugins" description="Connecting software, and where its credentials live." />
+  <Card title="How a tool call travels" href="/docs/devices/tool-calls" description="The path of one call, on managed agents and on an office." />
 </Cards>

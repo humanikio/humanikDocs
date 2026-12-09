@@ -3,9 +3,9 @@ title: Humanik Cloud
 description: What runs on Humanik Cloud, how each service gets its own machines, and how the pieces fit together.
 ---
 
-Humanik Cloud is where everything that runs for your account lives: the offices
-behind your AI employees, cloud browsers, and web services you deploy from your
-own code. You do not manage servers. You describe a service, and Humanik Cloud
+Humanik Cloud is where everything that runs for your account lives: the
+[managed agents](/docs/managed-agents) service and the offices your [humi](/docs/humi) run on,
+cloud browsers, and web services you deploy from your own code. You do not manage servers. You describe a service, and Humanik Cloud
 starts machines for it when there is work, stops them when there is not, and
 bills for the time they run.
 
@@ -21,21 +21,22 @@ API, keys and permissions.
 
 | Part of HumanikOS | How it uses Humanik Cloud |
 | --- | --- |
-| [Offices and AI employees](/docs/offices-and-employees) | Each office runs on its own machine here. See [Offices](/docs/cloud/offices) |
+| [Humi](/docs/humi) and [Workplaces](/docs/workplaces) | A huma runs on managed agents, a shared service here, or on an office, which runs on its own machine here. See [Managed agents](/docs/managed-agents) and [Offices](/docs/cloud/offices) |
 | [Cloud browsers](/docs/api-reference/browsers) | Each browser runs on its own machine here |
 | [Billing and spend](/docs/spend) | Machine time is charged every hour from your prepaid credit balance |
 | [The Humanik IAM layer](/docs/access-control/actions) | `cloud:read` lets someone see every service, deployment and log. `cloud:manage` lets them create, deploy and configure services |
-| [Devices](/docs/devices) | The other place work can run: a computer you own, enrolled into a workspace |
+| [Tether](/docs/devices) | A computer you own that a huma thinks with. Your machine thinks. Humanik acts: the huma still runs here, and its tool calls, secrets and permission checks stay here |
 
 ## What runs here
 
 | Service | What it is | Sized by |
 | --- | --- | --- |
-| **Office** | The machine behind one AI employee. Holds its files, credentials and tools | A machine size: `pro`, `pro-max` or `pro-ultra` |
-| **Cloud browser** | A browser an employee or a person can drive | A machine size: `standard` or `pro` |
+| **Managed agents** | The shared service that runs humi with no machine of their own, on the Humanik Nova Framework. See [Managed agents](/docs/managed-agents) | Not sized by you. There is no machine time, only model use |
+| **Office** | A machine a huma can run on. Holds the huma's files and tools while it works there, and adds a phone, a browser and a calendar. An office can also be blank, with no huma | A machine size: `pro`, `pro-max` or `pro-ultra` |
+| **Cloud browser** | A browser a huma or a person can drive | A machine size: `standard` or `pro` |
 | **Web service** | Your own app, built and run from a GitHub repository | vCPU and memory, chosen separately |
 
-Each has its own page: [Offices](/docs/cloud/offices) and
+Each has its own page: [Managed agents](/docs/managed-agents), [Offices](/docs/cloud/offices) and
 [How a web service works](/docs/cloud/how-web-services-work). Cloud browsers are covered in the
 [Browsers API](/docs/api-reference/browsers).
 
@@ -50,6 +51,9 @@ deploy or per service.
 | Office | `pro`, 4 vCPU, 8 GB | $0.25 | $182.50 |
 | Cloud browser | `standard`, 2 vCPU, 4 GB | $0.25 | $182.50 |
 | Web service | 0.5 vCPU, 2 GB | $0.0425 | $31.00 |
+
+A huma on managed agents adds no machine time: it is billed for model use only. See
+[Billing and fallback](/docs/managed-agents/billing-and-fallback).
 
 Machine time is charged every hour from your prepaid credit balance, and no
 budget limits it. See [How you are charged](/docs/cloud/pricing#how-you-are-charged).
@@ -97,7 +101,7 @@ The console shows when a service has changes that are not applied yet.
   <Card
     title="Offices"
     href="/docs/cloud/offices"
-    description="How an employee's machine sleeps, wakes and keeps its work."
+    description="How an office's machine sleeps, wakes and keeps its work."
   />
   <Card
     title="Inside an office"
@@ -187,7 +191,7 @@ The console shows when a service has changes that are not applied yet.
   <Card
     title="Who can do what"
     href="/docs/cloud/access"
-    description="Roles, giving access to people and humas, and what is recorded."
+    description="Roles, giving access to people and humi, and what is recorded."
   />
   <Card
     title="Agents and Humanik Cloud"

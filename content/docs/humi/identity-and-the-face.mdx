@@ -1,38 +1,99 @@
 ---
 title: Identity and the face
-description: A huma's name, title and face, where they come from, and what the face tells you while it works.
+description: A huma's name, job title, description, picture and face, the limits on each, and the words and ring that say what it is doing in each workplace.
 ---
 
-A huma has a name, a title and a description, the same as a person does, and
-they go wherever it runs. It also has a face: the one way you can tell at a
-glance what every huma, person and workspace in HumanikOS is, and what it is
+A huma has a name, a job title and a description, the same as a person does, and
+they are shown wherever it appears. It also has a face, or a picture you choose,
+and a ring and a few words beside the face that tell you at a glance what it is
 doing right now.
 
-This page covers how a huma's face is made, what the ring and the words beside
-it tell you in each workplace, and how the face moves while the huma works. What
-a huma is, and what belongs to it, is on [Humi](/docs/humi).
+This page covers the identity fields and their limits, how a huma's face is
+made, what the ring and the words mean in each workplace, and how the face moves
+while the huma works. What a huma is, and what belongs to it, is on
+[Humi](/docs/humi).
+
+## The identity fields
+
+You set these in the **New huma** dialog, and change them with **Edit identity**
+on the huma's **Overview**. Changing them needs `huma:manage`.
+
+| Field | Limit | Notes |
+| --- | --- | --- |
+| **Name** | Required, up to 80 characters | Separate from the name of any office it runs on. Renaming one does not rename the other |
+| **Job title** | Up to 120 characters | Shown under the name |
+| **Description** | Up to 2,000 characters | What the huma does, in your words |
+| **Picture** | A link that starts with `https://`, up to 2,048 characters | Leave it empty to use the huma's own face |
+| **Emoji** | Up to 16 characters | Shown beside the name |
+
+A field over its limit is refused with `400` and `invalid_input`, and a message
+that names the field, for example "name is longer than 80 characters".
+
+The **Identity** part of the Overview also shows, to someone with
+`huma:inspect`: **Huma id**, **Service account**, **First office** (the first
+office it was placed on, if any), **Definition**, **Created** and **Last
+changed**. The service account is the identity the huma acts as; see
+[A huma acts with its own permissions](/docs/humi#a-huma-acts-with-its-own-permissions).
 
 ## How a huma looks
 
-Every huma has a face. You see it in HumaChat, on the Command board and
-wherever else it is listed, and it is the same face everywhere. People and
-workspaces are drawn too, each in their own way, so you can tell the three
-apart without reading a name.
+Every huma has a face. You see it in HumaChat, on the Command board, in the
+**Humi** list and wherever else it is listed. People and workspaces are drawn
+too, each in their own way, so you can tell the three apart without reading a
+name.
 
 <WhoIsWho />
 
-A huma's face is worked out from its ID: a shape, two neighbouring colours from
-the Humanik logo gradient, and round or oval eyes. Nothing is stored, so the
-face never changes, and two humi in one workspace rarely look alike.
+**With no picture, the face is worked out from the huma's ID:** a shape, two
+neighbouring colours from the Humanik logo gradient, and round or oval eyes.
+Nothing is stored for it, so the same huma looks the same everywhere, and two
+humi in one workspace rarely look alike.
 
 <EmployeeShapes />
 
+**With a picture, the picture is shown instead.** The link you save in
+**Picture** is stored on the huma, and every place that shows the huma shows
+that image, in a circle. Clear the field to go back to the generated face.
+
+**A small mark in the corner shows where it runs:** a cloud for managed agents,
+an office for an office, and a dashed circle for a huma that is not placed
+anywhere yet.
+
 ## What the face tells you
 
-The ring around the face, and the words next to it, show what the huma is
-doing right now. A person who is offline is drawn asleep in the same way.
+The ring around a generated face, and the words next to it, show what the huma
+is doing right now. A person who is offline is drawn asleep in the same way.
 
 <EmployeeStates />
+
+The words depend on where the huma runs, because an office has a machine that
+starts, stops and sleeps, and managed agents have none.
+
+| Words | Where | What it means |
+| --- | --- | --- |
+| **Ready** | Managed agents | Ready for work and not running anything now. There is no machine to start, so it answers at once |
+| **Working now** | Both | It is working on a turn |
+| **Waiting on you** | Managed agents | It asked a question or wants an approval, and nobody has answered yet. See [Waiting on you](/docs/humi/waiting-on-you) |
+| **Has an error** | Both | Its last run failed, or its office machine stopped with an error. The console shows the reason. On managed agents it shows for 24 hours, then the huma reads **Ready** again |
+| **Not live yet** | Managed agents | It is placed on managed agents, but managed agents are not running for it yet. It does not answer until they are |
+| **Online** | An office | The office is running and the huma is ready for work |
+| **Waiting on a task** | An office | The huma is busy, and its work is not finished yet |
+| **Starting up** | An office | The office machine is starting, or restoring the huma's working folder |
+| **Asleep** | An office | The office machine stopped after its idle timeout. New work, such as a message, starts it again |
+| **No huma** | An office | Shown for a blank office, with no huma placed on it. It cannot start |
+| **Not placed** | Nowhere | The huma has no workplace. It cannot run until you place it. See [Workplaces](/docs/workplaces) |
+| **Checking…** | Either | The console has not read the state yet |
+| **Archived** | Either | The huma is archived and cannot run. See [Archive and delete](/docs/humi/archive-and-delete) |
+
+On managed agents, when more than one is true at once, the console shows the
+first that applies in this order: **Working now**, **Waiting on you**, **Has an
+error**, **Ready**.
+
+A machine of yours that a huma thinks with shows **Online** or **Offline** in
+**Workplaces**, under **Machines**. That is the machine's state, not the
+huma's: see [Your own machines](/docs/workplaces/machines).
+
+## How the face moves while it works
 
 While a huma works, its face also moves with what it is doing:
 
@@ -51,43 +112,10 @@ The chat says the same thing in words beside the face, for example "Searching
 the web" or "Updating the CRM". If motion is turned off on your device, the
 faces stay still and the words still change.
 
-## The words in each workplace
-
-The figure above shows a huma on an office. The words beside the face depend on
-where the huma runs, because an office has a machine that starts, stops and
-sleeps, and managed agents have none.
-
-| Words | On an office | On managed agents | What it means |
-| --- | --- | --- | --- |
-| **Online** | Yes | | The office is running and the huma is ready for work |
-| **Ready** | | Yes | The huma is ready. There is no machine to start, so it can answer at once |
-| **Working now** | Yes | Yes | The huma is working on a turn |
-| **Waiting on a task** | Yes | | The huma is busy, and its work is not finished yet |
-| **Starting up** | Yes | | The office machine is starting, or restoring the huma's working folder |
-| **Asleep** | Yes | | The office machine stopped after its idle timeout. New work starts it again |
-| **Has an error** | Yes | Yes | A run or the machine stopped with an error. The reason is in the tooltip. On managed agents it shows for 24 hours, then the huma is Ready again |
-| **No huma** | Yes | | A blank office, with no huma placed on it. It cannot start |
-
-A machine of yours that a huma thinks with shows **Online** or **Offline** in
-**Workplaces**, under **Machines**. An offline machine is drawn asleep. What else
-differs between the places is on [Workplaces](/docs/workplaces).
-
 ## Next steps
 
 <Cards>
-  <Card
-    title="Humi"
-    href="/docs/humi"
-    description="What a huma is, and what stays the same no matter where it runs."
-  />
-  <Card
-    title="Workplaces"
-    href="/docs/workplaces"
-    description="Where a huma runs, and what changes between managed agents and an office."
-  />
-  <Card
-    title="HumaChat"
-    href="/docs/humachat"
-    description="Where you talk to a huma, wherever it runs."
-  />
+  <Card title="Waiting on you" href="/docs/humi/waiting-on-you" description="What a huma waits for, and how to find it." />
+  <Card title="Workplaces" href="/docs/workplaces" description="Where a huma runs, and what changes between managed agents and an office." />
+  <Card title="HumaChat" href="/docs/humachat" description="Where you talk to a huma, wherever it runs." />
 </Cards>

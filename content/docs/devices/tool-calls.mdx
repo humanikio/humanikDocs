@@ -1,41 +1,38 @@
 ---
 title: How a tool call travels
-description: How an office sandbox's tools are bridged to an agent on your machine, and the path one call takes there and back.
+description: "How a huma's Humanik tools are bridged to an agent on your machine, and the path one call takes there and back, for a huma on managed agents and for a huma on an office."
 ---
 
-An agent running on your machine can use the same tools as the office it works for:
-its contacts, calendars, files and browsers, and every endpoint your plugins add.
-It never holds the credentials those tools use. This page explains how that works,
-which services are involved, and what crosses the connection between your machine and
-HumanikOS.
+An agent running on your machine can use the same Humanik tools as the huma it
+thinks for: its contacts, calendars, files, HumaChat, and its plugins. It never
+holds the credentials those tools use. This page shows the path one tool call
+takes, which services it passes through, and what crosses the connection between
+your machine and Humanik Cloud.
 
-It applies to a machine in **Claude Code run mode**. A machine in Ollama run mode
-works differently, see [Tools your machine does not hold](/docs/devices/office-tools).
-How the same tools reach the agent inside the office itself is on
-[Inside an office](/docs/cloud/inside-an-office).
+It applies to a machine in **Claude Code run mode** (Tether Runtime). The six
+steps in short are on [Cloud Hands, in six steps](/docs/devices/cloud-hands). A
+machine in Ollama run mode (Tether Model) only answers model calls, so Humanik
+Cloud runs every tool itself. OpenClaw gets no Humanik tools.
 
-## Two environments, three ways an agent acts
+## Two places, three ways an agent acts
 
-An agent on your machine works across **two** environments at once: your machine and the
-office it works for. It never experiences them as separate — they are all tools with names —
-but where a tool runs decides what it can touch and what crosses your connection.
+An agent on your machine works across **two** places at once: your machine, and
+Humanik Cloud where the huma runs. It never experiences them as separate, because
+everything is a tool with a name. But where a tool runs decides what it can touch
+and what crosses your connection.
 
 <WhereToolsRun />
 
-Modes 1 and 2 stay on your machine. Mode 3 is the one this page is about: the agent reaches
-the office's tools over a bridge, and each call runs in the office sandbox, not on your
-hardware.
+Modes 1 and 2 stay on your machine. Mode 3 is what this page is about: the agent
+reaches the huma's Humanik tools over a bridge, and each call runs in Humanik
+Cloud, not on your hardware.
 
 ## The bridge
 
-Every office has an **office sandbox**: a machine HumanikOS runs for that office. It holds
-the office's tools, its plugins and the credentials they use.
-
-The tools form one **tool catalog**. The office's own agent uses that catalog inside the
-sandbox. When an employee's turn runs on your machine instead, the catalog is **bridged**
-to a small MCP server that the humanikd daemon starts on your machine for that turn, so
-the agent there can call the office's tools as if they were its own. Each call still runs
-in the sandbox.
+When a turn runs on your machine, humanikd starts a small MCP server for that
+turn, named `hos`. It lists the Humanik tools this run may use, so the agent on
+your machine can call them as if they were its own. Each call still runs in
+Humanik Cloud.
 
 <ToolBridge />
 
@@ -43,95 +40,106 @@ in the sandbox.
 
 | Kind of tool | Where it comes from |
 | --- | --- |
-| Tools HumanikOS ships | Every office has them: contacts and conversations, calendars, files and namespaces, browsers, schedules, image generation, and reading its own skills |
-| Your plugin endpoints | Each endpoint a plugin declares and enables becomes its own named tool, with the parameters you described. See [Creating a plugin](/docs/plugins/creating) |
+| Tools Humanik ships | Contacts and conversations, calendars, files and namespaces, HumaChat, schedules, image generation, reading its own skills, and the rest of what the huma may use |
+| The huma's plugins | Called through Humanik's plugin tools, such as `hos_plugin_request`, which is given the plugin's id. See [Plugins](/docs/plugins) |
 
-Every office also has one general tool, `hos_plugin_request`, which calls a connected
-plugin by its name and a path. It covers endpoints nobody declared, so prefer the
-named tools when they exist.
+On your machine the agent sees each one as `mcp__hos__` followed by the tool's
+name, for example `mcp__hos__crm_list_contacts`. The agent also keeps its own
+tools and the connectors you set up on the machine, so one turn can mix both.
 
-On your machine the agent sees each office tool as `mcp__hos__` followed by the tool's
-name, for example `mcp__hos__crm_list_contacts`. `hos` is the name of the local MCP
-server humanikd starts. The agent also keeps its own tools and the connectors you set up
-on the machine, so one turn can mix both.
-
-**Not bridged:** the tools that belong to the office's agent framework itself, such as
-its shell. They only make sense inside the sandbox and cannot be used from your machine.
+**Not bridged:** tools that only the model provider runs, such as its own web
+search, and tools that belong to an office's own agent program, such as its
+shell. They only work where they are.
 
 ## One call, from start to finish
 
-<ToolCallFlow />
+The path depends on where the huma runs. From your machine's side it is the
+same: a request goes up the connection, and the result comes back down.
+
+<Tabs items={['A huma on managed agents', 'A huma on an office']}>
+
+<Tab value="A huma on managed agents">
+
+<ToolCallFlow place="managed" />
+
+On managed agents, a call from your machine is run exactly like any other tool
+call in the run. A Humanik tool runs on the Humanik API, checked against the
+huma's roles at the time of the call. A plugin call runs in a fresh process that
+reads its secret for that one call and then exits. See
+[One plugin call, step by step](/docs/managed-agents/security#one-plugin-call-step-by-step).
+
+</Tab>
+
+<Tab value="A huma on an office">
+
+<ToolCallFlow place="office" />
+
+On an office, the call runs in the office, with the credentials the office
+holds, the same way it does for the office's own agent. See
+[Inside an office](/docs/cloud/inside-an-office).
+
+</Tab>
+
+</Tabs>
 
 ## The services involved
 
 | Service | Its job in a tool call |
 | --- | --- |
-| **Office sandbox** | Holds the tool catalog and the credentials. Runs every office tool call, whichever machine the agent is on |
-| **HumanikOS API** | Decides where a turn runs: checks the machine is allocated to the workspace and online, attaches the office's tool list, and sends each tool request to the office the turn belongs to |
-| **Redis** | Carries work in both directions. Turns and tool results go down through a queue kept for the gateway instance holding your connection. Everything coming up, output and tool requests, goes out on a channel kept for that one turn |
-| **Gateway** | Holds the connection your machine opened. Passes everything through without reading it |
-| **humanikd** | Receives the turn, starts the agent, runs the local MCP server that bridges the office tools, and sends each call back up the connection |
+| **Managed agents** (agent loop) | For a huma on managed agents: sends the turn to your machine, receives each tool call, and runs it like any other call in the run |
+| **Humanik API** | Runs Humanik tools and checks the huma's roles. For a huma on an office, it also picks the machine from the workspace's machines, attaches the office's tool list, and sends each call to the office |
+| **Tool run layer** | For a huma on managed agents: runs each plugin call in its own process, with the secret for that one call |
+| **Office** | For a huma on an office: holds its tools and credentials, and runs each call |
+| **Redis** | Carries work both ways. Turns and tool results go down through a queue kept for the gateway instance holding your connection. Everything coming up goes out on a channel kept for that one turn |
+| **Gateway** | Holds the connection your machine opened, and passes everything through without reading it |
+| **humanikd** | Receives the turn, starts the agent, runs the local `hos` server, and sends each call back up the connection |
 
-The queue and the turn channel are the same two mechanisms described in
-[How work reaches your machine](/docs/devices/how-work-reaches-it). A tool call adds
-one round trip on each of them inside a turn that is already running.
+The queue and the turn channel are the two mechanisms described in
+[How work reaches your machine](/docs/devices/how-work-reaches-it). A tool call
+adds one round trip on each, inside a turn that is already running.
 
 ## What crosses your connection
 
 | Direction | Carries | Never carries |
 | --- | --- | --- |
-| Down to your machine | The turn, and the office's tool list: each tool's name, description and parameters | A credential, a file path on your machine, or a permission setting |
-| Up from your machine | A tool request: the tool's name and the arguments the agent chose | Who you are. The office is taken from the turn, not from the request |
+| Down to your machine | The turn, and the tool list: each tool's name, description and parameters | A credential, a path on your machine, or a permission setting |
+| Up from your machine | A tool request: the tool's name and the arguments the agent chose | Who you are, or which workspace. Humanik takes those from the turn |
 | Down again | The tool's result | The credential the tool used |
 
-**Your tool ceiling does not apply to office tools.** The ceiling in your config decides
-what an agent may do to your machine. Office tools never touch your machine: they run in
-the sandbox under the office's own permissions. See
+**Your tool ceiling does not apply to Humanik's tools.** The ceiling decides what
+an agent may do to your machine. Humanik's tools never touch your machine: they
+run in Humanik Cloud under the huma's roles. See
 [Three limits, and none can widen another](/docs/devices#three-limits-and-none-can-widen-another).
 
 ## Limits today
 
-**The tool list arrives with every turn.** Nothing is stored on your machine between
-turns. A plugin endpoint you add appears after the office restarts.
+**The tool list arrives with every turn.** Nothing is kept on your machine
+between turns. For a huma on managed agents, a plugin added to the huma is in the
+list from its next run. For a huma on an office, it appears once the office has
+loaded it.
 
-**A tool call has a time limit.** A plugin endpoint gets about 30 seconds for the request to
-your software. A tool HumanikOS ships gets up to 2 minutes when called from your machine. A call
-that takes longer fails with an error the agent can read, and the turn continues. See
-[How long a tool call may take](/docs/plugins/mcp#how-long-a-tool-call-may-take).
+**A plugin call has a time limit.** On managed agents a plugin call gets 30
+seconds, and its response is cut at 100,000 characters. A call that fails comes
+back to the agent as a tool error it can read, and the turn continues. See
+[Managed agents](/docs/managed-agents/limits).
 
-**Pictures reach your machine when the tool returns one.** A picture attached to a chat
-message, for example, arrives as an image the agent can see, along with the tool's text.
-Very large pictures are left out and the text says so.
+**Plugin calls are not held for approval today.** They run without a card,
+whether the turn runs on your machine or in the cloud.
 
 **A dropped connection ends the turn.** The turn channel does not replay, so an
-interruption mid turn loses the rest of it, as described in
+interruption in the middle of a turn loses the rest of it. See
 [How work reaches your machine](/docs/devices/how-work-reaches-it).
 
 ## Building on it
 
-If you build a plugin, you do not need to do anything for machines. Declare and
-enable its endpoints, restart the office, and agents running on enrolled machines can call
-them through the bridge, with the credential staying in the office.
-
-The catalog is the office's tool surface: one list, defined in the office sandbox, used by
-whichever agent does the work.
+If you build a plugin, there is nothing to do for machines. Give the plugin to
+the huma, and an agent on a machine the huma thinks with can call it through the
+bridge, with the credential staying in Humanik Cloud.
 
 ## Next steps
 
 <Cards>
-  <Card
-    title="Tools your machine does not hold"
-    href="/docs/devices/office-tools"
-    description="A worked example of a turn split between your machine and the office."
-  />
-  <Card
-    title="How work reaches your machine"
-    href="/docs/devices/how-work-reaches-it"
-    description="The connection, the queue and the turn channel."
-  />
-  <Card
-    title="Creating a plugin"
-    href="/docs/plugins/creating"
-    description="Declaring the endpoints that become tools."
-  />
+  <Card title="Tools your machine does not hold" href="/docs/devices/office-tools" description="A worked example of a turn split between your machine and Humanik Cloud." />
+  <Card title="What your machine holds" href="/docs/devices/trust" description="Its key, its own accounts, and what it never holds." />
+  <Card title="How work reaches your machine" href="/docs/devices/how-work-reaches-it" description="The connection, the queue and the turn channel." />
 </Cards>

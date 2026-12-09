@@ -1,0 +1,75 @@
+---
+title: Uninstall
+description: "Remove the Humanik app, humanikd, or both, and remove the machine from your account."
+---
+
+The Humanik app and humanikd are removed separately. Removing the app does not
+touch humanikd or this computer's enrolment, so you can remove the app and keep
+using Tether.
+
+This page covers removing the app, removing humanikd, and removing the machine
+from your account.
+
+## Remove the app
+
+1. Turn off **Profile › Notifications › Open at login**.
+2. Quit the app from the menu bar or tray icon.
+3. Delete it:
+
+<Tabs items={['macOS', 'Windows']}>
+<Tab value="macOS">
+
+Delete `/Applications/Humanik OS.app`, or `Humanik OS.app` in the `Applications`
+folder in your home folder if it was installed there.
+
+</Tab>
+<Tab value="Windows">
+
+Delete the `%LOCALAPPDATA%\Programs\Humanik OS` folder and its **Humanik OS**
+Start menu shortcut.
+
+</Tab>
+</Tabs>
+
+## Remove humanikd
+
+1. Run `humanikd service uninstall` to stop it starting at login.
+2. Delete the `humanikd` program file:
+
+<Tabs items={['macOS', 'Windows', 'Linux']}>
+<Tab value="macOS">
+
+`/usr/local/bin/humanikd`
+
+</Tab>
+<Tab value="Windows">
+
+The `%LOCALAPPDATA%\Programs\humanikd` folder.
+
+</Tab>
+<Tab value="Linux">
+
+`/usr/local/bin/humanikd`
+
+</Tab>
+</Tabs>
+
+Its settings and this machine's key are in `~/.humanikd` (on Windows,
+`%USERPROFILE%\.humanikd`). Deleting that folder deletes the key, and this
+computer cannot connect as the same machine again.
+
+## Remove the machine from your account
+
+Uninstalling humanikd does not remove the machine from your account. In the
+console, open the machine on **Resources › Devices** and choose **Revoke** to take
+its access away and keep its record, or **Delete** to remove it for good. A huma
+that was set to think with the machine keeps the setting: choose another machine,
+or another kind, on its **Thinks with** page. See
+[Set up a machine](/docs/devices/setup#removing-a-machine).
+
+## Next steps
+
+<Cards>
+  <Card title="Install the Humanik app" href="/docs/app/install" description="Install it again in one command." />
+  <Card title="humanikd" href="/docs/app/humanikd" description="What it does, how it runs, and its commands." />
+</Cards>

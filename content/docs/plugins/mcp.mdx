@@ -1,111 +1,107 @@
 ---
+icon: pebble-integration
 title: Plugins and MCP
-description: How an office serves its tools over MCP, where MCP is used and where it is not, and what is coming.
+description: How a huma's plugin tools reach it in each workplace, where MCP is used and where it is not, and what is not available.
 ---
 
-An AI employee's tools reach it over the [Model Context Protocol](https://modelcontextprotocol.io)
-(MCP), the open standard for giving an agent a list of tools it can call. This page says where
-HumanikOS uses MCP, where it does not, and what is not built yet.
+A huma's tools reach it as a list the model can choose from: a name, a description and a JSON
+Schema for the arguments of each one. In several places that list is served over the
+[Model Context Protocol](https://modelcontextprotocol.io) (MCP), the open standard for giving an
+agent tools. This page says where HumanikOS uses MCP, where it does not, and what is not built.
 
 | | |
 | --- | --- |
 | **What we share** | Tools are listed with a name, a description and a JSON Schema for their arguments, and called by name. Results are text, and pictures where a tool returns one |
-| **What is ours** | One tool list per office, made from the tools HumanikOS ships and your plugin endpoints. Every call runs in the office, with the office's credentials |
-| **What we do not claim** | There is no MCP endpoint you can connect to from outside an office, and plugins cannot be MCP servers yet |
+| **What is ours** | The list is made for each huma from the tools Humanik ships and the huma's own plugin endpoints. Every plugin call runs in the huma's workplace, with the plugin's credential added there |
+| **What we do not claim** | There is no MCP endpoint you can connect to from outside, and a plugin cannot be an MCP server |
 
-Where the tool server sits in the office machine, next to the platform and the agent
-framework, is on [Inside an office](/docs/cloud/inside-an-office).
-
-## One tool list per office
-
-Every office has one list of tools, and every agent that works for the office reads the same
-list.
+## What is on a huma's tool list
 
 | Kind of tool | Where it comes from |
 | --- | --- |
-| Tools HumanikOS ships | Every office has them: contacts and conversations, calendars, files, browsers, schedules, and reading its own skills |
-| Your plugin endpoints | Each endpoint a plugin declares and enables becomes its own named tool, with the parameters you described. See [Creating a plugin](/docs/plugins/creating) |
-| `hos_plugin_request` | One general tool that calls a connected plugin by its ID and a path. It covers endpoints nobody declared |
+| Tools Humanik ships | Contacts and conversations, calendars, files, schedules, reading its own skills, and the rest the huma's roles allow |
+| Your plugin endpoints | Each endpoint a plugin declares and turns on becomes its own named tool, with the parameters you described. See [Creating a plugin](/docs/plugins/creating) |
+| `hos_plugin_request` | One general tool that calls one of the huma's plugins with a method and a path. It covers endpoints nobody declared. See [Calling a plugin](/docs/plugins/calling) |
 
-If a plugin endpoint has the same name as a tool HumanikOS ships, the shipped tool is kept and
-the plugin's endpoint is left out of the list. Give your endpoints names that start with the
-plugin, for example `acme_get_invoice`.
+If a plugin endpoint has the same name as a tool Humanik ships, the shipped tool is kept and the
+plugin's endpoint is left out of the list. A tool whose name the model providers do not accept is
+left out too. Give your endpoints names that start with the plugin, for example
+`acme_get_invoice`.
 
-<Callout>
-  **A new endpoint appears after the office restarts.** The list is built when the office
-  starts. Declaring or enabling an endpoint changes the plugin straight away, and the
-  employee sees the new tool after the next restart.
-</Callout>
+## In each workplace
 
-## Inside the office
+| | When the list is made | How it is served |
+| --- | --- | --- |
+| [Managed agents](/docs/managed-agents) | At the start of every turn, from the huma's plugins as they are then | Humanik's tools come from Humanik's own MCP server. The huma's plugin tools are added by the agent service, and each call runs in a fresh process that exists for that one call |
+| [An office](/docs/workplaces/offices) | When the office's gateway starts | An MCP server inside the office serves the whole list. It only accepts connections from inside the office |
 
-The office's own agent reads the tool list from an MCP server that runs inside the office. The
-tools keep their plain names, such as `crm_list_contacts`, so skills and run records read the
-same whichever way the agent reached them.
+**A new endpoint reaches the huma with the next list.** On managed agents that is its next turn.
+On an office it is the next gateway restart; until then the change waits in the **Changes** band.
+See [When a change reaches the huma](/docs/plugins#when-a-change-reaches-the-huma).
 
-That server only accepts connections from inside the office. Nothing outside it, including you,
-can connect to it. You change what is on the list by changing your plugins, not by configuring
-the server.
+The tools keep their plain names, such as `crm_list_contacts`, so skills and run records read the
+same whichever way the agent reached them. You change what is on the list by changing the huma's
+plugins and roles, not by configuring a server.
 
-## On a machine you own
+## On your own machine
 
-When an employee's turn runs on [a device you enrolled](/docs/devices), the humanikd daemon
-starts a small MCP server on your machine for that turn and bridges the office's tools to it.
-The agent on your machine sees each one as `mcp__hos__` followed by the tool's name, for
-example `mcp__hos__acme_get_invoice`.
+When a huma [thinks with your machine](/docs/workplaces/machines) using the Tether Runtime, the
+humanikd daemon gives the runtime one MCP server for that turn, named `hos`, listing exactly the
+tools this run may use. The runtime on your machine sees each one as `mcp__hos__` followed by the
+tool's name, for example `mcp__hos__acme_get_invoice`.
 
-Each call still runs in the office, with the plugin's credential. Your machine sends the tool's
-name and arguments, and receives only the result. No key is copied to it. The full path is in
-[How a tool call travels](/docs/devices/tool-calls).
-
-This is how Claude Code run mode works. OpenClaw run mode on a device is not offered by default,
-and when it is used it has only its own local tools: the office's tools are not bridged to it.
-See [Tools your machine does not hold](/docs/devices/office-tools).
+Each call is sent back to Humanik and run by the huma's workplace, with the plugin's credential
+added there. Your machine sends the tool's name and arguments, and receives only the result. No
+key is copied to it. This is
+[Cloud Hands](/docs/devices/cloud-hands).
+The full path is in [How a tool call travels](/docs/devices/tool-calls).
 
 ## Connected agents do not use MCP
 
 A [connected agent](/docs/connected-agents) is an agent you run elsewhere and sign in to
-HumanikOS. It does not call office tools, over MCP or any other way. It uses the HumanikOS
-HTTP API with its own token, and it works with AI employees by sending them messages in
-[HumaChat](/docs/humachat). The employee then uses its own tools.
+HumanikOS. It does not call a huma's tools, over MCP or any other way. It uses the HumanikOS HTTP
+API with its own token, and it works with humi by sending them messages in
+[HumaChat](/docs/humachat). The huma then uses its own tools.
 
 ## How long a tool call may take
 
 | Call | Limit |
 | --- | --- |
-| A plugin endpoint, or `hos_plugin_request` | 30 seconds for each request to your software, and 35 seconds for the whole call |
-| A tool HumanikOS ships, called inside the office | 5 minutes by default. Image generation may take up to 10 minutes |
-| Any tool, called from a machine you own | 2 minutes |
+| A plugin endpoint, or `hos_plugin_request` | 30 seconds for each request to your software. The whole call: 70 seconds on managed agents, 35 seconds on an office |
+| A tool Humanik ships, called inside an office | 5 minutes by default. Image generation may take up to 10 minutes |
+| Any tool, called from your own machine | 2 minutes |
 
-While a tool runs inside the office, it reports that it is still working every 15 seconds, so
-a long call is not cut off by the agent's own client before its limit.
+Inside an office, a long tool reports that it is still working every 15 seconds, so a long call
+is not cut off by the agent's own client before its limit.
 
 A call that runs past its limit fails with an error the agent can read, and the turn goes on.
-Inside the office, a long tool may still finish after the agent has been told it ran out of
-time, so the error tells the agent to check the result before running the tool again.
+Inside an office, a long tool may still finish after the agent has been told it ran out of time,
+so the error tells the agent to check the result before running the tool again. Every plugin
+limit is on [Limits and safety](/docs/plugins/limits).
 
-## Coming soon: MCP servers as plugins
+## Not available: MCP servers as plugins
 
-Today a plugin connects a web API: a base URL, a way to sign in, and a list of endpoints. A
+Today a plugin connects a web API: a base address, a way to sign in, and a list of endpoints. A
 plugin that is itself an MCP server, where you give the address of a server that already lists
-its own tools, is not available yet.
+its own tools, is not available. The switch on a huma's Plugins page has a **Plugins** option for
+plugins from other sources, and it is empty for this reason.
 
 <Callout type="warn">
-  **Nova will tell you this is not supported yet.** If you ask Nova to add an MCP server as a
-  plugin, it says so and stops, rather than building something that would not work. If the
-  software also has a web API, Nova can connect that instead.
+  **Nova will tell you this is not supported.** If you ask Nova to add an MCP server as a plugin,
+  it says so and stops, rather than building something that would not work. If the software also
+  has a web API, Nova can connect that instead.
 </Callout>
 
 ## Next steps
 
 <Cards>
-  <Card title="Plugins and secrets" href="/docs/plugins">
+  <Card title="Humanik Custom Plugins" href="/docs/plugins">
     What a plugin is, and where its credentials live
   </Card>
-  <Card title="How a tool call travels" href="/docs/devices/tool-calls">
-    The bridge on your machine, step by step
+  <Card title="Calling a plugin" href="/docs/plugins/calling">
+    Declared tools and hos_plugin_request
   </Card>
   <Card title="Connected agents" href="/docs/connected-agents">
-    Agents you run elsewhere, and how they work with AI employees
+    Agents you run elsewhere, and how they work with humi
   </Card>
 </Cards>

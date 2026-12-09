@@ -4,7 +4,7 @@ description: Buckets, paths and folders, editing files and their versions, and f
 ---
 
 A **bucket** is a named container for files inside a namespace. A **file** is one
-document in a bucket: its contents, and enough description for an employee to
+document in a bucket: its contents, and enough description for a huma to
 find it later without being told where it is.
 
 Buckets are the file side of a namespace, next to the tables. Both live in the
@@ -28,7 +28,7 @@ Two rules govern it:
 - **Case matters.** `/Contracts/acme.pdf` and `/contracts/acme.pdf` are two
   different addresses.
 
-The path is how an employee acts on a specific file. It searches to find out
+The path is how a huma acts on a specific file. It searches to find out
 which document it wants, then uses the path it was given to fetch that one.
 
 ## Folders
@@ -90,7 +90,7 @@ file keeps its id and path, and the previous contents are kept as a **version**.
 Every file has a `version` number that goes up by one with each change. A change
 must say which version it was based on (`ifVersion`). If someone else changed the
 file in the meantime, the change is refused with `409` and the current version, so
-two people or two employees never silently overwrite each other. Look at the file
+two people or two humi never silently overwrite each other. Look at the file
 again and redo the change on what it says now.
 
 ### Text files
@@ -144,7 +144,7 @@ Reading a file gives you a **download link that works for one hour**.
 
 ## Finding a document by meaning
 
-An employee can search a bucket by describing what it wants rather than naming
+A huma can search a bucket by describing what it wants rather than naming
 the file. Asking for "the Acme renewal from last year" returns the document even
 when nobody remembers what it was called.
 

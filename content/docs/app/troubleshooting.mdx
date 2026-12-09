@@ -1,0 +1,58 @@
+---
+title: Troubleshooting
+description: "What to do when the install command fails, when macOS says the Humanik app is damaged, and when a screen in the app shows an error."
+---
+
+This page covers the problems you can meet with the Humanik app and humanikd
+itself: the install command failing, macOS saying the app is damaged, and a
+screen in the app showing an error. Errors a run returns when it reaches this
+computer, such as `auth_required`, are on
+[Limits and fixes](/docs/devices/limits).
+
+## If the install command fails
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| `curl: (2) no URL specified`, then `command not found` | The command was split across two lines when it was pasted. curl is not missing: macOS includes it. | Paste the command again as one line. The copy button on the Devices page in Humanik Cloud copies it on one line. |
+| `needs an administrator password, and there is no terminal here to type it into` | The command ran somewhere that cannot ask for a password, such as an AI agent's shell, a CI job or an editor's task runner. Nothing was downloaded or changed. | Run the command in Terminal. |
+| `CHECKSUM MISMATCH` | The download did not match the published checksum. Nothing was installed. | Run the command again. If it happens again, tell us. |
+| `syntax error` on line 1 | The address returned a web page, not the installer. This happens with a shortened or mistyped link. | Use the command on [Install the Humanik app](/docs/app/install) exactly as written. |
+
+If you cannot reach `app.humanik.io`, use the GitHub address on
+[Install the Humanik app](/docs/app/install#install) instead.
+
+## macOS says the app is damaged
+
+The app is not signed by Apple. A file downloaded in a browser is marked as
+coming from the internet, and macOS blocks an unsigned app with that mark. The
+message says the app "is damaged", which is not true. Windows blocks or warns
+about an unsigned app with the same mark.
+
+The install command downloads without that mark. Install the app with the
+command on [Install the Humanik app](/docs/app/install), not from a file you
+downloaded in a browser.
+
+## If a screen shows an error
+
+The app says "Something went wrong in Humanik OS" and shows the error.
+**Try again** redraws the screen, and **Reload the app** starts the window over.
+If it keeps happening, **Copy details** copies the error, where it happened and
+your system version, ready to send to us. It contains no passwords or keys.
+
+humanikd keeps running either way. `humanikd status` shows whether it is
+serving.
+
+## If something else is wrong
+
+- `humanikd verify` checks everything this machine needs and says what is
+  missing. It spends no model quota.
+- **This machine › Overview** in the app lists what needs you.
+- humanikd's log, `serve.log` in `~/.humanikd`, is the first place to look. The
+  app shows it in **This machine › Logs**.
+
+## Next steps
+
+<Cards>
+  <Card title="Limits and fixes" href="/docs/devices/limits" description="Time limits, what is sent to the machine, and the errors you may see." />
+  <Card title="humanikd" href="/docs/app/humanikd" description="What it does, how it runs, and its commands." />
+</Cards>

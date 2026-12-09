@@ -1709,7 +1709,7 @@ paths:
                 neverSaved:
                   value:
                     success: false
-                    error: No compiled IR — save the workflow first
+                    error: No compiled IR; save the workflow first
         '500': { $ref: '#/components/responses/ServerError' }
 
   /workspaces/{workspaceId}/workflows/{workflowId}/runs:
@@ -2259,7 +2259,7 @@ paths:
                   summary: Never saved with a canvas
                   value:
                     success: false
-                    error: Workflow has no compiled IR — save it first
+                    error: Workflow has no compiled IR; save it first
                 notRunnable:
                   summary: Saved, but the graph did not compile
                   value:

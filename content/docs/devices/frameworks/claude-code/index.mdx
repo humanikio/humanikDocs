@@ -3,7 +3,7 @@ title: Claude Code
 description: Which setup jobs use, your account and connectors, the tool ceiling, the browser, and the model.
 ---
 
-This page covers **Frameworks › Claude Code** in the app — everything that is
+This page covers **Frameworks › Claude Code** in the app: everything that is
 yours to set once this machine is in [Claude Code run mode](/docs/devices/run-modes#claude-code).
 Nothing here changes what kind of machine this is; it changes what the agent on
 it can see and do.
@@ -15,17 +15,17 @@ separate one with its own sign-in.
 
 | | My Claude Code (default) | A separate setup |
 | --- | --- | --- |
-| Account, plan, connectors | Yours | Its own — can be a different account |
+| Account, plan, connectors | Yours | Its own (can be a different account) |
 | MCP servers | Yours | Its own |
-| Your hooks and `CLAUDE.md` | **Included** — they run during jobs | Left out |
+| Your hooks and `CLAUDE.md` | **Included** (they run during jobs) | Left out |
 | Which MCP tools jobs may call | Decided by your own Claude Code settings | Decided here, by the switches on this page |
 | Folder | `~/.claude` | `~/.humanikd/claude` |
 
-**My Claude Code is the simpler default** — nothing to set up, and jobs behave
+**My Claude Code is the simpler default**: nothing to set up, and jobs behave
 exactly like the `claude` you already run. **A separate setup** is for a machine
 whose jobs should not inherit your personal hooks and notes, should run as a
 different account, or should be routed through a third-party provider (only
-available on the separate setup — see
+available on the separate setup; see
 [Connecting a third-party provider](/docs/devices/frameworks/claude-code/third-party-providers)).
 
 <Callout>
@@ -35,19 +35,19 @@ available on the separate setup — see
 </Callout>
 
 Switching is a toggle and a restart. On the separate setup, **Copy my MCP
-servers** starts it from your own list (sign-ins are not copied — you sign in to
+servers** starts it from your own list (sign-ins are not copied; you sign in to
 each one again under the new account).
 
 ## Account and connectors
 
-**Account** is wherever `/login` points this setup — your subscription or a
+**Account** is wherever `/login` points this setup: your subscription or a
 Console (API-billed) key. Connectors (Gmail, Drive, Figma, and anything you add
 with `claude mcp add`) are listed under **Connectors and MCP servers**, with a
 switch for each.
 
 <Callout type="warn">
-  **Connectors belong to the Claude account, not the machine.** Switch accounts —
-  after hitting a usage limit, say — and every `claude.ai` connector (Gmail,
+  **Connectors belong to the Claude account, not the machine.** Switch accounts
+  (after hitting a usage limit, say) and every `claude.ai` connector (Gmail,
   Drive, Calendar) disappears from the agent with no warning. The device stays
   online and healthy, just with fewer abilities than before. Prefer
   device-registered servers (`claude mcp add`) where you can: those survive an
@@ -57,35 +57,40 @@ switch for each.
 
 ## The tool ceiling
 
-**What jobs may do on this machine** — built-in tools, the browser, and (on a
-separate setup) which connectors — is set under **Machine › Access**. A job may
+**What jobs may do on this machine** (built-in tools, the browser, and, on a
+separate setup, which connectors) is set under **This machine › Access**. A job may
 request a *subset* of the ceiling and never more; the device never widens what it
 was asked to allow.
 
 The default is read-only: `Read`, `Grep`, `Glob`. `Write`, `Edit` and `Bash` exist
-and are reachable the moment you name them — nothing hidden, just not granted
+and are reachable the moment you name them: nothing hidden, just not granted
 until you choose to.
 
 **"Everything"** grants every built-in tool, every connector of the active setup,
-and the browser when it is on — the point of a machine dedicated to serving
+and the browser when it is on: the point of a machine dedicated to serving
 remote jobs. It removes the ceiling rather than narrowing it, so know that before
 turning it on for a machine other people can send work to.
 
 ## The browser
 
-Letting jobs drive your actual Chrome — not another MCP server, a different kind
+Letting jobs drive your actual Chrome is not another MCP server but a different kind
 of capability entirely, with its own switch and its own page:
 [Let jobs use your browser](/docs/devices/browser).
 
 ## Model
 
 By default, Claude Code picks its own model on your plan (or bills your Console
-key). **What humanikd starts for each job**, at the bottom of the page, shows the
-exact command line built from this page's settings as they stand — useful for
+key).
+
+**The model picked in Humanik is not used here.** On Tether Runtime, the model
+chosen on a huma's **Thinks with (`inference`)** page, or in Nova's model picker,
+is not sent to the machine. The Claude Code setup on this machine decides the
+model, through the settings on this page. **What humanikd starts for each job**, at the bottom of the page, shows the
+exact command line built from this page's settings as they stand, useful for
 seeing precisely what a job will run before it runs.
 
-To route a setup's jobs through a different model or a third-party endpoint —
-OpenRouter, say — see
+To route a setup's jobs through a different model or a third-party endpoint
+(OpenRouter, say), see
 [Connecting a third-party provider](/docs/devices/frameworks/claude-code/third-party-providers).
 It is available on the separate setup only, so it can never change what `claude`
 does for you in Terminal.
@@ -96,7 +101,14 @@ does for you in Terminal.
   install or update it. humanikd never installs anything for you; it detects and
   tells you the command.
 - **Longest a job may run** is this machine's own ceiling on one turn. The
-  platform's own deadline also applies — whichever is shorter wins.
+  platform's own deadline also applies: for a huma, its **Run time limit**
+  setting (default 600 seconds, from 30 to 900); for Nova, 2 hours. Whichever is
+  shorter wins.
+- **Only the newest message is sent.** Each turn sends the machine the newest
+  message of the chat, and Claude Code keeps the conversation on the machine. A
+  message that never reached the machine, for example one sent while it was
+  offline or one the platform answered after a fallback, is not in its session.
+  See [Limits and fixes](/docs/devices/limits).
 - **When Claude Code needs signing in again** controls whether this computer
   shows a desktop notice (rate-limited to once per 30 minutes) or does nothing,
   for the one failure nobody else can fix for you: a lapsed sign-in needs `claude`

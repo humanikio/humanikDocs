@@ -1,63 +1,57 @@
 ---
+icon: pebble-integration
 title: Creating a plugin
-description: Describe the software you use and Nova connects it, in the console or from the API.
+description: Describe the software you use and Nova connects it to a huma, or install a plugin your organization already made.
 ---
 
-[Plugins and secrets](/docs/plugins) covers what a plugin is: a connection, its tools, its
+[Humanik Custom Plugins](/docs/plugins) covers what a plugin is: a connection, its tools, its
 settings, and a skill, with the credential kept in a vault.
 
-This page is about getting one made. For most software the answer is that you describe it in
-plain language and Nova does the rest.
+This page is about getting one onto a huma. There are exactly two ways.
 
-**Say what you use.** Nova checks your plugin library first. If nothing there fits, it works out
-what the software is, reads its documentation, works out how it signs in, collects the credential
-without it entering the conversation, saves the plugin, declares its endpoints as tools, and makes
-one real call to check it works.
-
-Nothing about that requires you to have the API documentation open, and nothing about it is
-console only. The same thing runs from a prompt sent to the API, which is how a plugin gets made
-while you are provisioning offices from your own code.
-
-## The short answer
-
-| | Ask Nova in the console | Drive Nova from the API |
+| | Ask Nova | Install from the library |
 | --- | --- | --- |
-| **You provide** | The name of the software, and a credential | The same, as a prompt |
-| **Interface** | A conversation | [`POST /ai/run`](/docs/api-reference/nova/running-nova/runNovaCycle) |
-| **Takes** | A few minutes | A few minutes |
-| **Endpoints** | Declared by Nova from the documentation, then one is tested | The same |
-| **Best when** | You want it connected without reading the docs | You are provisioning programmatically |
+| **Where** | **Set up with Nova** on the huma's Plugins page, any Nova chat, or [`POST /ai/run`](/docs/api-reference/nova/running-nova/runNovaCycle) | **Browse library** on the huma's Plugins page, or ask Nova |
+| **You provide** | The name of the software, and a credential | A choice from the list |
+| **Takes** | A few minutes | Seconds |
+| **Best when** | The software is not in your library yet | Someone in your organization already connected it |
+| **Permission** | `huma:manage` on the huma | `huma:manage` on the huma |
 
-A plugin can also be installed from your [plugin library](/docs/plugins#the-plugin-library-define-once-use-everywhere).
-There is no third way: a plugin cannot be declared by hand in one call. See
-[There is no manual create](#there-is-no-manual-create).
+Installing from the library is covered on [The plugin library](/docs/plugins/library). The rest
+of this page is about having Nova build one.
 
 <Callout>
-  **Nova is not console only.** The second column is the same workflow as the first, started
-  with an API call instead of a message box. Nova acts as the caller who sent the prompt, under
-  that caller's roles, so it can create nothing you could not have created yourself. See
+  **Nova is not console only.** The same workflow can be started with an API call instead of a
+  message box. Nova acts as the caller who sent the prompt, under that caller's roles, so it can
+  create nothing you could not have created yourself. See
   [When Nova acts for you](/docs/access-control/acting-for-you).
 </Callout>
 
 ## Having Nova build it
 
+**Say what you use.** Nova checks your plugin library first. If nothing there fits, it works out
+what the software is, reads its documentation, works out how it signs in, collects the credential
+without it entering the conversation, saves the plugin on the huma, declares its endpoints as
+tools, and can make one real call to check it works.
+
 ### What to say
 
-Plain language is enough:
+**Set up with Nova** on a huma's Plugins page opens Nova with a request that already names that
+huma. Plain language is enough for the rest:
 
 ```
-Connect Stripe to this office.
+Connect Stripe to this huma.
 
-Set up a plugin for SendGrid so this employee can send email.
+Set up a plugin for SendGrid so this huma can send email.
 
 Connect Google Analytics with our service account. The property ID is 312847561.
 
-I want to connect our internal billing API at https://billing.acme.internal.
+I want to connect our internal billing API at https://billing.acme.example.
 ```
 
 | | In your plugin library | A recognised service | Your own API |
 | --- | --- | --- | --- |
-| **Nova does** | Offers the template, then adds it to the office | Looks up the API and proposes the setup | Reads the specification you give it, or asks for the base address, sign-in type and credential field names |
+| **Nova does** | Offers the library plugin, then installs it on the huma | Looks up the API and proposes the setup | Reads the specification you give it, or asks for the base address, sign-in type and credential field names |
 | **You do** | Confirm | Confirm, then supply the credential | Paste the specification if you have one, confirm, then supply the credential |
 
 <Callout>
@@ -88,9 +82,9 @@ I want to connect our internal billing API at https://billing.acme.internal.
 <Steps>
 
 <Step>
-**Confirm the setup.** Nova summarises what it is about to create: the service, the base address,
-the sign-in type, and, for a type that gets a token, the address the credential is sent to.
-Nothing is written until you accept.
+**Confirm the setup.** Nova shows a plan: the service, the base address, the sign-in type, the
+credential fields it will collect, any settings that are not secret, and, for a type that gets a
+token, the address the credential is sent to. Nothing is written until you accept.
 </Step>
 
 <Step>
@@ -106,46 +100,61 @@ The values go straight into the vault. They never pass through the conversation.
   fields, the email and the private key, never as the file.
 </Callout>
 
-After the second step Nova saves the plugin and links the credential. Values that are not
-secret, such as a property or account ID, go into the plugin's
+After the second step Nova saves the plugin on the huma and points it at the credential. Values
+that are not secret, such as a property or account ID, go into the plugin's
 [settings](/docs/plugins/settings), and the tools that need them take them as defaults.
 
 <Callout>
-  **Saving confirms the credential is really there.** Every secret group named when the plugin
-  is saved is looked up in the vault first. If one is missing, the plugin is not created and the
-  error says which name failed.
+  **Saving confirms the credential is really there.** Every secret named when the plugin is saved
+  is looked up first, in the huma's vault or in your global secrets. If one is missing, the plugin
+  is not created and the error says which name failed.
 </Callout>
 
-### Then Nova declares the endpoints and checks one
+### Then Nova declares the endpoints
 
-Nova declares the endpoints it found as named tools, each with its parameters. Then it makes one
-real call through the office, leaving out every parameter that has a default, which is the call
-an employee will make. It tells you what came back and which values the office filled in. See
-[Checking a plugin](/docs/plugins/checking).
+Nova declares the endpoints it found as named tools, each with its parameters. Saving the plugin
+starts [the compiler](/docs/plugins/compiler), which writes the skill the huma reads.
 
-Last, Nova reviews the whole setup before it tells you the plugin is ready, and then offers to
-restart the office so the employee picks it up.
+### Checking one call
+
+A check makes one real call where the huma's own calls are made: in its office, or on Humanik's
+servers for a huma on managed agents. It leaves out every parameter that has a default, which is
+the call the huma will make. See [Checking a plugin](/docs/plugins/checking).
+
+When the huma runs in an office, the request **Set up with Nova** sends already asks for that
+check at the end. For a huma on managed agents, ask for it once the plugin is saved:
+
+```
+Check the Stripe plugin on this huma with one read.
+```
+
+A huma that is not placed in any workplace can have plugins saved, but no call can be made for
+it, so it cannot be checked until it is placed.
+
+Last, Nova reviews the whole setup before it tells you the plugin is ready. That review is the
+[audit](/docs/plugins/compiler#e-the-audit).
 
 ### Proving the skill is a separate ask
 
-The plugin's skill, the document the employee reads, is first written from the documentation and
-marked `generated`. Ask Nova to verify it:
+The plugin's skill, the document the huma reads, is first written from the documentation and is
+**Generated**. Ask Nova to verify it:
 
 ```
 Verify the Stripe skill against the real API.
 ```
 
 Nova reads the documentation for the exact contract, makes a real call, and checks the response
-contains what the contract promised. It publishes only if the call confirms it, and the skill
-becomes `verified` and locked, so a routine rewrite cannot replace it.
+contains what the contract promised. The skill becomes **Verified** only if that call passed, and
+it is then locked, so an automatic compile cannot replace it. See
+[Plugin skills](/docs/plugins/skills#generated-manual-and-verified).
 
 Each step appears in the chat as it runs. Started from `/ai/run`, the same trace is written to
 the chat the response names, so a program can read back exactly what was tried.
 
 <Callout>
-  **Your credential is never shown, to you or to the employee, in that trace.** The value is used
-  in the office at the moment the call goes out, and any copy of it in the response is masked
-  before the trace is shown.
+  **Your credential is never shown, to you or to the huma, in that trace.** The value is used at
+  the moment the call goes out, and any copy of it in the response is masked before the trace is
+  shown.
 </Callout>
 
 **Verification fits reads, not writes.** Confirming a "create invoice" endpoint would mean
@@ -155,7 +164,8 @@ documented but untested.
 ## There is no manual create
 
 `POST /offices/{officeId}/integrations` no longer creates a plugin. It answers `410` with the
-error `manual_create_removed`. A plugin is made by Nova, in the console or from
+error `manual_create_removed`. There is no create route on a huma either. A plugin is made by
+Nova, in the console or from
 [`POST /ai/run`](/docs/api-reference/nova/running-nova/runNovaCycle), or installed from your
 plugin library. Nova reads the software's documentation, chooses the sign-in type, keeps the
 credential out of the conversation, and declares the endpoints, so the plugin starts with tools
@@ -163,46 +173,38 @@ that match the real API.
 
 ### Endpoints are the part that matters
 
-A plugin with no endpoints declared still works. It holds a credential and a host, and the
-employee reaches it with `hos_plugin_request`, supplying a path itself. See
-[Plugin skills](/docs/plugins/skills#the-two-ways-an-employee-calls-a-plugin).
+A plugin with no endpoints declared still works. It holds a credential and a host, and the huma
+reaches it with `hos_plugin_request`, supplying a path itself. See
+[Calling a plugin](/docs/plugins/calling).
 
-But nothing has told the employee what paths exist, and no defaults apply. Its skill is written
-from the plugin record, so with no endpoints to describe, the best it can offer is a guess at what
-an API of that kind usually looks like, marked as unconfirmed.
+But nothing has told the huma what paths exist, and no defaults apply. Its skill is written from
+the plugin record, so with no endpoints to describe, the best it can offer is one or two example
+calls, marked as unconfirmed.
 
 Declaring endpoints is what turns that into named tools with documented arguments. It is the
-single highest value thing you can put in a plugin.
+single highest value thing you can put in a plugin. Ask Nova to declare them at any time:
 
-### Your endpoints on an employee's machine
-
-An employee can run on a machine you enrol instead of in the cloud. Its tools come with it: each
-declared and enabled endpoint is bridged to a small MCP server on that machine, so the agent
-there can call it by name. The call still runs in the office with the plugin's credential, and
-the machine only receives the result. There is nothing extra to set up. See
-[Plugins and MCP](/docs/plugins/mcp).
+```
+Declare the invoice endpoints on the Stripe plugin.
+```
 
 ## After it exists
 
-Every route ends in the same place. The plugin syncs to a **skill**, the document the employee
-reads to know how to use the software. See [Plugin skills](/docs/plugins/skills), and
-[Skills and protocols](/docs/skills-and-protocols) for how skills reach an employee.
-
-The rest of the surface is documented under
-[Plugins in the office reference](/docs/api-reference/offices/plugins/listOfficeIntegrations):
-reading and changing one, managing its secret links, and the
-[plugin library](/docs/plugins#the-plugin-library-define-once-use-everywhere).
+The plugin appears on the huma's **Plugins** page. Its **Skill** page shows the skill the compiler
+wrote, its **Tools** page the declared endpoints, and its **Compile** page whether the skill is
+Generated, Manual or Verified. When the huma starts using it depends on its workplace: see
+[When a change reaches the huma](/docs/plugins#when-a-change-reaches-the-huma).
 
 ## Next steps
 
 <Cards>
+  <Card title="The compiler" href="/docs/plugins/compiler">
+    What happens between saving a plugin and the huma reading its skill
+  </Card>
   <Card title="How a plugin signs in" href="/docs/plugins/sign-in">
     The ten sign-in types and the settings each takes
   </Card>
-  <Card title="Settings and parameter defaults" href="/docs/plugins/settings">
-    IDs the office fills in for the employee
-  </Card>
   <Card title="Checking a plugin" href="/docs/plugins/checking">
-    One real call through the office
+    One real call, made where the huma's calls are made
   </Card>
 </Cards>

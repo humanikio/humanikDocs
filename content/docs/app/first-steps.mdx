@@ -1,0 +1,120 @@
+---
+title: First steps
+description: "After the install: sign in to the Humanik app, enrol this computer with a code from the console, choose a run mode, and point a huma at the machine."
+---
+
+After the install command finishes, four steps take this computer from a new
+install to a huma that thinks with it: sign in to the app, enrol this computer,
+choose a run mode, and point a huma at the machine in the console.
+
+This page covers the app's side of each step. The console's side, with who may
+do each part, is on [Set up a machine](/docs/devices/setup). If you have not
+installed yet, start with [Install the Humanik app](/docs/app/install).
+
+<Steps>
+
+<Step>
+
+### Sign in
+
+The install command opens the app. Sign in with your Humanik account.
+
+On Linux there is no app. Go on to the next step in a terminal.
+
+</Step>
+
+<Step>
+
+### Enrol this computer
+
+Enrolling pairs this computer with your account. It needs a one-time enrolment
+code from the console:
+
+1. In the console, open **Resources → Devices** and choose **Add machine**. It
+   makes a code and waits until this computer connects. The code is 8 characters
+   long, works once, and lasts 15 minutes. If it runs out, choose **Add machine**
+   again.
+2. On this computer, run:
+
+   ```bash
+   humanikd setup
+   ```
+
+   Setup walks the steps in order and stops at the first one that needs you: the
+   system check, which kind of machine this is, the program that does the work,
+   the enrolment code, the config file, and starting automatically.
+
+If you already have a code, `humanikd enroll --code <CODE>` enrols without the
+guided setup.
+
+At enrolment humanikd makes a key pair on this computer and sends only the public
+half. The private half is `identity.json` in `~/.humanikd`. Back it up: without
+it, this computer cannot connect as itself again. See
+[humanikd](/docs/app/humanikd#its-files).
+
+When the computer connects, the console's dialog moves to **Connected**, and the
+machine shows as **Online** under **Resources → Devices**.
+
+</Step>
+
+<Step>
+
+### Choose a run mode
+
+A machine serves one run mode. It decides which program every job on this
+computer goes to:
+
+| Run mode | Tether kind | Needs |
+| --- | --- | --- |
+| **Ollama** | Tether Model | Ollama running, with the models you want pulled |
+| **Claude Code** | Tether Runtime | Claude Code installed and signed in |
+| **OpenClaw** | Tether Runtime | Docker. OpenClaw is experimental and gets no Humanik tools |
+
+`humanikd setup` asks for it. To change it later, open **This machine › Run
+mode** in the app. How to choose is on [Run modes](/docs/devices/run-modes).
+
+**In Claude Code run mode, sign in to Claude once.** Run `claude` on this
+computer and sign in. Until you do, a run sent to this machine fails with the
+code `auth_required`.
+
+Then check that everything the run mode needs is in place. Neither command
+spends any model quota:
+
+```bash
+humanikd verify
+humanikd status
+```
+
+In the app, **This machine › Overview** lists anything that still needs you.
+
+</Step>
+
+<Step>
+
+### Point a huma at it
+
+Two steps remain, both in the console, and both are required before a huma can
+think with this computer:
+
+1. **Assign the machine to a workspace.** On **Resources → Devices**, assign it
+   to each workspace that may use it.
+2. **Choose it for a huma.** On the huma's **Thinks with (`inference`)** page,
+   choose **Tether by Humanik**, pick the machine and a model it serves, and
+   choose a fallback model.
+
+Each step, with its permissions, is on
+[Set up a machine](/docs/devices/setup). Once it is done, the humi that think
+with this computer appear under **On this machine** in the app's
+[Chats](/docs/app/chats).
+
+</Step>
+
+</Steps>
+
+## Next steps
+
+<Cards>
+  <Card title="This machine" href="/docs/app/this-machine" description="Run mode, access, sleep, the service, logs and updates." />
+  <Card title="Chats" href="/docs/app/chats" description="Your humi in two lists: on this machine and in the cloud." />
+  <Card title="Set up a machine" href="/docs/devices/setup" description="The console's side: assigning the machine and choosing it for a huma." />
+</Cards>

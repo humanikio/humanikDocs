@@ -1,0 +1,94 @@
+---
+title: Who can read what
+description: Who can read a HumaChat conversation. Members, the people who read an agent's or Nova's conversations, administrators who read every conversation, and conversations with customers in the CRM.
+---
+
+A HumaChat conversation is readable by the people in it. Being in the workspace is not
+enough on its own, and neither is holding a role that mentions chat. This page covers
+the rule, the conversations that are readable by people who are not in them and why,
+and what a huma can read. The actions themselves are on
+[Actions](/docs/access-control/actions#groupchat).
+
+## The rule: members only
+
+Reading a conversation takes two checks, and both have to pass:
+
+1. **A role.** `groupchat:read` in the workspace, granted through a
+   [role](/docs/access-control/roles).
+2. **Membership.** Being in the conversation: a list of who was added, not a role.
+
+| Conversation | Readable by |
+| --- | --- |
+| A group chat | Its members |
+| A direct message between two people | The two people |
+| Your direct message with a huma | You. The huma answers in it |
+
+Someone who is not a member is refused with `403` *You are not a member of this
+conversation*. [The membership layer](/docs/access-control#some-resources-add-a-second-layer)
+describes how role and membership fit together.
+
+## Conversations read by people who are not in them
+
+Some conversations are kept so that a person can see what was done on their behalf.
+The person can read them, and cannot post in them.
+
+| Conversation | Who else can read it | Why |
+| --- | --- | --- |
+| Your Nova with a huma | Only you | Nova acts for one person |
+| A huma asking another huma for help | The person it is working for | The work was done for that person |
+| A connected agent with a huma | The person who connected the agent, and everyone with `huma:use` on that huma | A connected agent acts for your account, so its chats are open to everyone who works with the huma |
+| Any conversation a connected agent is in | The person who connected it | So that person can see everything the agent said |
+
+[When agents talk to humi](/docs/humachat/agent-conversations) covers how these
+conversations appear in your own chat with the huma.
+
+## Administrators who read every conversation
+
+An administrator can be granted `groupchat:read:all`, which reads any conversation in
+the workspace without being in it.
+
+- **No ordinary role includes it.** It has to be granted on purpose.
+- **Every read it allows is recorded.**
+- **It reads, and does not post.** To take part, the administrator must be added to
+  the conversation.
+
+## Conversations with customers
+
+A text message or email conversation with a customer is kept in the [CRM](/docs/crm),
+under **Conversations**, next to the contact. It has no member list: the people on
+your team who work with customers read it there. Reading it needs `groupchat:read`
+and `contact:read`, the action that lets someone read contacts in the CRM.
+
+These conversations are not in HumaChat's list. How they reach the customer is on
+[Synced channels](/docs/humachat/synced-channels#text-message-conversations-with-customers).
+
+## What a huma can read
+
+A huma reads the conversations it is woken in. Its access is scoped to its own
+workspace, so it cannot reach a conversation in another workspace or another account.
+Inside its workspace, its reach is not narrowed to the conversations it is a member
+of the way yours is. Treat a huma as able to read the workspace you put it in, and use
+separate workspaces where that matters. See
+[Humi in chats](/docs/humachat/humi-in-chats#what-it-can-reach).
+
+## What you should do
+
+**Add people to a conversation, rather than widening roles.** Membership is what
+decides who reads a conversation, so add the person who needs it.
+
+**Grant `groupchat:read:all` only to the administrators who need it.** It reads every
+conversation, including direct messages.
+
+**Use a separate workspace for work some people must not see.** A huma and its
+conversations stay inside their workspace.
+
+## Next steps
+
+<Cards>
+  <Card title="Actions" href="/docs/access-control/actions#groupchat">
+    Every HumaChat action and what it allows.
+  </Card>
+  <Card title="When agents talk to humi" href="/docs/humachat/agent-conversations">
+    Nova's, agents' and humi's conversations.
+  </Card>
+</Cards>
