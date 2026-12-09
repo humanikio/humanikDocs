@@ -136,7 +136,9 @@ account, and a browser action that does not pick a browser goes to that one, eve
 when it is on another computer.
 
 So humanikd ties browser jobs to the Chrome on the computer the job runs on. We
-call this linking the computer's Chrome.
+call this linking the computer's Chrome. How humanikd finds and proves which
+Chrome is on this computer, and when it checks again, is on
+[Connecting this computer's Chrome](/docs/devices/frameworks/claude-code/browser-connection).
 
 ### Link this computer's Chrome
 
@@ -146,21 +148,31 @@ In the Humanik app:
    the Claude extension is signed in there.
 2. Open **Frameworks**, then the **Claude Code** tab, and find **Browser (Claude
    in Chrome)**.
-3. Press **Link this computer's Chrome**. It takes a few seconds. humanikd asks
-   the Claude extension which browser is on this computer and saves it. Nobody is
-   asked anything, on this computer or any other.
-4. If more than one Chrome profile on this computer is signed in, the page lists
-   them as Profile 1, Profile 2 and so on. Press **Use this profile** on the one
-   jobs should use. Each row shows when that profile connected, because Chrome
-   does not say the profile's name: the profile you opened last connected last.
+3. Press **Link this computer's Chrome**. It takes up to a minute. humanikd lists
+   the browsers on your Claude account, then has each one with this computer's
+   system open a page that only this computer can serve. The one that opens it is
+   linked. A tab opens for a moment in each of those browsers, including on your
+   other computers, and closes again.
+4. If more than one Chrome profile on this computer passes, the page lists them
+   as Profile 1, Profile 2 and so on. Press **Use this profile** on the one jobs
+   should use. Each row shows when that profile connected, because Chrome does not
+   say the profile's name: the profile you opened last connected last.
 5. When it is linked, the page says that jobs here use only this computer's
-   Chrome, and the line **This computer's Chrome is linked** shows a tick.
+   Chrome, the line **This computer's Chrome is linked** shows a tick, and the
+   link shows **Verified**. If the check could not run, it shows **Not verified**
+   (see [When the check cannot run](/docs/devices/frameworks/claude-code/browser-connection#when-the-check-cannot-run)).
+
+**Check** tests the link again now. humanikd also checks it when it starts and
+when it reconnects, at most every 10 minutes. **Name it in Chrome** gives the
+linked browser a name in Chrome's own Connect screen.
 
 In a terminal, the same steps are:
 
 ```bash
 humanikd chrome link            # link, or list the profiles when there are several
 humanikd chrome link --pick     # choose a profile by its number
+humanikd chrome verify          # check the link now
+humanikd chrome name            # name the linked browser in Chrome
 humanikd chrome status          # show what is linked
 humanikd chrome unlink          # remove the link (browser jobs are then refused)
 ```
@@ -196,7 +208,8 @@ agent cannot skip it.
   another computer.
 
 Each Chrome profile signed in to the Claude extension counts as its own browser.
-Only profiles on this computer can be chosen, and jobs never use the others.
+Only profiles that passed the check on this computer can be chosen, and jobs
+never use the others. humanikd never removes a browser from your Claude account.
 
 Link again after you reinstall the extension or change your Chrome profile.
 
@@ -210,6 +223,9 @@ app under This machine, then Logs, with the Browser filter.
 | --- | --- |
 | `None of the browsers on your Claude account is on this computer` | Chrome is not open on this computer, or the Claude extension there is signed out or signed in to another Claude account. Open Chrome, check the extension, and link again |
 | A list of Chrome profiles to choose from | More than one Chrome profile on this computer is signed in. Press **Use this profile** on the one jobs should use, or run `humanikd chrome link --pick` |
+| **Not verified** on the link | humanikd could not check that the browser is on this computer. Open Chrome here and press **Check**. If your Chrome blocks pages on `127.0.0.1`, the link keeps working, not verified |
+| `This link points to Chrome on another computer` | A check proved the linked browser is not on this computer. Browser jobs are refused until you press **Link again** |
+| A tab opened in Chrome on my other computer | Linking, and checking a link that is not verified yet, open a page in each browser with this computer's system. The tab closes by itself |
 | `The list of Chrome profiles is out of date` | More than 10 minutes passed since the list was made. Press **Link this computer's Chrome** again |
 | A job says `this computer's Chrome is not linked` | Link it, as above. No restart is needed |
 | A job says `call select_browser with deviceId …` | The agent tried a browser action before selecting this computer's Chrome. It is told which browser to select and normally goes on by itself |

@@ -1,0 +1,242 @@
+---
+title: Connecting this computer's Chrome
+description: How humanikd finds the Chrome on the computer it runs on, proves it is there, keeps checking it, and what happens when your Claude account has Chrome on more than one computer.
+---
+
+humanikd ties every browser job to the Chrome on the computer the job runs on, so
+a job on your laptop never acts in a Chrome on your other computer. This page
+explains why that needs a check at all, how humanikd finds and proves which
+Chrome is on this computer, when it checks again, what you see in each case, and
+what it does not do. Turning the browser on, and what a browser job can reach, is
+on [Let jobs use your browser](/docs/devices/browser).
+
+## Why the browser needs connecting
+
+Claude in Chrome browsers belong to your **Claude account**, not to a computer.
+Each Chrome profile with the Claude extension signed in is registered under the
+account, and a Claude Code session can see every one of them, on any computer.
+If you use one Claude account on two computers, a job on either computer can see
+both browsers.
+
+Chrome also remembers the browser that was picked last on the account. A browser
+action that does not pick a browser goes to that one, even when it is on another
+computer. So without a link, a job here could open pages, click and type in your
+other computer's Chrome, signed in as you there.
+
+The link is one saved choice: the browser jobs on this computer use. Every browser
+job is then held to it by a check that Claude Code runs before each browser
+action (see [What happens in a job](/docs/devices/browser#what-happens-in-a-job)).
+The link is only as good as the choice, so humanikd does not guess it.
+
+## How humanikd finds this computer's Chrome
+
+In short: humanikd asks Chrome for the list of browsers on your account, then has
+each likely one open a page that only this computer can serve. The browser that
+opens it is on this computer.
+
+### 1. The list
+
+humanikd starts Claude Code with one tool allowed, the browser list
+(`list_connected_browsers`), and reads the list from the tool's own answer, never
+from the model's reply. Each entry has an id (the deviceId), a name such as
+"Browser 1", the operating system, and a flag the list calls `isLocal`.
+
+The list cannot settle the question by itself:
+
+| Field | What it means | Why it is not enough |
+| --- | --- | --- |
+| Name ("Browser 1") | A position in the list | It changes as browsers connect. Two lists a minute apart can swap the names |
+| Operating system | macOS, Windows, Linux | Two Macs on one account both say macOS |
+| `isLocal` | The browser's system matches this computer's | Claude Code describes it as a weak hint. Two Macs on one account are both `isLocal` |
+
+So every browser with this computer's system is a candidate, and humanikd checks
+each one. Browsers on a different system are never candidates.
+
+### 2. The check
+
+`127.0.0.1` is an address that always means "this same computer". A page served
+on `127.0.0.1` here can be opened by a browser on this computer and by nothing
+else: when a browser on another computer opens `127.0.0.1`, it reaches that
+computer, not this one.
+
+humanikd uses that:
+
+1. It starts a small web listener on this computer's `127.0.0.1`, at a port the
+   system picks. The listener accepts no connection from the network.
+2. For each candidate it makes a new random code (128 bits) and starts a separate
+   Claude Code run with only four browser tools allowed: select a browser, open a
+   page, list tabs, and close a tab. The run has no other tools, so it has no other
+   way to reach `127.0.0.1`.
+3. The run selects that candidate by its id, opens
+   `http://127.0.0.1:<port>/probe/<code>`, and closes the tab.
+4. If the code arrives at the listener, that browser is on this computer. If the
+   browser was selected and opened the page, and the code never arrived, the page
+   opened on another computer.
+
+What decides is the listener, never what the model says it did. humanikd also
+reads the order of the run's own tool answers: a code counts only when the select
+of **that** browser succeeded before the page was opened, and no other browser was
+selected in the run. Without that rule, a run that skipped the select would open
+the page in the browser picked last, which could be this computer's Chrome, and
+another computer's browser would pass.
+
+Each code is used once, and the listener closes when the check ends. A page with
+any other code gets a "not found" answer and counts for nothing.
+
+### 3. The result
+
+| Candidates that passed | What humanikd does |
+| --- | --- |
+| One | Links it. The link is **Verified**. Nobody is asked anything |
+| Two or more | Asks you to choose one. These are Chrome profiles on this computer, each signed in to the Claude extension, and each passed |
+| None | Falls back to the list alone, and the link is **Not verified**. See [When the check cannot run](#when-the-check-cannot-run) |
+
+<Callout>
+  A tab opens for a moment in each candidate's Chrome while humanikd checks, including
+  in Chrome on your other computers with the same system, and closes again. That tab is
+  the check. Nothing in it is read.
+</Callout>
+
+## When the check cannot run
+
+Some setups cannot open a page on `127.0.0.1` from the extension. For example, a
+work-managed Chrome can block it by policy, or Claude Code can refuse the select
+in the check's run. Then no code arrives from any candidate.
+
+humanikd does not refuse to link in that case. It links the way it did before the
+check existed, from the list alone, and marks the link **Not verified**:
+
+| What the check found | What humanikd does |
+| --- | --- |
+| One candidate, and the check got no answer from it | Links it, **Not verified** |
+| One candidate that opened the page, and the page never reached this computer | Asks you to choose it, with the warning that it may be another computer. Most often Chrome on this computer is closed, and the one listed is your other computer |
+| Several candidates, none passed | Asks you to choose, with a warning that one may be another computer with the same system |
+
+A job uses a verified and an unverified link the same way. The check before each
+browser action holds jobs to the linked browser in both cases. Not verified only
+means humanikd could not prove the linked browser is on this computer.
+
+## When humanikd checks again
+
+The link is checked again, and only these three times:
+
+| When | What is checked | How often |
+| --- | --- | --- |
+| You press **Check**, or run `humanikd chrome verify` | The link, now | Each time |
+| humanikd starts | The link, in the background. Serving work is never held up | At most once every 10 minutes |
+| humanikd reconnects to Humanik | The link, in the background | At most once every 10 minutes |
+
+A verified link is checked by itself: one browser, one tab. A link that is not
+verified yet is checked with every candidate, because only then can humanikd tell
+which one is here.
+
+Each run has 90 seconds to finish. A check on start or reconnect is skipped when
+the last one was less than 10 minutes ago, so restarting humanikd several times
+does not open a tab each time.
+
+| What the check finds | What changes |
+| --- | --- |
+| The linked browser opened the page here | The link is verified now, with the time of this check |
+| No answer (Chrome closed, the extension signed out or reinstalled) | Nothing. The link stays as it was |
+| The linked browser opened the page, and the page never reached this computer | The link is marked as on another computer. Browser jobs here are refused until you link again |
+
+The last row needs proof, not a missing answer. For a verified link, `127.0.0.1`
+worked on this computer before, so a page that opens and never arrives means
+another computer. For a link that was never verified, the link is marked only when
+another candidate passed in the same check: that proves the check works here and
+the linked browser is not this one.
+
+## Naming the browser in Chrome
+
+Chrome has its own Connect screen, where you click **Connect** in the browser you
+want and can type a name for it. **Name it in Chrome** in the app (or
+`humanikd chrome name`) opens that screen.
+
+- **It shows in every Chrome on your Claude account**, on every computer, and waits
+  up to 2 minutes for a click. Click **Connect** in Chrome on this computer.
+- **The name is saved only for the linked browser.** After the click, humanikd reads
+  the list again and checks that the browser now in use is the linked one. A click
+  on another computer changes nothing, and the app says so.
+- **It never changes the link.** It is a label, shown in the app instead of
+  "Browser 1".
+
+The browser list does not show names typed in the Connect screen, so humanikd keeps
+the name itself. Without one, the app shows "Chrome on" and the name this computer has in humanikd.
+
+## Your other computers
+
+Browsers on your other computers stay on your Claude account and keep working on
+those computers. humanikd never disconnects or removes one. It only stops offering
+them here: a browser that fails the check is listed under the other browsers on
+your account, with a short id, and is never used by jobs on this computer.
+
+Old entries for the same Chrome (for example, after the extension was reinstalled)
+can stay in the list. There is no tool to remove one from the Claude account. They
+fail the check, so they are not offered.
+
+## What you see in the app
+
+**Frameworks › Claude Code › Browser (Claude in Chrome)**:
+
+| You see | It means | What to do |
+| --- | --- | --- |
+| **Verified**, with a time | The linked browser opened a page on this computer at that time | Nothing |
+| **Not verified** | The link was made from the list alone | Open Chrome on this computer and press **Check** |
+| **This link points to Chrome on another computer** | A check proved the linked browser is not here. Browser jobs are refused | Press **Link again** |
+| A list of Chrome profiles to choose from | Several profiles on this computer passed | Press **Use this profile** on the one jobs should use |
+| A list with a warning that one may be another computer | The check could not run | Choose the one on this computer. The link will be **Not verified** |
+| `None of the browsers on your Claude account is on this computer` | No browser with this computer's system is signed in to the Claude extension | Open Chrome here, check the extension, and link again |
+
+Each link and check, with the result for each browser it tested, is recorded. Read
+it under **This machine › Logs**, with the **Browser** filter.
+
+## In a terminal
+
+```bash
+humanikd chrome link            # find this computer's Chrome and link it
+humanikd chrome link --pick     # choose when several are listed
+humanikd chrome verify          # check the link now
+humanikd chrome name            # name the linked browser in Chrome's Connect screen
+humanikd chrome status          # the link, Verified or Not verified, and the other browsers
+humanikd chrome unlink          # remove the link (browser jobs are then refused)
+```
+
+The check needs humanikd v0.1.42 or later. An older humanikd links from the list
+alone. It can read a link saved by a newer one, but it ignores a mark that the link
+is on another computer, so do not go back to an older version with such a link.
+
+## What is not guaranteed
+
+- **Not verified is not proof of the wrong computer.** It means the check could not
+  run. A link stays usable while it is not verified.
+- **Each Chrome profile is its own browser.** When two profiles on this computer pass,
+  Chrome does not say which is which. Each row shows when that profile connected: the
+  profile you opened last connected last.
+- **The check is on macOS so far.** Windows and Linux use the same address and should
+  behave the same way. A work-managed Chrome that blocks `127.0.0.1` gives a link that
+  is not verified.
+- **A check opens a tab.** On start and reconnect, a verified link opens one tab on
+  this computer at most every 10 minutes. Linking, and checking a link that is not
+  verified yet, open a tab in each candidate, including on your other computers.
+- **The link covers which browser, not what a job does there.** Sites, logins and
+  shared tabs are covered on [Let jobs use your browser](/docs/devices/browser).
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Let jobs use your browser"
+    href="/docs/devices/browser"
+    description="Turning the browser on, what it can reach, and how each job is held to the linked Chrome."
+  />
+  <Card
+    title="Claude Code"
+    href="/docs/devices/frameworks/claude-code"
+    description="Which setup jobs use, your account and connectors, the tool ceiling, and the model."
+  />
+  <Card
+    title="Troubleshooting"
+    href="/docs/app/troubleshooting"
+    description="What a message in the Humanik app means and what to do about it."
+  />
+</Cards>

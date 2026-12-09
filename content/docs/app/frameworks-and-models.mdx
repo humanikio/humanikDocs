@@ -41,12 +41,15 @@ Claude Code jobs can use the Chrome on this computer. In
 1. Turn on **Let jobs use Chrome**, then press **Save and restart** at the bottom
    of the page.
 2. Press **Link this computer's Chrome**, so jobs use only the Chrome on this
-   computer.
-3. When more than one Chrome profile is signed in, choose one with
-   **Use this profile**.
+   computer. humanikd checks which browser is here, and the link shows
+   **Verified**, or **Not verified** when the check could not run.
+3. When more than one Chrome profile on this computer is signed in, choose one
+   with **Use this profile**.
 
-Until this computer's Chrome is linked, browser jobs on this computer are
-refused. What Chrome needs first, the config lines the switch writes, and the
+**Check** tests the link again, and **Name it in Chrome** names the linked
+browser. Until this computer's Chrome is linked, browser jobs on this computer are
+refused. How the check works is on
+[Connecting this computer's Chrome](/docs/devices/frameworks/claude-code/browser-connection). What Chrome needs first, the config lines the switch writes, and the
 terminal commands that do the same are on
 [Let jobs use your browser](/docs/devices/browser#link-this-computers-chrome).
 

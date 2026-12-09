@@ -77,6 +77,12 @@ Letting jobs drive your actual Chrome is not another MCP server but a different 
 of capability entirely, with its own switch and its own page:
 [Let jobs use your browser](/docs/devices/browser).
 
+Browsers belong to your Claude account, not to a computer, so humanikd links
+browser jobs to the Chrome on this computer. It proves which Chrome that is by
+having each candidate open a page only this computer can serve, and checks the
+link again when it starts and reconnects:
+[Connecting this computer's Chrome](/docs/devices/frameworks/claude-code/browser-connection).
+
 ## Model
 
 By default, Claude Code picks its own model on your plan (or bills your Console
@@ -126,6 +132,11 @@ does for you in Terminal.
     title="Let jobs use your browser"
     href="/docs/devices/browser"
     description="An opt-in surface that drives your real browser."
+  />
+  <Card
+    title="Connecting this computer's Chrome"
+    href="/docs/devices/frameworks/claude-code/browser-connection"
+    description="How humanikd finds and proves the Chrome on this computer, and keeps checking it."
   />
   <Card
     title="Run modes"
