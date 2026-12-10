@@ -1,0 +1,61 @@
+---
+title: Run time limit
+description: How long one huma turn may run, on a cloud model and on your own machine through Tether, where the limit is set, and what ends a run early.
+---
+
+**Run time limit (`timeoutSeconds`)** is how long one turn may run, from the
+moment the run starts to the final reply. It covers every model call, every tool
+call and the reply. It is a total, not a quiet time: a turn that is busy still
+counts down.
+
+You set it on the huma's **Config** page, under **Context and limits**, from 30
+to 7200 seconds (2 hours). A huma with no value set gets the default for how it
+thinks.
+
+## The default
+
+| The huma thinks with | Default | Why |
+| --- | --- | --- |
+| Humanik platform, your own key, or Tether Model | 600 seconds (10 minutes) | The turn's loop runs in Humanik Cloud, one model call per pass, and platform or key calls are paid, so a stuck run ends early |
+| Tether Runtime | 7200 seconds (2 hours) | The whole turn runs on your machine, the same as an office turn, so long work such as a browser task has room to finish |
+
+A value you save always wins over the default. The **Config** page shows the
+default when nothing is saved.
+
+## What ends a run
+
+The lowest limit on the path ends the run.
+
+| Where the huma runs | Thinks with | The limit that applies |
+| --- | --- | --- |
+| Managed agents | A cloud model | The huma's run time limit. A turn also ends after 10 model calls |
+| Managed agents | Tether Runtime | The huma's run time limit, or your machine's own limit if that is lower |
+| An office | Humanik platform or your own key | The huma's run time limit, from the office's next restart |
+| An office | Tether (Model or Runtime) | Always 2 hours. The **Config** page shows the field as not used |
+
+## Your machine's own limit
+
+humanikd has its own ceiling for one turn: **Longest a job may run** under
+**Frameworks › Claude Code** in the Humanik app, or `request_timeout` in
+`~/.humanikd/config.yaml`. It is 2 hours by default. A run can ask for less time
+than this, never more.
+
+When your machine's limit is the one that ends a run, the run says so: "stopped
+by this machine's run time limit", with the limit and where to raise it.
+
+**Machines set up before humanikd v0.1.43** were given `request_timeout: 30m`
+by the setup wizard, which overrides the 2 hour default, so long runs stopped at
+30 minutes. Updating to v0.1.43 or later changes that line to `2h` for you and
+keeps the old file as `config.yaml.before-0.1.43`. A value you chose yourself is
+kept.
+
+## When a run reaches its limit
+
+On managed agents the run fails with "run deadline reached (the huma's timeout
+is N s)". If your machine stopped it, the message names the machine's limit
+instead. Raise the limit that ended it, or ask the huma for smaller pieces of
+work per message.
+
+Two other things can end a long Tether run before its limit: a dropped
+connection between your machine and Humanik Cloud, and a restart of managed
+agents while the run is going. See [Limits and fixes](/docs/devices/limits).

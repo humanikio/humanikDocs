@@ -16,7 +16,7 @@ agents do not do today. How a turn works is on
 
 | Limit | Value | What you see when it is reached |
 | --- | --- | --- |
-| **Run deadline** | 600 seconds by default. You can set 30 to 900 seconds on the huma's **Config** page | The run fails: "run deadline reached (the huma's timeout is N s)" |
+| **Run deadline** | 600 seconds by default, 2 hours on Tether Runtime. You can set 30 to 7200 seconds on the huma's **Config** page ([Run time limit](/docs/humi/run-time-limit)) | The run fails: "run deadline reached (the huma's timeout is N s)" |
 | **Passes in one turn** | 10 model calls | The huma is asked once more, with no tools, to sum up what it did and what is left. That summary is the reply |
 | **Turns in one chat at a time** | 1 | `409 run_in_progress`: "This huma is still working on the last message in this chat." |
 | **Conversations one huma is in at once** | 4 by default. You can set 1 to 16 on the huma's **Config** page | `429 huma_busy`: "This huma is already in N conversations at once, its limit. Try again when one finishes." |

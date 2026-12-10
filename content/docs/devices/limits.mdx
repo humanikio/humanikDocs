@@ -18,7 +18,7 @@ What happens to a run when the machine cannot answer at all is on
 | **The model that is used** | The machine's own Claude Code setting. The model picked in Humanik is not used | Tether Runtime |
 | **The Tether mode** | Read from the machine's run mode at the time of the run | Both |
 | **One model call** | 120 seconds | Tether Model |
-| **One turn on the machine** | On managed agents, the huma's **Run time limit**: 600 seconds by default, from 30 to 900. For Nova, 2 hours. The machine's own limit wins if it is shorter | Tether Runtime |
+| **One turn on the machine** | On managed agents, the huma's **Run time limit**: 2 hours by default, from 30 seconds to 2 hours. For Nova, 2 hours. The machine's own limit wins if it is shorter | Tether Runtime |
 | **What is sent each turn** | The newest message only. The rest of the conversation is kept by Claude Code on the machine | Tether Runtime |
 | **One file moved to or from the machine** | 50 MB | Tether Runtime |
 | **A dropped connection** | Ends the turn. It is not resumed | Both |
@@ -54,14 +54,17 @@ conversations.
 
 A Tether Runtime turn must finish within the time the run has left:
 
-- **For a huma on managed agents**, its **Run time limit** setting, 600 seconds by default, which
-  you can set from 30 to 900 seconds.
+- **For a huma on managed agents**, its **Run time limit** setting, 2 hours by default on Tether
+  Runtime, which you can set from 30 seconds to 2 hours. See
+  [Run time limit](/docs/humi/run-time-limit).
 - **For Nova**, 2 hours.
 - **On the machine**, **Longest a job may run** under **Frameworks › Claude
   Code** (`request_timeout`, 2 hours by default).
 
-Whichever is shorter wins. A turn that runs out of time ends with a timeout
-error. A huma doing long work on your machine needs a higher run limit.
+Whichever is shorter wins. When the machine's limit is the shorter one, the run
+says "stopped by this machine's run time limit". A machine set up before humanikd
+v0.1.43 had `request_timeout: 30m` written in its file. Updating to v0.1.43 or
+later changes it to `2h`. A huma doing long work on your machine needs a higher run limit.
 
 ### Only the newest message is sent
 
