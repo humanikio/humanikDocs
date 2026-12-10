@@ -6,8 +6,8 @@ description: How humanikd finds the Chrome on the computer it runs on, proves it
 humanikd ties every browser job to the Chrome on the computer the job runs on, so
 a job on your laptop never acts in a Chrome on your other computer. This page
 explains why that needs a check at all, how humanikd finds and proves which
-Chrome is on this computer, when it checks again, what you see in each case, and
-what it does not do. Turning the browser on, and what a browser job can reach, is
+Chrome is on this computer, when it checks again, how the link can repair itself,
+what you see in each case, and what it does not do. Turning the browser on, and what a browser job can reach, is
 on [Let jobs use your browser](/docs/devices/browser).
 
 ## Why the browser needs connecting
@@ -118,7 +118,7 @@ means humanikd could not prove the linked browser is on this computer.
 
 ## When humanikd checks again
 
-The link is checked again, and only these three times:
+The link is checked again, and only these three times (a repair, below, is separate):
 
 | When | What is checked | How often |
 | --- | --- | --- |
@@ -145,6 +145,45 @@ worked on this computer before, so a page that opens and never arrives means
 another computer. For a link that was never verified, the link is marked only when
 another candidate passed in the same check: that proves the check works here and
 the linked browser is not this one.
+
+## When the link repairs itself
+
+The id of this computer's Chrome can change, for example after you reinstall the
+Claude extension, and Chrome is not connected while it is closed. When you link,
+the app asks whether humanikd may **keep this link working**. Your answer is saved
+with the link and stays until you change it with the **Keep this link working**
+switch on the Browser card, or `humanikd chrome repair on|off`. Links made before
+v0.1.45 have it off until you turn it on.
+
+With it on, this is what happens when a job selects the linked Chrome and Chrome
+answers that it is not connected:
+
+1. humanikd lists the browsers on your Claude account. If the linked one is back,
+   the job is told to select it again.
+2. It runs the check above on each browser with this computer's system.
+3. If none passes, it opens Chrome on this computer, waits up to 60 seconds for it
+   to connect, and runs the check once more.
+4. If exactly one browser passes, humanikd links it in place of the old one and
+   tells the job its id. The job goes on with it.
+5. If none passes, or more than one Chrome profile here passes, nothing changes and
+   the job is told why. Several profiles are your choice, so you link again in the
+   app.
+
+A browser that fails the check is never linked, so Chrome on your other computers
+is never used. One repair runs at a time: a second job waiting for the browser
+uses the first one's result. Each repair, and the old and new id, is recorded in
+**This machine › Logs** with the **Browser** filter.
+
+With it off, a job that finds this computer's Chrome not connected stops and says
+so, and you open Chrome or link again yourself.
+
+## When a job asks for the wrong browser
+
+Each job is told the id of this computer's Chrome. If the agent asks for a
+different one anyway, for example an id it kept from an earlier conversation,
+humanikd refuses that request, tells the agent the right id, and the job goes on.
+A job is stopped only if another browser was really selected. Before v0.1.45 the
+job was stopped at the request.
 
 ## Naming the browser in Chrome
 
@@ -184,6 +223,7 @@ fail the check, so they are not offered.
 | **Not verified** | The link was made from the list alone | Open Chrome on this computer and press **Check** |
 | **This link points to Chrome on another computer** | A check proved the linked browser is not here. Browser jobs are refused | Press **Link again** |
 | A list of Chrome profiles to choose from | Several profiles on this computer passed | Press **Use this profile** on the one jobs should use |
+| **Keep this link working**, on or off | Whether humanikd may repair the link by itself (see above). The last repair, if any, is shown with its time | Turn it on or off with the switch |
 | A list with a warning that one may be another computer | The check could not run | Choose the one on this computer. The link will be **Not verified** |
 | `None of the browsers on your Claude account is on this computer` | No browser with this computer's system is signed in to the Claude extension | Open Chrome here, check the extension, and link again |
 
@@ -195,6 +235,8 @@ it under **This machine › Logs**, with the **Browser** filter.
 ```bash
 humanikd chrome link            # find this computer's Chrome and link it
 humanikd chrome link --pick     # choose when several are listed
+humanikd chrome link --repair   # link, and let humanikd keep the link working
+humanikd chrome repair on       # or off: change that for the current link
 humanikd chrome verify          # check the link now
 humanikd chrome name            # name the linked browser in Chrome's Connect screen
 humanikd chrome status          # the link, Verified or Not verified, and the other browsers
@@ -215,6 +257,9 @@ is on another computer, so do not go back to an older version with such a link.
 - **The check is on macOS so far.** Windows and Linux use the same address and should
   behave the same way. A work-managed Chrome that blocks `127.0.0.1` gives a link that
   is not verified.
+- **A repair opens Chrome.** With **Keep this link working** on, humanikd may start
+  Chrome on this computer when a job needs it. Starting Chrome is measured on macOS
+  only so far.
 - **A check opens a tab.** On start and reconnect, a verified link opens one tab on
   this computer at most every 10 minutes. Linking, and checking a link that is not
   verified yet, open a tab in each candidate, including on your other computers.
