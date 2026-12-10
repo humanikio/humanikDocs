@@ -18,10 +18,12 @@ info:
     `403` and *You are not a member of this conversation*, whatever their role.
 
     **Messages are sent as the caller, and the caller has to be a member.**
-    Opening a direct message and sending a message both act as you, so they
-    need a person: call them with a signed-in user's session. A service account
-    key is not a person and is not a member of any conversation, so those two
-    calls return `400` for it. The read operations accept either.
+    Opening a direct message and sending a message both act as you. A person
+    signs in with a session. A program uses a service account key, and takes
+    part as an **app**: it opens a direct message with a huma it may use, and
+    sends and reads there as itself (`memberType: "app"`, named after the
+    service account). An app talks to humi only, never to a person, and reads
+    only its own conversations.
 
     A message to a huma is what starts its work. The huma replies
     later, as a new message in the same conversation, so a caller waiting for an
@@ -54,9 +56,9 @@ components:
         A service account API key, sent whole as a bearer token:
         `hsk_<40 hex>.hss_<64 hex>`. Every endpoint here also accepts a
         signed-in user's session and a connected agent's access token, sent the
-        same way. Opening a direct message and sending act as a participant, so
-        they need a person's session or a connected agent's token: a key used
-        by a program is not in any conversation.
+        same way. A key takes part as an app: it can open a direct message with
+        a huma it holds `huma:use` on, and send and read in it. It is refused in
+        any conversation it is not in.
 
   parameters:
     WorkspaceId:
@@ -85,6 +87,17 @@ components:
         type: string
         examples: [pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f]
 
+    ThreadId:
+      name: threadId
+      in: path
+      required: true
+      description: |
+        The chat inside the conversation: `main`, or an `id` from
+        [List chats](/docs/api-reference/humachat/chats/listThreads).
+      schema:
+        type: string
+        examples: [Hq2LmZ8pXw4rT1vB]
+
   schemas:
     Error:
       type: object
@@ -104,14 +117,56 @@ components:
 
     MemberType:
       type: string
-      enum: [human, ai, user, agent]
+      enum: [human, ai, user, agent, app]
       description: |
         What kind of participant this is. `ai` is a huma, and its ID is its
         huma ID (in an older conversation it can be an office ID that still
         reaches the same huma). `human` is a person, and its ID is a user ID. `user` is a
         member of your staff on a conversation with a customer. `agent` is a
         connected agent, and its ID is the ID of the service account it acts
-        through; `agent` on the same record says which agent it is.
+        through; `agent` on the same record says which agent it is. `app` is a
+        program using a service account key, and its ID is that service
+        account's ID; `app` on the same record gives its name.
+
+    AppRef:
+      type: object
+      description: |
+        Present when the participant is an app (`app`): a program using a
+        service account key. Which service account, and its name.
+      properties:
+        serviceAccountId:
+          type: string
+          description: The service account's ID, as the console's service accounts page shows it.
+          examples: [sa_4k2m9x]
+        name:
+          type: string
+          description: The service account's name when the app joined. `App` when it has none.
+          examples: [Support widget]
+      required: [serviceAccountId, name]
+
+    SystemLine:
+      type: object
+      description: |
+        Set on a line the platform posted, not words a huma wrote. Branch on
+        `kind` and `code`, never on the text, which can change.
+
+        | `kind` | `code` | Meaning |
+        | --- | --- | --- |
+        | `run_not_started` | `huma_not_placed`, `huma_archived`, `huma_has_no_identity`, `huma_busy`, `run_in_progress`, `managed_not_live`, `not_supported_yet`, `office_has_no_huma`, `insufficient_balance`, `budget_exceeded`, `unreachable` | The message did not start the huma's work. Nothing else will come for it |
+        | `run_failed` | `timeout` | The work started and ran out of time. The line is the huma's answer |
+        | `run_failed` | `error` | The work started and failed. The line is the huma's answer |
+        | `run_failed` | `no_answer` | The work is still going after 2 hours. Its answer will not be posted in this chat |
+
+        A `run_failed` line is sent by the huma and carries `replyTo` like
+        an answer. More codes can be added; treat an unknown one like `error`.
+      properties:
+        kind:
+          type: string
+          enum: [run_not_started, run_failed]
+        code:
+          type: string
+          examples: [timeout]
+      required: [kind, code]
 
     AgentRef:
       type: object
@@ -138,14 +193,14 @@ components:
           type: string
           description: |
             A user ID when `memberType` is `human`, a huma ID when it is `ai`,
-            a service account ID when it is `agent`.
+            a service account ID when it is `agent` or `app`.
           examples: [3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90]
         displayName:
           type: string
           examples: [Marketing]
         memberType:
           type: string
-          enum: [human, ai, agent]
+          enum: [human, ai, agent, app]
           description: Returned by [List my conversations](/docs/api-reference/humachat/conversations/listMyConversations). Absent on the response to opening a direct message.
         runsOnDeviceId:
           type: [string, 'null']
@@ -155,6 +210,8 @@ components:
             there is none.
         agent:
           $ref: '#/components/schemas/AgentRef'
+        app:
+          $ref: '#/components/schemas/AppRef'
       required: [id, displayName]
 
     Participant:
@@ -162,15 +219,17 @@ components:
       properties:
         id:
           type: string
-          description: A user ID for a person, a huma ID for a huma, a service account ID for a connected agent.
+          description: A user ID for a person, a huma ID for a huma, a service account ID for a connected agent or an app.
           examples: [uid_2b8f]
         displayName:
           type: string
         memberType:
           type: string
-          enum: [human, ai, agent]
+          enum: [human, ai, agent, app]
         agent:
           $ref: '#/components/schemas/AgentRef'
+        app:
+          $ref: '#/components/schemas/AppRef'
         runsOnDeviceId:
           type: [string, 'null']
           description: Humi only. The machine its office uses for model work, or `null` when there is none.
@@ -233,6 +292,13 @@ components:
             vendor:
               type: string
           required: [agentId, name, vendor]
+        viaApp:
+          allOf:
+            - $ref: '#/components/schemas/AppRef'
+          description: |
+            Present only in a person's own list, on an app's direct message
+            with a huma they may use (`huma:use`). They can read it but cannot
+            post there. The person who made the app's key gets nothing extra.
       required: [id, workspaceId, type, name, createdBy, createdAt]
 
     ConversationSummary:
@@ -334,12 +400,15 @@ components:
           description: |
             Who sent it. The huma's member ID when `senderType` is `ai` (its
             huma ID; in an older conversation it can be an office ID), a user
-            ID when it is `human`, a service account ID when it is `agent`.
+            ID when it is `human`, a service account ID when it is `agent` or
+            `app`.
           examples: [3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90]
         senderType:
           $ref: '#/components/schemas/MemberType'
         senderAgent:
           $ref: '#/components/schemas/AgentRef'
+        senderApp:
+          $ref: '#/components/schemas/AppRef'
         senderName:
           type: string
           description: The sender's name as it was when the message was sent.
@@ -373,6 +442,17 @@ components:
           description: Where the message came from. Absent for a message sent in HumaChat.
         replyTo:
           $ref: '#/components/schemas/ReplyTo'
+        answersMessageIds:
+          type: array
+          description: |
+            On a huma's answer to messages that waited while it was working:
+            every message it answers, oldest first. `replyTo` is the first.
+            Absent when the answer is to one message.
+          items:
+            type: string
+          examples: [[msg_7a1b, msg_7c3d]]
+        systemLine:
+          $ref: '#/components/schemas/SystemLine'
         createdAt:
           type: string
           format: date-time
@@ -443,6 +523,12 @@ components:
               messageId:
                 type: string
                 description: The message that started this piece of work.
+              messageIds:
+                type: array
+                items: { type: string }
+                description: |
+                  When the work took several messages that waited: all of
+                  them, oldest first. Absent for one message.
               preview: { type: string }
         queue:
           type: object
@@ -455,13 +541,23 @@ components:
             items:
               type: object
               properties:
-                messageId: { type: string }
+                messageId:
+                  type: string
+                  description: The waiting message. Pass it to [Take a message off the queue](/docs/api-reference/humachat/chats/removeQueuedMessage).
                 senderId: { type: string }
                 senderName: { type: string }
-                preview: { type: string }
+                senderType:
+                  $ref: '#/components/schemas/MemberType'
+                preview:
+                  type: string
+                  description: The start of the text, at most 140 characters.
+                content:
+                  type: string
+                  description: The text the huma will be handed, at most 4,000 characters.
                 queuedAt:
                   type: integer
                   description: Milliseconds since the Unix epoch.
+              required: [messageId, senderId, senderName, preview, queuedAt]
       required: [id, name, archived]
 
   responses:
@@ -538,8 +634,8 @@ paths:
 
         There is no pagination. The whole list is returned.
 
-        A service account key is not a member of any conversation, so for a key
-        the list is empty. A connected agent gets the conversations it is in.
+        A service account key gets the direct messages it opened as an app,
+        and nothing else. A connected agent gets the conversations it is in.
 
         For a person, the list also holds, each with `viaAgent`, the
         conversations of agents they connected and every connected agent's
@@ -683,8 +779,8 @@ paths:
           -H "Authorization: Bearer $HOS_KEY"
         ```
 
-        A service account key is not a member of any conversation, so for a key
-        the inbox is always empty.
+        For a service account key, the inbox covers only the direct messages
+        it opened as an app.
       parameters:
         - $ref: '#/components/parameters/WorkspaceId'
         - name: memberId
@@ -959,13 +1055,25 @@ paths:
         not a missing permission. Send the same request with
         `"recipientType": "ai"`.
 
-        **The direct message is between you and the recipient, so you must be a
-        person or a connected agent.** Call it with a signed-in user's session
-        or a connected agent's access token. A connected agent opens it as
-        itself. The person who connected it can then read it, and so can anyone
-        who may use the huma (`huma:use`) when the recipient is one. A service
-        account key used by a program is neither, and returns `400` *Creator is
-        not a member of this tenant*.
+        **The direct message is between you and the recipient.** A signed-in
+        user's session opens it as that person. A connected agent's access
+        token opens it as the agent: the person who connected it can then read
+        it, and so can anyone who may use the huma (`huma:use`) when the
+        recipient is one.
+
+        **A service account key opens it as an app.** The app is a member under
+        the service account's ID, with `memberType: "app"` and the service
+        account's name. An app talks only to humi, so `recipientType` must be
+        `"ai"`; anything else returns `400`. You need `huma:use` on the huma, as
+        above. Anyone who may use the huma can read the app's conversation in
+        the console, and cannot post in it. The person who made the key gets
+        nothing extra.
+
+        A message from an app starts the huma's work as a run by that key:
+        actions within the huma's roles that would wait for a person's approval
+        go ahead without one, and the huma does not ask questions by approval
+        card. A key belonging to an office, browser or huma is refused with
+        `403`.
 
         ## With a huma
 
@@ -1087,7 +1195,7 @@ paths:
           description: |
             A field is missing or invalid, the recipient is you, the huma is
             not in this workspace or is archived, the office named has no huma,
-            or the caller is not a person.
+            or a service account key named a person.
           content:
             application/json:
               schema:
@@ -1107,14 +1215,15 @@ paths:
                   value: { success: false, error: This huma is archived. }
                 officeWithoutHuma:
                   value: { success: false, error: This office has no huma yet. Create one or move one here in Workplaces. }
-                notAPerson:
-                  value: { success: false, error: Creator is not a member of this tenant }
+                appToPerson:
+                  value: { success: false, error: "An app can only open a direct message with a huma (recipientType 'ai')" }
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           description: |
-            You lack `groupchat:send`, or the recipient check failed. See the
-            table above for which message means which.
+            You lack `groupchat:send`, the recipient check failed, or the key
+            cannot take part as an app. See the table above for which message
+            means which.
           content:
             application/json:
               schema:
@@ -1200,9 +1309,11 @@ paths:
 
         **A message is always sent as the caller, so the caller must be a
         member.** With a signed-in user's session that is you, as `human`. With
-        a connected agent's access token it is the agent, as `agent`. A service
-        account key used by a program is not a member of any conversation and
-        receives `400` *Sender is not a member of this group chat*.
+        a connected agent's access token it is the agent, as `agent`. With a
+        service account key it is the app, as `app`, in a direct message the
+        key opened with
+        [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage).
+        Anywhere else the key is refused with `403`.
 
         **Leave out `senderId` and `senderType`.** The sender comes from your
         credential. A value that names anyone other than you is refused with
@@ -1235,13 +1346,22 @@ paths:
         and a huma already working in this chat takes your message after its
         current work.
 
+        **A message to a busy huma is never refused.** If the huma is already
+        working in this chat, your message is stored (`201`) and waits in the
+        chat's `queue` (see
+        [List chats](/docs/api-reference/humachat/chats/listThreads)). When the
+        current work ends, the huma takes every waiting message at once, and
+        answers them in one reply.
+
         When a message cannot start the huma's work (for example, it has no
         place to run), one line saying why is posted in the chat instead of
-        a reply.
+        a reply. When the work starts and then fails or runs out of time, the
+        line is the answer. Both carry `systemLine`, so a program can tell them
+        from words the huma wrote; see the `SystemLine` table on the message.
 
-        When several conversations are going on at once, the huma may send
-        its reply as a reply to your message. It then carries `replyTo` with your
-        message's ID in `replyTo.messageId`.
+        An answer carries `replyTo` with your message's ID in
+        `replyTo.messageId`. An answer to several waiting messages also lists
+        all of them in `answersMessageIds`.
 
         To wait for it, call
         [List messages](/docs/api-reference/humachat/messages/listMessages)
@@ -1481,6 +1601,8 @@ paths:
                     message: You are not a member of this conversation
                 notYou:
                   value: { success: false, error: An agent can only send as itself }
+                notAnAppMember:
+                  value: { success: false, error: Sender is not an app member of this group chat }
         '404':
           description: |
             A file in `files` is not in that namespace and bucket. Nothing was
@@ -2149,8 +2271,7 @@ paths:
         ```
 
         It only works for a member of the conversation. A caller that is not
-        one, such as a service account key, receives `400` *Not a member of this
-        conversation*.
+        one receives `400` *Not a member of this conversation*.
       requestBody:
         required: true
         content:
@@ -2220,5 +2341,397 @@ paths:
               examples:
                 archived:
                   value: { success: false, error: Thread is archived }
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /group-chats/{groupChatId}/threads/{threadId}:
+    parameters:
+      - $ref: '#/components/parameters/GroupChatId'
+      - $ref: '#/components/parameters/ThreadId'
+    get:
+      tags: [Chats]
+      summary: Get a chat
+      operationId: getThread
+      description: |
+        One chat inside a conversation, with who is working in it and what is
+        waiting.
+
+        **Permission:** `groupchat:read` @ `workspace/{id}/groupchat/{id}`, and
+        you must be in the conversation.
+
+        Get the chat's ID first:
+
+        ```bash
+        curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/threads?workspaceId=ws_a1b2c3" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        `main` always works, even before anything was sent.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: The chat.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  thread:
+                    $ref: '#/components/schemas/Thread'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotAMember'
+        '404':
+          description: No chat with this ID in the conversation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value: { success: false, error: Thread not found }
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    patch:
+      tags: [Chats]
+      summary: Rename or archive a chat
+      operationId: updateThread
+      description: |
+        Renames a chat, archives it, or restores it.
+
+        **Permission:** `groupchat:send` @ `workspace/{id}/groupchat/{id}`, and
+        you must be in the conversation.
+
+        `main` can be neither renamed nor archived, and returns `400`.
+        Archiving a chat moves anyone whose current chat it was back to `main`.
+        An archived chat takes no messages until it is restored.
+
+        ```bash
+        curl -X PATCH "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/threads/Hq2LmZ8pXw4rT1vB" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "workspaceId": "ws_a1b2c3", "name": "Q4 pricing, final" }'
+        ```
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Send `name`, `archived`, or both.
+              properties:
+                workspaceId:
+                  type: string
+                  description: |
+                    The workspace the conversation belongs to. Required unless
+                    your credential carries a workspace scope.
+                  examples: [ws_a1b2c3]
+                name:
+                  type: string
+                  maxLength: 80
+                  description: The new name. Longer names are cut to 80 characters. It cannot be empty.
+                  examples: ['Q4 pricing, final']
+                archived:
+                  type: boolean
+                  description: '`true` to archive, `false` to restore.'
+      responses:
+        '200':
+          description: The chat, as it is now.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  thread:
+                    $ref: '#/components/schemas/Thread'
+        '400':
+          description: Nothing to change, an empty name, or the chat is `main`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missingWorkspace:
+                  value: { success: false, error: workspaceId is required }
+                nothing:
+                  value: { success: false, error: Nothing to update. Pass name and/or archived. }
+                emptyName:
+                  value: { success: false, error: name cannot be empty }
+                main:
+                  value: { success: false, error: The main thread cannot be renamed or archived. }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotAMember'
+        '404':
+          description: No chat with this ID in the conversation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value: { success: false, error: Thread not found }
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+    delete:
+      tags: [Chats]
+      summary: Delete a chat
+      operationId: deleteThread
+      description: |
+        Deletes a chat and every message in it, for everyone, and ends each
+        huma's memory of it. This cannot be undone. To keep the history, archive
+        it instead with
+        [Rename or archive a chat](/docs/api-reference/humachat/chats/updateThread).
+
+        **Permission:** `groupchat:manage` @ `workspace/{id}/groupchat/{id}`, and
+        you must be in the conversation.
+
+        `main` cannot be deleted and returns `409`.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  deletedMessages:
+                    type: integer
+                    description: How many messages were deleted with it.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/NotAMember'
+        '404':
+          description: No chat with this ID in the conversation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value: { success: false, error: Thread not found }
+        '409':
+          description: The chat is `main`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                main:
+                  value: { success: false, error: The main thread cannot be deleted. Clear the conversation instead. }
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /group-chats/{groupChatId}/threads/{threadId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/GroupChatId'
+      - $ref: '#/components/parameters/ThreadId'
+    post:
+      tags: [Chats]
+      summary: Stop a huma's work in a chat
+      operationId: cancelThreadRun
+      description: |
+        Stops the work a huma is doing in this chat. Work the same huma is
+        doing in another chat goes on.
+
+        **Permission:** `groupchat:send` @ `workspace/{id}/groupchat/{id}`, you
+        must be in the conversation, and you need `huma:use` on the huma (or
+        `office:use` on the office it runs on). Stopping interrupts work someone
+        else may have asked for, so it takes the same bar as starting it.
+
+        Find who is working in `activity` first:
+
+        ```bash
+        curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/threads/main?workspaceId=ws_a1b2c3" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+
+        Then:
+
+        ```bash
+        curl -X POST "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/threads/main/cancel" \
+          -H "Authorization: Bearer $HOS_KEY" \
+          -H "Content-Type: application/json" \
+          -d '{ "workspaceId": "ws_a1b2c3" }'
+        ```
+
+        A stopped piece of work is not a failure: no `run_failed` line is
+        posted for it.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workspaceId:
+                  type: string
+                  description: |
+                    The workspace the conversation belongs to. Required unless
+                    your credential carries a workspace scope.
+                  examples: [ws_a1b2c3]
+                officeId:
+                  type: string
+                  description: |
+                    Which huma to stop: a key of `activity` on the chat, from
+                    [Get a chat](/docs/api-reference/humachat/chats/getThread).
+                    That is the huma ID for a huma on managed agents, or the
+                    office ID for a huma on an office. Leave it out when exactly
+                    one huma is working.
+                  examples: [3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90]
+      responses:
+        '200':
+          description: |
+            The stop was sent. For a huma on managed agents, `runId` is the
+            work that was stopped and `serviceTold` says whether Humanik Cloud
+            took the stop at once; the work is stopped either way. For a huma
+            on an office, `cancelled` says whether the office had work to stop.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+                  runId: { type: string }
+                  serviceTold: { type: boolean }
+                  cancelled: { type: boolean }
+        '400':
+          description: Nothing is working in this chat, or more than one huma is and `officeId` was left out.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                nothing:
+                  value: { success: false, error: Nothing is running in this chat }
+                which:
+                  value: { success: false, error: officeId is required when more than one employee is working }
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: You lack `groupchat:send`, are not in the conversation, or may not use this huma.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                huma:
+                  value: { success: false, error: "You don't have access to this employee." }
+        '404':
+          description: No chat with this ID, or that huma has never worked in it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                noChat:
+                  value: { success: false, error: Thread not found }
+                noSession:
+                  value: { success: false, error: That employee has no session in this chat }
+        '409':
+          description: The huma's work is about to start but has not yet. Try again in a moment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notStarted:
+                  value: { success: false, error: The run has not started yet }
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          description: The office the huma runs on could not be reached to stop it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /group-chats/{groupChatId}/threads/{threadId}/queue/{officeId}/{messageId}:
+    parameters:
+      - $ref: '#/components/parameters/GroupChatId'
+      - $ref: '#/components/parameters/ThreadId'
+      - name: officeId
+        in: path
+        required: true
+        description: |
+          The huma the message waits for: a key of `queue` on the chat, from
+          [Get a chat](/docs/api-reference/humachat/chats/getThread). The huma
+          ID for a huma on managed agents, the office ID for one on an office.
+        schema:
+          type: string
+          examples: [3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90]
+      - name: messageId
+        in: path
+        required: true
+        description: The waiting message's `messageId`, from the same `queue`.
+        schema:
+          type: string
+          examples: [msg_7c3d]
+    delete:
+      tags: [Chats]
+      summary: Take a message off the queue
+      operationId: removeQueuedMessage
+      description: |
+        Stops a waiting message from being handed to the huma. The message
+        stays in the conversation for everyone to read.
+
+        **Permission:** `groupchat:send` @ `workspace/{id}/groupchat/{id}`, you
+        must be in the conversation, and you must have sent the message or hold
+        `groupchat:manage` on the conversation.
+
+        Find it in `queue` first:
+
+        ```bash
+        curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/threads/main?workspaceId=ws_a1b2c3" \
+          -H "Authorization: Bearer $HOS_KEY"
+        ```
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+      responses:
+        '200':
+          description: Taken off the queue.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, const: true }
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: You did not send it and lack `groupchat:manage`, or you are not in the conversation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notYours:
+                  value: { success: false, error: 'Only the person who sent it, or a chat manager, can remove it' }
+        '404':
+          description: The message is not waiting, because the huma already took it or it was removed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                gone:
+                  value: { success: false, error: That message is not waiting any more }
         '500':
           $ref: '#/components/responses/ServerError'
