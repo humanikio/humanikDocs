@@ -67,13 +67,23 @@ uses its own setting on that computer.
 | The run | What happens |
 | --- | --- |
 | A person is waiting on it, such as a message in HumaChat | The run fails with "Local device unavailable", and the reason |
-| Nobody is waiting on it | The run can fall back to the Humanik platform default model, billed to your credit. The huma is told it fell back and says so |
+| Nobody is waiting on it, such as a scheduled run | The run moves to the huma's **Fallback model**, billed to your credit. The huma is told it fell back and says so |
 
-**The Fallback model on the page is not used on managed agents.** The page asks
-for a **Fallback model** under **When the machine is offline (fallback)**. On
-managed agents a run that falls back always uses the Humanik platform default
-model. The full rules, by kind of run, are on
+**The Fallback model** is set under **When the machine is offline (fallback)**,
+and Tether needs one. It is always a Humanik platform model, on Humanik's key. It
+is used the same way on managed agents and in an office. The full rules, by kind
+of run, are on
 [Billing and fallback](/docs/managed-agents/billing-and-fallback).
+
+### When your own key fails
+
+A huma on **Your own keys** has a Fallback model too, under **When your key fails
+(fallback)**. If none is chosen, the platform default is used.
+
+| The huma runs on | When the key fails (a spend limit, an outage) |
+| --- | --- |
+| An office | Runs move to the Fallback model, billed to your credit, and the workspace owner is emailed |
+| Managed agents | The run ends with the reason. It does not fall back |
 
 ## What a change does
 
@@ -99,9 +109,9 @@ setting.
 | **Context and limits**: context tokens | 32,000 to 200,000 | Yes |
 | **Context and limits**: run time limit | 30 to 900 seconds | Yes. Default 600 seconds |
 | **Context and limits**: parallel runs | 1 to 16 | Yes. Default 4 |
-| **Subagents**: on or off, and how many at once | 1 to 32 | Yes |
+| **Subagents**: on or off, and how many at once | 1 to 32 | No. Used in an office, and by Claude Code with Tether Runtime |
 | **Compaction**: what happens when a conversation grows past the context | default, safeguard | Yes |
-| **Memory search** | On or off | Yes. Off leaves its memory out of each run |
+| **Memory search** | On or off | As memory on or off: off leaves its memory out of each run. Managed agents read and write memory but do not search it |
 | **Timezone** | An IANA name, for example `America/New_York` | Yes |
 | **Tool profile**, **Browser**, **Web search**, **Web fetch** | On an office | No |
 | **Reset**: daily at an hour, after a quiet time, or never | On an office | No |

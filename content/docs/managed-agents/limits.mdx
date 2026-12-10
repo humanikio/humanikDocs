@@ -27,6 +27,10 @@ turn that is waiting on a slow plugin or a slow model still counts down. Raise
 the deadline for a huma whose work takes long, or ask it for smaller pieces of
 work per message.
 
+**A scheduled run that finds the huma busy is skipped**, not queued. A schedule
+that fires once is tried again a minute later. See
+[Scheduled runs](/docs/managed-agents/scheduled-runs).
+
 **`409` and `429` clear on their own.** Both mean a turn is still going. Wait
 for it to end and send the message again. If a huma is often busy, raise how many
 conversations it may be in at once.

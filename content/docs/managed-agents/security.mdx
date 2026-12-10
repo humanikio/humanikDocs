@@ -167,7 +167,7 @@ the call is over, the process that held the secret no longer exists.
 | 3 | The process asks for only the secrets this plugin needs, using a request the parent signed. It cannot sign another or change this one |
 | 4 | The request is refused unless the huma's own identity may use its vault, the plugin is active, every name asked for is one of that plugin's own, and the plugin was linked when the turn started. Humanik's internal secrets are always refused |
 | 5 | The process makes **one** request to the address the plugin declares, with only the inputs the plugin declares |
-| 6 | Every secret value is removed from the result and from any error text before the model sees it |
+| 6 | Every secret value of 6 characters or more is removed from the result and from any error text before the model sees it. A shorter value is left as it is, since removing it could garble ordinary text: give plugins real keys and passwords, not short codes |
 | 7 | The process exits. Nothing is kept |
 
 **Calls into private networks are blocked.** The address is checked after it is

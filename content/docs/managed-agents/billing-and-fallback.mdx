@@ -58,19 +58,28 @@ A huma that thinks with **Tether** needs the machine to be online and assigned
 to the workspace. Your machine thinks. Humanik acts. How a machine is connected
 is on [Tether](/docs/devices).
 
-| Situation | A run you start in the console or in HumaChat |
-| --- | --- |
-| The machine is online and assigned to the workspace | The machine answers. No charge |
-| The machine is offline | The run fails at once: "Local device unavailable", with the reason |
+| Situation | A run you start in the console or in HumaChat | A run nobody is watching: a [scheduled run](/docs/managed-agents/scheduled-runs), or one started with an API key |
+| --- | --- | --- |
+| The machine is online and assigned to the workspace | The machine answers. No charge | The machine answers. No charge |
+| The machine is offline, or its run fails partway | The run fails at once: "Local device unavailable", with the reason | The run moves to the huma's **Fallback model** for the rest of that run, billed to your credit |
 
 **A run a person starts does not fall back.** It fails, so that you know the
 machine did not answer, rather than being billed to your credit without your
 knowing. Start the machine, or change **Thinks with**, then send the message
 again.
 
-**The Fallback model is not used on managed agents.** The **Thinks with** page
-asks for a **Fallback model**. A huma on managed agents does not use that
-setting.
+**A run nobody is watching uses the huma's Fallback model.** You choose it on
+the huma's **Thinks with** page, under **When the machine is offline
+(fallback)**. It is always a Humanik platform model, on Humanik's key, and it is
+billed to your credit. If none is chosen, the platform default is used. Once a
+run has moved to the Fallback model it stays there until that run ends, so one
+run is never billed two ways for the same answer. The huma is told at the start
+of the pass that its machine did not answer.
+
+**A failed key of your own does not fall back on managed agents.** If the huma
+thinks with **Your own keys** and the key fails, the run ends with the reason.
+In an office, a failed key moves to the Fallback model instead: see
+[Thinks with](/docs/humi/thinks-with).
 
 ## What is not guaranteed
 

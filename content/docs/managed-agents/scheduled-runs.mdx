@@ -1,0 +1,122 @@
+---
+title: Scheduled runs
+description: How a huma on managed agents works on a schedule with nobody watching, where the answer appears, what happens to cards and busy fires, and what pauses a schedule.
+---
+
+A huma can work on a **schedule**: a message it is told at a set time, once or
+again and again, such as "check yesterday's invoices every morning at 9". On
+managed agents each time a schedule fires is one run, with no person in it.
+
+This page covers how you set a schedule, what happens when it fires, where its
+answer appears, how cards work with nobody there, and what pauses a schedule. A
+run a person starts is on [One turn](/docs/managed-agents/one-turn).
+
+## Setting a schedule
+
+Open the huma in the console, then **Overview**, then **Crons**. You need
+`huma:manage` on the huma.
+
+| Field | What it is |
+| --- | --- |
+| **Name** | What the schedule is called. Its runs are named after it |
+| **Schedule** | Once at a set time, every so often, or a cron expression. A cron expression with no time zone uses the workspace's |
+| **Message** | What the huma is told each time it fires |
+| **Chat** | A new chat each time, or one chat the schedule keeps using |
+
+Each schedule has **Run now**, **Edit** and **Delete**. **Run now** fires it at
+once, through the same path as a timed fire, within about 15 seconds.
+
+## When a schedule fires
+
+<Steps>
+<Step>
+**Humanik Cloud fires it.** At the set time, Humanik Cloud asks where the huma
+runs now. A schedule names the huma, not the place, so it keeps working after
+the huma [moves](/docs/workplaces/moving-a-huma).
+</Step>
+<Step>
+**The run is the huma's own.** It acts as the huma, with the huma's own service
+account and roles. No person's roles are added to it.
+</Step>
+<Step>
+**It runs like any turn.** The billing check before every pass, the tools, the
+[two paths a tool call takes](/docs/managed-agents/how-it-is-built#how-a-tool-call-reaches-where-it-runs)
+and the run deadline are those of [One turn](/docs/managed-agents/one-turn).
+</Step>
+<Step>
+**The answer is posted, and the result is recorded.** The schedule shows whether
+its last run succeeded or failed, with the reason.
+</Step>
+</Steps>
+
+## Where the answer appears
+
+| Who made the schedule | Where the run appears |
+| --- | --- |
+| A person who can still use the huma (`huma:use`) | A thread named **Scheduled:** and the schedule's name, in that person's [HumaChat](/docs/humachat) chat with the huma. The huma posts its answer there, and the person can reply in the thread |
+| Anyone else, or a person who can no longer use the huma | A chat of the huma's own that no person can open. The result still shows on the schedule |
+
+## Cards, with nobody there
+
+Nobody is watching a scheduled run, so it never leaves a card waiting.
+
+| What the huma reaches | In a scheduled run |
+| --- | --- |
+| **An action your approval rules hold** | Runs without a card, because you set the schedule up to run without you. The huma's roles are still checked, before the hold and again when the action runs, so it can only do what its roles allow. A closed card is saved as a record of what ran |
+| **A question** | Refused. The huma puts the question in its answer, and the person who made the schedule can reply in the thread |
+| **Anything else that needs a person** (a new schedule, a secret, a change to who has access) | Refused. The huma says in its answer what is needed, and a person does it in the console |
+
+A scheduled run cannot make new schedules. It can list, change and delete them.
+
+## When the huma is busy
+
+If the huma is already in as many conversations as it may have at once, or a
+schedule that keeps one chat is still running, that fire is **skipped**, not
+queued. A schedule that fires once is tried again a minute later. How many
+conversations a huma may be in at once is on [Limits](/docs/managed-agents/limits).
+
+## When the huma thinks with your machine
+
+A huma that thinks with [Tether](/docs/devices) needs the machine online. If it
+is not, a scheduled run does not fail: it moves to the huma's **Fallback model**,
+a Humanik platform model, for the rest of that run, billed to your credit. See
+[Billing and fallback](/docs/managed-agents/billing-and-fallback).
+
+## What pauses a schedule
+
+| What happens to the huma | Its schedules |
+| --- | --- |
+| Taken off managed agents with no new place | Switched off, and switched on again when it is placed |
+| Archived | Switched off, and switched on again when it is restored |
+| Deleted | Deleted |
+| Moved to an office | Keep working there |
+
+A schedule you switched off yourself stays off. A one-time schedule whose time
+passed while it was paused stays off.
+
+## What is not guaranteed
+
+- **A fire is not exact to the second.** It can start a few seconds after the
+  set time.
+- **A skipped fire is not made up later**, except a one-time schedule, which is
+  tried again a minute later.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Approvals and cards"
+    href="/docs/managed-agents/approvals-and-cards"
+    description="Cards in a run a person starts."
+  />
+  <Card
+    title="Billing and fallback"
+    href="/docs/managed-agents/billing-and-fallback"
+    description="What a run costs, and the Fallback model."
+  />
+  <Card
+    title="Limits"
+    href="/docs/managed-agents/limits"
+    description="The run deadline and how many conversations at once."
+  />
+</Cards>

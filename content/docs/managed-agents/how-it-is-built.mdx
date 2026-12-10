@@ -69,7 +69,7 @@ is going applies from the next run.
 | Its active skills, by name and summary | **Plugins**, **Skills** tab |
 | Its active protocols | **Plugins**, **Protocols** tab |
 | Which native skills are on | **Config**, **Native skills** |
-| Its model, thinking level, context and limits, subagents, compaction, memory search and time zone | **Thinks with** and **Config** |
+| Its model and Fallback model, thinking level, context and limits, compaction, whether memory is on, and time zone | **Thinks with** and **Config** |
 | The **names** of the secrets its active plugins may use, never the values | **Vault**. See [Custom Plugins](/docs/plugins) |
 
 ## The tools a run can use
@@ -79,7 +79,7 @@ is going applies from the next run.
 | **The framework's own tools** | Asking you a question, and posting a file into the chat | In the agent loop |
 | **Humanik tools** | Workspace tools from the huma's native skills: contacts, chats, documents, workflows and more | On the Humanik API, checked against the huma's roles |
 | **Plugin tools** | The huma's own [plugins](/docs/plugins), one call at a time | In the tool run layer, each call in a fresh process |
-| **Web search** | Searching the web | Through the managed agents service |
+| **Web search** | Searching the web | Through the managed agents service. Offered when the huma's model is a Claude model; left out when its model runs through OpenRouter |
 
 A Humanik tool is offered only when the huma's own roles allow it on the
 workspace. A tool the huma may not use is left out of the run, so the model
@@ -137,7 +137,8 @@ agent loop ◀── result, secret values removed ◀┘  then exits
    prepared by the service for exactly the secrets this plugin points at, and it
    cannot ask for any other.
 4. **It makes the one call,** with the credential added as the request leaves, and
-   sends back the result with every secret value removed from it. Then it exits,
+   sends back the result with every secret value of 6 characters or more removed
+   from it. Then it exits,
    and the secret goes with it. It never takes a second call.
 
 The full walk through one plugin call, and what it means if the agent is tricked,
@@ -159,7 +160,9 @@ computer and do nothing on managed agents.
 | Setting | On managed agents |
 | --- | --- |
 | **Thinks with**: model, keys, Tether | Applies |
-| **Config**: thinking level, context and limits, subagents, compaction, memory search, time zone | Applies |
+| **Config**: thinking level, context and limits, compaction, time zone | Applies |
+| **Config**: **Memory search** | Applies as memory on or off. Managed agents read and write memory, but do not search it yet |
+| **Config**: **Subagents** | Does not apply. The Humanik Nova Framework has no subagents yet. It applies in an office, and to Claude Code with Tether Runtime |
 | **Config**: the run deadline and how many conversations at once | Applies. See [Limits](/docs/managed-agents/limits) |
 | **Config**: **Tools** and **Session** settings | Do not apply. They are for an office |
 | **Native skills** | Apply, except the ones listed on [Limits](/docs/managed-agents/limits) |

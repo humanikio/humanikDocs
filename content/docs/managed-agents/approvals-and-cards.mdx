@@ -57,6 +57,19 @@ a huma its roles is on [Humi](/docs/humi) and
 The result goes back to the huma as the result of the tool it chose, and the
 huma goes on from there.
 
+## Runs nobody is watching
+
+A [scheduled run](/docs/managed-agents/scheduled-runs), and a run started with
+an API key, never leave a card waiting, since nobody is there to answer it.
+
+| What the huma reaches | In a run nobody is watching |
+| --- | --- |
+| An action the approval rules hold | Runs without a card, checked against the huma's roles before the hold and again when it runs. A closed card is saved as a record |
+| A question | Refused. The huma puts the question in its answer |
+
+An API key cannot answer a card either. A request that sends a card answer with
+a key is refused with `400`.
+
 ## What is not held today
 
 - **Plugin calls are not held for approval today.** A huma calls its
