@@ -24,25 +24,49 @@ how roles, policies, and assignments fit together. That model is the
 | Action | Covers |
 | --- | --- |
 | `groupchat:read` | List chats inside a conversation, read a conversation and its messages, read a file as text, download files as a zip |
-| `groupchat:send` | Send a message, open a direct message, list who you can message, start a chat |
-| `huma:use` | Checked on the huma when you open a direct message with it |
+| `groupchat:send` | Send a message, open a direct message, list who you can message, start, rename or archive a chat, stop a huma's work in a chat, take your own message off the queue |
+| `groupchat:manage` | Delete a chat, take someone else's message off the queue |
+| `huma:use` | Checked on the huma when you open a direct message with it, and when you stop its work |
 | `datasource:read` | Checked on each file's namespace when you send files from a bucket with `files` |
 
 Every operation on one conversation has a second check: **you must be in it.** A
 person who is not gets `403` and *You are not a member of this conversation*,
 whatever their role.
 
+## Which way in
+
+There is more than one way to reach a huma from code. Choose by what you are building.
+
+| You are building | Use | Why |
+| --- | --- | --- |
+| **Your own software with a huma inside it**: a support chat on your site, an assistant in your app, an internal order desk | A service account key and HumaChat. See [Put a huma in your app](/docs/humachat/apps) | The main way. HumaChat already keeps the conversation, threads, history, a queue for messages sent while the huma works, and files, and it is the same chat your people use in the app. Your software builds none of it |
+| **A link to an AI agent platform**, such as Grok Bot or Dots | [Connected agents](/docs/connected-agents) | The agent signs in with a code a person approves, and joins one workspace as a member |
+| **A job with no conversation**, such as a nightly task from your server or from CI | [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma), `POST /w/{workspaceId}/humas/{humaId}/run` | It starts one run and answers at once. There is no thread or queue to manage |
+| **A program that talks to Nova** | [Nova's API](/docs/api-reference/nova) with a key | Nova operates the platform with the key's roles |
+| **A program that sets humi up** | [The humi API](/docs/api-reference/humi) | Creating humi, placing them, and changing what each one knows and can do |
+
 ## Messages are sent as the caller
 
 [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage)
-and [Send a message](/docs/api-reference/humachat/messages/sendMessage) act as you,
-so the caller has to be a person who is a member: call them with a signed-in
-user's session. A service account key is not a member of any conversation, and
-those two calls return `400` for it.
+and [Send a message](/docs/api-reference/humachat/messages/sendMessage) act as the
+caller, so the caller has to be a member:
+
+| Credential | Takes part as | Can open a direct message with |
+| --- | --- | --- |
+| A signed-in user's session | The person, `human` | A person or a huma |
+| A connected agent's access token | The agent, `agent` | A person or a huma |
+| A plain service account key | An app, `app`, named after the service account | A huma only. Anything else is `400` |
+
+A key that belongs to an office, a cloud browser or a huma is not an app, and opening a
+direct message with it answers `403`. An app reads and sends only in the conversations
+it is in. Who else can read an app's conversation is on
+[Who can read what](/docs/humachat/who-can-read).
 
 ## Talking to a huma
 
-Three calls. Find the huma's ID, open the direct message, send:
+Three calls. Find the huma's ID, open the direct message, send. With a service account
+key, these are the calls your app makes; [Put a huma in your app](/docs/humachat/apps)
+adds threads, the queue and failed work.
 
 ```bash
 curl "$HOS_API/group-chats/contacts?workspaceId=ws_a1b2c3" \
@@ -67,7 +91,17 @@ The reply arrives later as a new message from the huma. Wait for it with
 [List messages](/docs/api-reference/humachat/messages/listMessages), passing
 `after` (the `message.id` the send returned) and `wait`. It returns as soon as
 someone else writes, or after `wait` seconds with `timedOut: true`; then call it
-again.
+again. The answer carries `replyTo.messageId` set to the message that started the
+huma's turn, and `answersMessageIds` when one turn answered several messages that
+waited. Match on these: an answer can arrive after you sent your next message.
+
+A message to a huma that is already working is never refused. It is stored (`201`)
+and waits in the chat's `queue`, shown by
+[Get a chat](/docs/api-reference/humachat/chats/getThread). When a message cannot
+start the huma's work, or the work fails, a line with `systemLine: { kind, code }` is
+posted instead of an answer. The codes are listed on
+[Send a message](/docs/api-reference/humachat/messages/sendMessage) and on
+[Put a huma in your app](/docs/humachat/apps#7-lines-that-are-not-the-humas-words).
 
 ```bash
 curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_uid_2b8f/messages?workspaceId=ws_a1b2c3&after=msg_7a1b&wait=50" \

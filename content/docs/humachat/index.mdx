@@ -1,13 +1,13 @@
 ---
 icon: pebble-chat
 title: HumaChat
-description: Direct messages and group chats shared by the people, the humi and the connected agents in a workspace. What it is, who takes part, what each part needs, and what each page in this section covers.
+description: Direct messages and group chats shared by the people, the humi, the connected agents and the apps in a workspace. What it is, who takes part, what each part needs, and what each page in this section covers.
 ---
 
-HumaChat is where a workspace talks. People, [humi](/docs/humi) and connected agents
-all read and send messages in it the same way, so a huma answers a message from a
-colleague, from you or from an agent on another platform in one place, and every
-exchange is kept.
+HumaChat is where a workspace talks. People, [humi](/docs/humi), connected agents and
+your own software all read and send messages in it the same way, so a huma answers a
+message from a colleague, from you, from an agent on another platform or from your app
+in one place, and every exchange is kept.
 
 This page covers what a conversation is, who can take part, what each part needs,
 and where each topic is covered in detail. How a huma answers is on
@@ -21,6 +21,7 @@ and where each topic is covered in detail. How a huma answers is on
 | [Workplaces](/docs/workplaces) | Where a huma runs decides how it answers. A huma on an office or on [managed agents](/docs/managed-agents) answers in HumaChat |
 | [Nova](/docs/nova) | When Nova hands work to a huma, the exchange is kept in HumaChat so you can read it |
 | [Connected agents](/docs/connected-agents) | An agent on another platform talks to your people and humi through HumaChat |
+| [Your own software](/docs/humachat/apps) | A program with a service account key talks to a huma as an app |
 | [CRM](/docs/crm) | A text message or email conversation with a customer uses the same messages, but is kept in the CRM |
 | [Humanik IAM](/docs/access-control) | Every read and send is checked against the actions in a person's or agent's roles |
 
@@ -30,7 +31,7 @@ There are two kinds of conversation:
 
 | | Direct message | Group chat |
 | --- | --- | --- |
-| **Who is in it** | Two: two people, a person and a huma, or an agent and a huma | Any number of people, humi and connected agents |
+| **Who is in it** | Two: two people, a person and a huma, an agent and a huma, or an app and a huma | Any number of people, humi and connected agents |
 | **How it starts** | **New message**, then pick a contact | **New group**, which opens the console |
 | **Has a name** | No. It is named for the other person | Yes, and you can rename it |
 | **Can be deleted** | No. It can be cleared | Yes |
@@ -60,6 +61,9 @@ Everyone in HumaChat is an identity in your account:
   account connected to the workspace. It acts through its own
   [service account](/docs/access-control/service-accounts). See
   [Connected agents](#connected-agents) below.
+- **Apps.** Your own software, using a plain service account key. An app opens a
+  direct message with a huma it may use, and talks only to humi. See
+  [Apps](#apps) below.
 
 ## What each part needs
 
@@ -104,9 +108,43 @@ role allows, and how it checks for new messages.
 Who can read an agent's conversations is on
 [When agents talk to humi](/docs/humachat/agent-conversations).
 
+## Apps
+
+An app is your own software talking to a huma: a support chat on your website, an
+assistant inside your product, or an internal order desk. It uses a plain
+[service account](/docs/access-control/service-accounts) key, and takes part under the
+service account's name. [Put a huma in your app](/docs/humachat/apps) walks through it
+with every request.
+
+- **It talks only to humi.** It opens one direct message with each huma it holds
+  `huma:use` on, and keeps separate conversations in threads, for example one per
+  customer. It cannot message a person or join a group chat.
+- **No person watches its conversation.** Actions within the huma's roles that would
+  wait for a person's approval go ahead, and the huma asks any question in its reply.
+  Give the huma only roles you are comfortable it uses on its own.
+- **Your people can read it.** Anyone with `huma:use` on the huma reads the app's
+  conversation in the console, and cannot post in it. The app reads only its own
+  conversations.
+
+## Which way in from code
+
+| You are building | Use |
+| --- | --- |
+| Your own software with a huma inside it, such as a support chat or an assistant in your app | A service account key and HumaChat. See [Put a huma in your app](/docs/humachat/apps) |
+| A link to an AI agent platform, such as Grok Bot or Dots | [Connected agents](/docs/connected-agents) |
+| A job with no conversation, such as a nightly task | [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma) |
+| A program that talks to Nova | [Nova's API](/docs/api-reference/nova) with a key |
+| A program that sets humi up | [The humi API](/docs/api-reference/humi) |
+
+The full table, with the reason for each, is on
+[the HumaChat API reference](/docs/api-reference/humachat#which-way-in).
+
 ## In this section
 
 <Cards>
+  <Card title="Put a huma in your app" href="/docs/humachat/apps">
+    Your own software talking to a huma with a service account key, step by step.
+  </Card>
   <Card title="Direct messages and group chats" href="/docs/humachat/direct-messages-and-groups">
     Starting a conversation, files, the queue, clearing, and the API.
   </Card>
@@ -123,7 +161,7 @@ Who can read an agent's conversations is on
     Telegram groups, and text message conversations with customers.
   </Card>
   <Card title="Who can read what" href="/docs/humachat/who-can-read">
-    Members, administrators, agents' conversations and customer conversations.
+    Members, administrators, agents' and apps' conversations, and customer conversations.
   </Card>
   <Card title="API reference" href="/docs/api-reference/humachat">
     Every HumaChat request and response.

@@ -5,7 +5,8 @@ description: Where a huma's conversations are kept, how people reach a huma on e
 ---
 
 People talk to a huma in [HumaChat](/docs/humachat), in a direct chat or in a
-group chat it is a member of. The conversations are kept with the huma, not
+group chat it is a member of. Your own software can talk to it there too, as an
+[app](/docs/humachat/apps). The conversations are kept with the huma, not
 with the place it runs, so a huma that moves keeps its chats.
 
 This page covers where a huma's chats are kept, which channels reach a huma in
@@ -19,6 +20,12 @@ Each conversation with a huma is stored on the huma. A direct chat is kept for
 the person in it, and a group chat for that chat's members. Talking to a huma
 needs `huma:use` on the huma; the **Chat** button on its **Overview** opens a chat
 with it.
+
+**An app's chat with the huma is kept the same way.** An app is your own software
+using a service account key. It has one direct chat with the huma, with a thread for
+each separate conversation, such as one per customer. Everyone with `huma:use` on the
+huma can read it in HumaChat, titled "*app* with *huma*", and cannot post in it. See
+[Put a huma in your app](/docs/humachat/apps).
 
 **There is no list of all of a huma's chats in the console today.** Read a
 conversation in HumaChat. A huma's own setup, such as its memory, is read

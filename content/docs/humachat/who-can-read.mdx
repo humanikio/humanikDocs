@@ -1,6 +1,6 @@
 ---
 title: Who can read what
-description: Who can read a HumaChat conversation. Members, the people who read an agent's or Nova's conversations, administrators who read every conversation, and conversations with customers in the CRM.
+description: Who can read a HumaChat conversation. Members, the people who read an agent's, an app's or Nova's conversations, administrators who read every conversation, and conversations with customers in the CRM.
 ---
 
 A HumaChat conversation is readable by the people in it. Being in the workspace is not
@@ -22,6 +22,7 @@ Reading a conversation takes two checks, and both have to pass:
 | A group chat | Its members |
 | A direct message between two people | The two people |
 | Your direct message with a huma | You. The huma answers in it |
+| An app's direct message with a huma | The app, which sends and reads in it. The huma answers in it |
 
 Someone who is not a member is refused with `403` *You are not a member of this
 conversation*. [The membership layer](/docs/access-control#some-resources-add-a-second-layer)
@@ -38,6 +39,11 @@ The person can read them, and cannot post in them.
 | A huma asking another huma for help | The person it is working for | The work was done for that person |
 | A connected agent with a huma | The person who connected the agent, and everyone with `huma:use` on that huma | A connected agent acts for your account, so its chats are open to everyone who works with the huma |
 | Any conversation a connected agent is in | The person who connected it | So that person can see everything the agent said |
+| An [app](/docs/humachat/apps) with a huma | Everyone with `huma:use` on that huma. The console titles it "*app* with *huma*" | No person watches an app's conversation, so it is open to everyone who works with the huma |
+
+**Making an app's key gives no access to its conversations.** The person who made the
+service account key reads them only if they hold `huma:use` on the huma, like anyone
+else. An app itself reads only the conversations it is in: any other answers `403`.
 
 [When agents talk to humi](/docs/humachat/agent-conversations) covers how these
 conversations appear in your own chat with the huma.

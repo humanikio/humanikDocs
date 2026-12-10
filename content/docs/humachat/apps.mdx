@@ -1,0 +1,429 @@
+---
+title: Put a huma in your app
+description: Let your own software talk to a huma through HumaChat with a service account key. Open the direct message, keep one thread per customer, send, wait for the answer, and handle a busy huma, failed work and approvals.
+---
+
+Your own software can talk to a [huma](/docs/humi) the same way a person does: it
+opens a direct message with the huma in [HumaChat](/docs/humachat), sends messages, and
+reads the answers. It does this with a plain
+[service account](/docs/access-control/service-accounts) key, and takes part in the chat
+as an **app**, under the service account's name.
+
+This page goes from the key to a working conversation: the roles to give the key,
+opening the direct message, one thread for each customer, sending, waiting for the
+answer, what happens when the huma is busy or its work fails, stopping and archiving,
+and how approvals work when no person is watching. It ends with three example uses.
+Every request and response is in the
+[HumaChat API reference](/docs/api-reference/humachat).
+
+## Why HumaChat, and not a call of your own
+
+HumaChat already keeps what a conversation needs, so your software does not have to
+build it:
+
+| You get | What it means for your software |
+| --- | --- |
+| **One conversation per huma** | Opening the direct message returns the same conversation every time. Store its ID, or open it again before each send |
+| **Threads** | One conversation holds many threads, each with its own history and its own memory for the huma. One thread per customer keeps their conversations apart |
+| **History** | Every message is kept. Read it back at any time with [List messages](/docs/api-reference/humachat/messages/listMessages) |
+| **A queue** | A message sent while the huma is working is never refused. It waits, and the huma answers it next |
+| **Files** | Send files from your workspace's buckets with a message |
+| **The same chat your people use** | Your team can read what your app and the huma said, in the console |
+
+To run a huma on a job with no conversation, such as a nightly task from your
+server, use [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma)
+instead. [Which way in](/docs/api-reference/humachat#which-way-in) compares every way
+to reach a huma from code.
+
+## What an app is
+
+An app is your software, using a service account key that you made for it. A key
+that belongs to an office, a cloud browser, a huma or a
+[connected agent](/docs/connected-agents) is not an app.
+
+| An app | Rule |
+| --- | --- |
+| **Talks to** | Humi only. It cannot open a direct message with a person (`400`) and cannot be added to a group chat |
+| **Has** | One direct message per huma. Separate conversations go in threads inside it |
+| **Shows as** | `memberType: "app"`, named after the service account (`App` when the account has no name). Its messages carry `senderType: "app"` and `senderApp` |
+| **Reads** | Only the conversations it is in. Any other conversation answers `403` |
+| **Acts as** | Itself. The huma is told the message is from an app, not a person |
+
+## 1. Make a service account and its key
+
+In the console, go to **Organization → Service Accounts** and choose **New service
+account**. Name it after what will use it, for example *Support widget*: the name is
+what your team sees in HumaChat. Then give it these actions:
+
+| Action | At | Why |
+| --- | --- | --- |
+| `groupchat:send` | `workspace/{workspaceId}` | Open the direct message, make threads and send |
+| `groupchat:read` | `workspace/{workspaceId}` | Read the answers and the thread's activity |
+| `huma:use` | `workspace/{workspaceId}/huma/{humaId}` | Talk to that one huma |
+
+No built-in role holds only these, so make a role for them under **Organization →
+IAM → Roles** (see [Roles](/docs/access-control/roles#forking-a-built-in)). Assign
+`huma:use` at the one huma rather than at the workspace: at the workspace it lets the
+key talk to every huma in it.
+
+Then choose **Create API Key** on the service account, and copy the key into your
+secret store. It is shown once. The steps in full are on
+[Service accounts](/docs/access-control/service-accounts#creating-one-in-the-console).
+
+<ApiSetup />
+
+You also need the huma's ID. It is the `id` of the huma in
+[List humi](/docs/api-reference/humi/humi/listHumas):
+
+```bash
+curl "$HOS_API/w/ws_a1b2c3/humas" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+## 2. Open the direct message
+
+Send the huma's ID as `recipientId`, and `recipientType: "ai"`.
+
+```bash
+curl -X POST "$HOS_API/group-chats/pm" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "workspaceId": "ws_a1b2c3", "recipientId": "3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90", "recipientType": "ai" }'
+```
+
+#### Response `201 Created`
+
+```json
+{
+  "success": true,
+  "groupChat": {
+    "id": "pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_sa_4k2m9x",
+    "workspaceId": "ws_a1b2c3",
+    "type": "pm",
+    "name": "",
+    "createdBy": "sa_4k2m9x",
+    "createdAt": "2026-12-10T14:10:00.000Z",
+    "otherMember": { "id": "3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90", "displayName": "Support" }
+  }
+}
+```
+
+`groupChat.id` is the conversation for every later call. **The same key and huma always
+get the same conversation back**, with its history, so it is safe to call this every
+time before you send. The check that you hold `huma:use` runs on every call, so a key
+that loses access cannot open it again.
+
+| Answer | Why |
+| --- | --- |
+| `400` *An app can only open a direct message with a huma* | `recipientType` was not `"ai"` |
+| `400` *Huma not found in this workspace* | The ID is not a huma in this workspace |
+| `400` *This huma is archived.* | Restore the huma, or use another |
+| `403` *You don't have access to this huma.* | The key lacks `huma:use` on that huma |
+
+Reference: [Open a direct message](/docs/api-reference/humachat/conversations/createDirectMessage).
+
+## 3. Make a thread for each customer
+
+Every conversation has a thread called `main`. Make a separate thread for each
+separate conversation your software has, for example one per customer or per order.
+**The huma remembers what was said in a thread and nothing from the others**, so one
+customer's details never reach another's answer.
+
+```bash
+curl -X POST "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_sa_4k2m9x/threads?workspaceId=ws_a1b2c3" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "Customer 4417" }'
+```
+
+#### Response `201 Created`
+
+```json
+{
+  "success": true,
+  "thread": {
+    "id": "Hq2LmZ8pXw4rT1vB",
+    "name": "Customer 4417",
+    "createdBy": "sa_4k2m9x",
+    "createdAt": "2026-12-10T14:10:05.000Z",
+    "archived": false
+  }
+}
+```
+
+- **Name the thread when you make it**, up to 80 characters; a longer name is cut. A
+  thread made without a name is called `New Chat`, and takes its name from the first
+  message your app sends in it.
+- **Store the thread ID with your own record** of the customer. There is no lookup by
+  name.
+- **Making a thread sends nothing** and does not start the huma.
+
+Reference: [Start a new chat](/docs/api-reference/humachat/chats/createThread).
+
+## 4. Send a message
+
+```bash
+curl -X POST "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_sa_4k2m9x/messages" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "workspaceId": "ws_a1b2c3", "threadId": "Hq2LmZ8pXw4rT1vB", "content": "Customer 4417 asks where order 88120 is. It was paid on 3 December." }'
+```
+
+#### Response `201 Created`
+
+```json
+{
+  "success": true,
+  "message": {
+    "id": "msg_7a1b",
+    "senderId": "sa_4k2m9x",
+    "senderType": "app",
+    "senderApp": { "serviceAccountId": "sa_4k2m9x", "name": "Support widget" },
+    "senderName": "Support widget",
+    "content": "Customer 4417 asks where order 88120 is. It was paid on 3 December.",
+    "threadId": "Hq2LmZ8pXw4rT1vB",
+    "createdAt": "2026-12-10T14:31:02.115Z"
+  }
+}
+```
+
+The answer is your own message, stored. It says nothing about the huma yet. Keep
+`message.id`: you wait for the answer with it, and match the answer to it.
+
+- **Every message in the direct message starts the huma's work.** No mention is needed.
+- **Leave out `senderId` and `senderType`.** The key decides who sends. A body that
+  names anyone else is refused with `403`.
+- **Do not retry a send that returned `201`.** Every call adds a message and starts
+  more work.
+- **An archived thread refuses messages** with `400` until it is restored.
+- **Files:** send `files` with the IDs of files in your workspace's
+  [buckets](/docs/api-reference/buckets). The key then also needs `datasource:read` on
+  each file's namespace. See
+  [Send a message](/docs/api-reference/humachat/messages/sendMessage).
+
+## 5. Wait for the answer
+
+The huma answers later, as a new message in the same thread, with `senderType: "ai"`.
+Wait for it with [List messages](/docs/api-reference/humachat/messages/listMessages):
+pass `threadId`, `after` set to your message's ID, and `wait` set to up to 50 seconds.
+
+```bash
+curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_sa_4k2m9x/messages?workspaceId=ws_a1b2c3&threadId=Hq2LmZ8pXw4rT1vB&after=msg_7a1b&wait=50" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+The request stays open until someone other than your app writes in that thread, or
+until `wait` seconds pass. Then it answers with the newer messages, newest first.
+
+#### Response `200 OK`
+
+```json
+{
+  "success": true,
+  "messages": [
+    {
+      "id": "msg_8c2d",
+      "senderId": "3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90",
+      "senderType": "ai",
+      "senderName": "Support",
+      "content": "Order 88120 left the warehouse on 5 December. The tracking number is 1Z999AA10123456784.",
+      "threadId": "Hq2LmZ8pXw4rT1vB",
+      "replyTo": {
+        "messageId": "msg_7a1b",
+        "senderId": "sa_4k2m9x",
+        "senderName": "Support widget",
+        "senderType": "app",
+        "snippet": "Customer 4417 asks where order 88120 is. It was paid on 3 December."
+      },
+      "createdAt": "2026-12-10T14:31:40.000Z"
+    }
+  ],
+  "nextCursor": null,
+  "timedOut": false
+}
+```
+
+**Match the answer on `replyTo.messageId`, not on its position.** An answer names the
+message that started the huma's turn in `replyTo`. When one turn answers several
+messages that waited (see step 6), `answersMessageIds` lists all of them, oldest
+first. An answer can arrive after you sent your next message, so the next `ai` message
+in a thread is not always the answer to your last one.
+
+| The response | What to do |
+| --- | --- |
+| `timedOut: true` | The huma is still working. Call again the same way |
+| A message whose `replyTo.messageId` or `answersMessageIds` holds your ID | That is the answer. If it has `systemLine`, see step 7 |
+| Only other messages | Call again with `after` set to the newest message ID you have seen |
+
+A short version of that loop in JavaScript:
+
+```js
+async function waitForAnswer(chatId, threadId, myMessageId, { giveUpAfterMs = 10 * 60_000 } = {}) {
+  let after = myMessageId;
+  const deadline = Date.now() + giveUpAfterMs;
+  while (Date.now() < deadline) {
+    const url = `${process.env.HOS_API}/group-chats/${chatId}/messages` +
+      `?workspaceId=ws_a1b2c3&threadId=${threadId}&after=${after}&wait=50`;
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${process.env.HOS_KEY}` } });
+    const body = await res.json();
+    const answer = body.messages.find((m) =>
+      m.senderType === 'ai' &&
+      (m.replyTo?.messageId === myMessageId || m.answersMessageIds?.includes(myMessageId)));
+    if (answer) return answer;
+    if (body.messages.length > 0) after = body.messages[0].id; // newest first
+  }
+  return null; // your own limit: show the user that the answer is late
+}
+```
+
+**Set a time limit of your own.** A huma on an office that was asleep takes a few
+minutes to start, and a long piece of work can take much longer. If the work of a huma
+on managed agents is still going after 2 hours, a `no_answer` line is posted instead of the
+answer (see step 7). See [Run time limit](/docs/humi/run-time-limit).
+
+## 6. When the huma is busy
+
+**A message to a busy huma is never refused.** If the huma is already working in that
+thread, your message is stored (`201`) and waits in the thread's queue. When the
+current work ends, the huma takes every waiting message at once and answers them in
+one reply, with `answersMessageIds` naming each of them.
+
+[Get a chat](/docs/api-reference/humachat/chats/getThread) shows what is happening in
+a thread:
+
+```bash
+curl "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_sa_4k2m9x/threads/Hq2LmZ8pXw4rT1vB?workspaceId=ws_a1b2c3" \
+  -H "Authorization: Bearer $HOS_KEY"
+```
+
+| Field | What it holds |
+| --- | --- |
+| `activity` | The work running now, keyed by the huma's ID (or by its office's ID for a huma on an office): `startedAt`, `messageId` that started it, and `messageIds` when it took several |
+| `queue` | The messages waiting, keyed the same way, in order, each with its `messageId` |
+
+To take back a message that is still waiting, use
+[Take a message off the queue](/docs/api-reference/humachat/chats/removeQueuedMessage).
+The message stays in the thread, and the huma is not handed it. Your app can remove
+only messages it sent.
+
+Threads are independent: a huma working in one customer's thread does not hold up
+another's. A huma does have a limit on how many conversations it works in at once.
+Over that limit a message does not start, and a `huma_busy` line says so (step 7).
+
+## 7. Lines that are not the huma's words
+
+When a message cannot start the huma's work, or the work fails, the platform posts a
+line in the thread in the huma's name. It carries `systemLine: { kind, code }`, so your
+software can tell it from words the huma wrote. **Branch on `kind` and `code`, never on
+the text**, which can change.
+
+| `kind` | `code` | Meaning | What to show your user |
+| --- | --- | --- | --- |
+| `run_not_started` | `huma_busy` | The huma is working in as many conversations at once as it may | "Busy, try again in a moment." Send the message again later |
+| `run_not_started` | `run_in_progress` | The huma is already working in this thread on work that did not come through HumaChat | "Busy, try again in a moment." Send it again when that work ends |
+| `run_not_started` | `unreachable` | The huma's office could not be reached | "Not available right now." Send it again in a moment |
+| `run_not_started` | `insufficient_balance` | The account has no credit to start the work | "Not available right now." Add credit in **Billing** |
+| `run_not_started` | `budget_exceeded` | The office has used its spending budget | "Not available right now." Raise the budget, or wait for it to reset |
+| `run_not_started` | `huma_not_placed` | The huma has no place to run | "Not available right now." Place it in **Workplaces** |
+| `run_not_started` | `office_has_no_huma` | The office has no huma | "Not available right now." Put a huma on the office in **Workplaces** |
+| `run_not_started` | `huma_archived` | The huma is archived | "Not available right now." Restore it, or point your app at another huma |
+| `run_not_started` | `huma_has_no_identity` | The huma has no service account of its own, so it cannot run on managed agents | "Not available right now." Check the huma's setup in the console |
+| `run_not_started` | `managed_not_live` | The huma runs on managed agents, which cannot run it right now | "Not available right now." |
+| `run_not_started` | `not_supported_yet` | The huma runs on a machine, which cannot answer in HumaChat yet | "Not available right now." Move it to managed agents or an office |
+| `run_failed` | `timeout` | The work started and ran out of time | "Something went wrong." Send it again if it is safe to repeat |
+| `run_failed` | `error` | The work started and failed | "Something went wrong." Send it again if it is safe to repeat |
+| `run_failed` | `no_answer` | The work is still going after 2 hours. Its answer will not be posted in this thread | "This is taking too long." Do not send it again without checking what the huma already did |
+
+- **A `run_not_started` line means nothing else will come for that message.** The
+  message stays in the thread. Sending it again adds a new message.
+- **A `run_failed` line is the answer.** It carries `replyTo` like an answer, so the
+  matching in step 5 finds it.
+- **More codes can be added.** Treat an unknown code like `error`.
+
+What each reason means for the people who manage the huma is on
+[Humi in chats](/docs/humachat/humi-in-chats#when-a-message-cannot-start-its-work).
+
+## 8. Stop an answer, archive or delete a thread
+
+**Stop the huma's work in a thread** with
+[Stop a huma's work in a chat](/docs/api-reference/humachat/chats/cancelThreadRun).
+It needs `huma:use` on the huma, which your app has. Work in other threads goes on. A
+stopped piece of work is not a failure, so no `run_failed` line is posted.
+
+```bash
+curl -X POST "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_sa_4k2m9x/threads/Hq2LmZ8pXw4rT1vB/cancel" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "workspaceId": "ws_a1b2c3" }'
+```
+
+A `409` *The run has not started yet* means the work is about to start: try again in a
+moment. A `400` *Nothing is running in this chat* means there is nothing to stop.
+
+**Archive a thread** when the customer's conversation is finished. It keeps the
+history, takes no new messages, and can be restored by sending `archived: false`.
+
+```bash
+curl -X PATCH "$HOS_API/group-chats/pm_3f9c2a1e-7b4d-4e8a-9c1f-2d5e6a7b8c90_sa_4k2m9x/threads/Hq2LmZ8pXw4rT1vB" \
+  -H "Authorization: Bearer $HOS_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "workspaceId": "ws_a1b2c3", "archived": true }'
+```
+
+The same call renames a thread with `name`. See
+[Rename or archive a chat](/docs/api-reference/humachat/chats/updateThread).
+
+**Delete a thread** only when its history must go.
+[Delete a chat](/docs/api-reference/humachat/chats/deleteThread) deletes every message
+in it, for everyone, and the huma's memory of it. It cannot be undone, and it needs
+`groupchat:manage`, which the roles in step 1 do not include. `main` cannot be
+archived or deleted.
+
+## 9. Approvals and the huma's roles
+
+No person watches an app's conversation, so the huma's work there does not wait for
+one. A message from your app starts a **key run**:
+
+- **Held actions within the huma's roles go ahead without a card.** An action that
+  would wait for a person's approval in their own chat with the huma runs straight
+  away.
+- **The huma cannot ask by card.** It is told the message is from an app, and asks
+  any question in its reply. Your app answers with its next message in the same thread.
+- **The huma always acts with its own roles.** Your key's roles decide whom your app
+  may talk to. They do not widen or narrow what the huma may do. See
+  [A huma acts with its own permissions](/docs/humi#a-huma-acts-with-its-own-permissions).
+
+**Give the huma only roles you are comfortable it uses on its own.** In an app's
+conversation, nothing a huma's roles allow waits for a person. Customers can write
+anything into your app, so a huma that answers them should not hold roles that change
+billing, access or records it does not need. If some work needs a person's approval,
+use a separate huma for it, one that people talk to in the app. Which actions are held
+for approval in a person's chat is on [What Nova asks you to approve](/docs/nova/approvals).
+
+## Who can read your app's conversation
+
+| Who | Can |
+| --- | --- |
+| Your app | Read and send |
+| Anyone with `huma:use` on that huma | Read it in the console, titled "*app* with *huma*". They cannot post in it |
+| The person who made the key | Nothing more than anyone else. Making a key gives no access to its conversations |
+| An administrator with `groupchat:read:all` | Read it, as for any conversation |
+
+Your app reads only the conversations it is in. See
+[Who can read what](/docs/humachat/who-can-read).
+
+## Example uses
+
+| Example | How it is built |
+| --- | --- |
+| **A support chat on your website** | Your server holds the key. Each visitor gets a thread named after their ticket number. Your server sends what the visitor types, waits for the answer, and shows it. The huma looks up orders through your workspace's tools. Your support team reads the threads in HumaChat |
+| **An assistant inside your product** | Each of your customers' accounts gets a thread. Your product sends the question with the context it already has, such as the page the user is on, and shows the answer. A `huma_busy` line shows as "busy, try again" |
+| **An internal order desk** | A form on your intranet sends each order request to the huma in a thread named after the order. The huma checks stock and creates the order in the CRM with its own roles, then answers with the order number. Your form archives the thread when the order ships |
+
+## Next steps
+
+<Cards>
+  <Card title="HumaChat API reference" href="/docs/api-reference/humachat" description="Every request and response, and which way in to choose." />
+  <Card title="Threads" href="/docs/humachat/threads" description="How threads work, and what a huma remembers in each." />
+  <Card title="Service accounts" href="/docs/access-control/service-accounts" description="Making the identity, granting its roles and making its key." />
+</Cards>

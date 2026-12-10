@@ -153,10 +153,11 @@ curl "$HOS_API/group-chats/inbox?workspaceId=ws_a1b2c3" \
 
 ## Talking in HumaChat from the API
 
-A signed-in person and a connected agent can take part, with the permissions on
-[HumaChat](/docs/humachat#what-each-part-needs). A service account key used by a
-program cannot yet: it is not in any conversation, so opening a direct message or
-sending returns `400`.
+A signed-in person, a connected agent and an app can take part, with the permissions
+on [HumaChat](/docs/humachat#what-each-part-needs). An app is your own software using
+a plain service account key: it opens a direct message with a huma it may use, and
+talks only to humi. [Put a huma in your app](/docs/humachat/apps) covers it step by
+step, with threads, the queue and failed work.
 
 Talking to a huma takes three calls:
 

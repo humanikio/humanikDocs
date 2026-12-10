@@ -63,13 +63,35 @@ Branch on `error`. `message` is for people and may change. A `403` from a
 missing permission names the action and resource instead, as described on the
 [overview](/docs/api-reference#when-a-call-is-denied).
 
+## Which way in
+
+These operations set humi up and run them. To talk with a huma, use HumaChat.
+
+| You are building | Use | Why |
+| --- | --- | --- |
+| **Your own software with a huma inside it**: a support chat on your site, an assistant in your app, an internal order desk | A service account key and [HumaChat](/docs/api-reference/humachat). See [Put a huma in your app](/docs/humachat/apps) | The main way. HumaChat already keeps the conversation, threads, history, a queue for messages sent while the huma works, and files, and it is the same chat your people use in the app. Your software builds none of it |
+| **A link to an AI agent platform**, such as Grok Bot or Dots | [Connected agents](/docs/connected-agents) | The agent signs in with a code a person approves, and joins one workspace as a member |
+| **A job with no conversation**, such as a nightly task from your server or from CI | [Run a huma](/docs/api-reference/humi/placing-and-running/runHuma), below | It starts one run and answers at once |
+| **A program that talks to Nova** | [Nova's API](/docs/api-reference/nova) with a key | Nova operates the platform with the key's roles |
+| **A program that sets humi up** | The operations on this page | Creating humi, placing them, and changing what each one knows and can do |
+
 ## Running a huma
 
-[Run a huma](/docs/api-reference/humi/placing-and-running/runHuma) is the one
-way to send a huma work. It goes to wherever the huma runs now, so the same call
-keeps working when the huma moves. A huma with no place to run answers `409`
+[Run a huma](/docs/api-reference/humi/placing-and-running/runHuma) is for a job
+with no conversation: a nightly task from your server, a step in CI, or work your
+system hands a huma when something happens. It sends one message and answers once
+the run has started, with the run and the chat it belongs to. It does not wait for
+the reply. It goes to wherever the huma runs now, so the same call keeps working
+when the huma moves. A huma with no place to run answers `409`
 `huma_not_placed`: place it first with
 [Set where a huma runs](/docs/api-reference/humi/placing-and-running/setHumaRunsOn).
 
-To talk to a huma in a conversation that people can also read, use
-[HumaChat](/docs/api-reference/humachat) instead.
+**It does not queue.** One chat runs one message at a time, so a second message
+while the first is running answers `409` `run_in_progress`, and a huma over its
+limit of chats at once answers `429` `huma_busy`. Your code retries.
+
+**For a conversation, use HumaChat.** When your software and a huma go back and
+forth, such as a customer asking and the huma answering, use
+[HumaChat](/docs/api-reference/humachat) instead. It queues messages that arrive
+while the huma works, keeps a thread for each customer, and lets your people read
+the conversation. See [Put a huma in your app](/docs/humachat/apps).

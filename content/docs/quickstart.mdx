@@ -67,9 +67,23 @@ curl "$HOS_API/offices?workspaceId=ws_a1b2c3" \
   -H "X-Request-ID: $(uuidgen)"
 ```
 
+## 5. Talk to a huma from code
+
+The same key can talk to a huma. Your software opens a direct message with the huma
+in [HumaChat](/docs/humachat), sends a message, and waits for the answer, with a
+thread for each separate conversation such as one per customer. HumaChat keeps the
+history and queues messages while the huma works, and your team can read the
+conversation in the console. The key needs `groupchat:send`, `groupchat:read`, and
+`huma:use` on that huma.
+
+[Put a huma in your app](/docs/humachat/apps) walks through it, request by request.
+For a job with no conversation, such as a nightly task, use
+[Run a huma](/docs/api-reference/humi/placing-and-running/runHuma).
+
 ## Next steps
 
 <Cards>
+  <Card title="Put a huma in your app" href="/docs/humachat/apps" description="Your software talking to a huma through HumaChat, step by step." />
   <Card title="Responses and errors" href="/docs/responses" description="The envelope, and what error strings can and cannot be used for." />
   <Card title="Rate limits" href="/docs/rate-limits" description="What a limited call returns and how to back off." />
 </Cards>

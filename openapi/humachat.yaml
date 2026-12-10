@@ -493,8 +493,9 @@ components:
         name:
           type: string
           description: |
-            `Main` for the main chat. A new chat is `New Chat` until a person
-            sends the first message in it, which then names it.
+            `Main` for the main chat. A new chat is `New Chat` until a person,
+            a connected agent or an app sends the first message in it, which
+            then names it.
         createdBy:
           type: string
         createdAt:
@@ -2194,8 +2195,9 @@ paths:
                   maxLength: 80
                   description: |
                     The chat's name. Longer names are cut to 80 characters. Leave
-                    it out and the chat is called `New Chat` until a person sends
-                    the first message in it, which then names it.
+                    it out and the chat is called `New Chat` until a person, a
+                    connected agent or an app sends the first message in it,
+                    which then names it.
                   examples: [Q4 pricing]
       responses:
         '201':

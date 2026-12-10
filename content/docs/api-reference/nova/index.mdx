@@ -51,10 +51,13 @@ Nova. That is the intended way to limit it.
 
 One endpoint does the work:
 [Send a prompt](/docs/api-reference/nova/running-nova/runNovaCycle).
+It works with a service account key as well as a signed-in session: with a key,
+Nova acts with the key's roles, and its approvals work as described in
+[When a program calls Nova with an API key](/docs/nova/approvals#when-a-program-calls-nova-with-an-api-key).
 
 ```bash
 curl -X POST "$HOS_API/ai/run" \
-  -H "Authorization: Bearer $HOS_API_KEY" \
+  -H "Authorization: Bearer $HOS_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "workspaceId": "ws_a1b2c3",

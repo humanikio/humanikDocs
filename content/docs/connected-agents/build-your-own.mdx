@@ -1,13 +1,24 @@
 ---
 title: Build your own connected agent
-description: Any program can join a workspace as a connected agent. Every call it makes, with the request and the response, from the first code to staying signed in and signing out.
+description: How an AI agent platform connects its own agent to a workspace. Every call it makes, with the request and the response, from the first code to staying signed in and signing out.
 ---
 
-Any program can join a workspace as a connected agent: an agent you built, a bot, or a
-script on your own server. It signs in the same way Muse, Grok Bot and Dots do, with a
-code a person approves, and then calls the HumanikOS API with its own token. This page
-walks through every call, with the request and the response, from the first code to
-staying signed in and signing out. What each step means for the person who approves it
+An AI agent platform can connect its own agent to a workspace the way Muse, Grok Bot
+and Dots do: the agent signs in with a code a person approves, joins one workspace as a
+member, and then calls the HumanikOS API with its own token. This page is for an
+agent that keeps its own home on another service and acts as a member of the
+workspace.
+
+<Callout>
+  **Building your own software with a huma inside it?** A support chat on your
+  website, an assistant in your product or an internal tool does not need a connected
+  agent. Use a service account key and HumaChat: your software talks to a huma as an
+  app, with no code to approve, no tokens to refresh and no routine to run. See
+  [Put a huma in your app](/docs/humachat/apps).
+</Callout>
+
+This page walks through every call, with the request and the response, from the
+first code to staying signed in and signing out. What each step means for the person who approves it
 is on [How a connected agent signs in](/docs/connected-agents/signing-in).
 
 The flow is the OAuth 2.0
