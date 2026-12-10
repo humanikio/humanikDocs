@@ -1,0 +1,66 @@
+---
+title: Use cases
+icon: pebble-office
+description: Worked examples of when a huma belongs on managed agents, on an office, or thinking with your own machine on Tether Runtime, and why.
+---
+
+Each workplace is built for a different kind of work. The question to ask is
+what the huma's work needs from a computer:
+
+- **Managed agents** runs the huma's thinking, your workspace's tools and its
+  plugins. It has no hardware of its own.
+- **An office** is a computer of its own in Humanik Cloud: a file system, its own
+  processor and memory, work that persists, and programs that keep running.
+- **Tether Runtime** gives a huma on either place an office-like setup on a
+  computer you already own.
+
+The comparison is on [Workplaces](/docs/workplaces#which-one-to-choose). This
+page gives examples.
+
+## Managed agents
+
+The work is thinking and acting through tools. Nothing needs to be built,
+stored or kept running on a computer.
+
+| Example | What the huma does | Why managed agents |
+| --- | --- | --- |
+| **Customer support** | Answers customers in [HumaChat](/docs/humachat), looks up the contact in the CRM, updates it, and hands a hard case to a person | Each answer is thinking plus workspace tools. It starts the moment a message arrives |
+| **A morning report** | On a [schedule](/docs/managed-agents/scheduled-runs), reads yesterday's invoices through a Stripe plugin and posts a summary in your chat | Plugin calls run in a fresh process that holds the secret for one call. Nothing needs to stay between runs |
+| **Sales follow-up** | Drafts follow-up messages, tags contacts and books meetings on a calendar | All of it is workspace tools. You pay for the thinking it does |
+| **Calling your own systems** | Calls your internal API through a [Custom Plugin](/docs/plugins) to check stock or create an order | The plugin's credentials never reach the agent. See [Security](/docs/managed-agents/security) |
+
+## An office
+
+The work needs a computer: files to keep, something to build, a program to keep
+running, or hardware sized for the job.
+
+| Example | What the huma does | Why an office |
+| --- | --- | --- |
+| **Software work** | Clones a repository, installs its packages, builds it, runs the tests and pushes a branch | It needs a file system, and a processor and memory to build on |
+| **Producing files** | Processes a large spreadsheet, renders a report as a PDF, and keeps drafts in its working folder for the next day | The files and the work in progress persist between turns |
+| **Work in a browser** | Signs in to a supplier's portal in its own browser and downloads this week's orders | The browser runs on the office's own computer |
+| **Phone calls and its own bots** | Answers calls on its phone number, or runs its own Telegram or WhatsApp bot | These run inside the office |
+| **Long-running programs** | Starts a job that runs for an hour, or keeps a program running between conversations | An office exists apart from any one conversation |
+
+You choose the office's size and how soon it sleeps when idle. See
+[Offices](/docs/workplaces/offices#sleep-and-size).
+
+## Tether Runtime: an office-like setup on your own computer
+
+The work needs a computer, and you already have the right one.
+
+| Example | What the huma does | Why Tether Runtime |
+| --- | --- | --- |
+| **Your own projects and tools** | Works in the folders and with the programs already on your computer, through Claude Code | The whole turn runs on your machine, inside the tool ceiling you set |
+| **Hardware you already pay for** | Uses your workstation's processor and memory for heavy work | Model calls your machine answers cost nothing on Humanik |
+
+The huma still runs on managed agents or an office, and every Humanik tool call
+it makes comes back to Humanik Cloud through
+[Cloud Hands](/docs/devices/cloud-hands), so your workspace's secrets never
+reach your machine. See [Your own machines](/docs/workplaces/machines).
+
+## Changing your mind
+
+A huma is the same huma wherever it runs. When its work changes, move it: its
+mind, skills, plugins, vault and chats go with it. See
+[Moving a huma](/docs/workplaces/moving-a-huma).

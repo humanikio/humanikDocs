@@ -45,8 +45,8 @@ by this machine's run time limit", with the limit and where to raise it.
 
 **Machines set up before humanikd v0.1.43** were given `request_timeout: 30m`
 by the setup wizard, which overrides the 2 hour default, so long runs stopped at
-30 minutes. Updating to v0.1.43 or later changes that line to `2h` for you and
-keeps the old file as `config.yaml.before-0.1.43`. A value you chose yourself is
+30 minutes. humanikd v0.1.44 or later changes that line to `2h` the first time it
+starts, and keeps the old file as `config.yaml.before-0.1.43`. A value you chose yourself is
 kept.
 
 ## When a run reaches its limit

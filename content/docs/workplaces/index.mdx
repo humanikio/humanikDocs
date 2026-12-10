@@ -5,14 +5,15 @@ description: Where a huma runs, managed agents or an office, how a huma can also
 ---
 
 A **workplace (`runsOn`)** is where a huma runs. You can place a huma on
-**managed agents**, where Humanik Cloud runs it on the Humanik Nova Framework
-with no computer of its own, or on **an office**, a computer of its own in
-Humanik Cloud that runs OpenClaw. A huma runs in one workplace at a time, and a
+**managed agents**, where Humanik Cloud runs its thinking and its plugins on
+the Humanik Nova Framework, with no hardware of its own, or on **an office**, a
+computer of its own in Humanik Cloud that runs OpenClaw: a file system, its own
+processor and memory, and programs that keep running. A huma runs in one workplace at a time, and a
 new huma has none until you place it. Separately from where it runs, a huma can
 **think with** a machine you own, through Tether.
 
 This page covers how workplaces fit with the rest of HumanikOS, the places
-themselves, what changes between them, a huma with no workplace, and where a
+themselves, which one to choose, what changes between them, a huma with no workplace, and where a
 huma's secrets are used in each. The huma is the same huma wherever it runs:
 its mind, skills, plugins and vault belong to it, not to the place. That is
 explained on [Humi](/docs/humi).
@@ -22,7 +23,7 @@ explained on [Humi](/docs/humi).
 | Part of HumanikOS | How it relates to a workplace |
 | --- | --- |
 | [Humi](/docs/humi) | The identity that runs in a workplace. Its mind, skills, plugins and vault belong to it and move with it |
-| [Managed agents](/docs/managed-agents) | The workplace with no computer of its own. How it is built, one turn, billing and limits |
+| [Managed agents](/docs/managed-agents) | The workplace that runs thinking and plugins, with no hardware of its own. How it is built, one turn, billing and limits |
 | [Humanik Cloud](/docs/cloud) | Runs managed agents, and the machine behind every office |
 | [Tether](/docs/devices) | How a machine you own is connected, so a huma can think with it |
 | [Humanik IAM](/docs/access-control) | A huma acts with its own roles in every workplace, checked on every tool call |
@@ -35,19 +36,19 @@ explained on [Humi](/docs/humi).
     icon={<PebbleMark name="cloud" />}
     title="Managed agents"
     href="/docs/managed-agents"
-    description="Humanik Cloud runs the huma for you, on the Humanik Nova Framework. There is no computer to start, stop or size."
+    description="Humanik Cloud runs the huma's thinking, workspace tools and plugins on the Humanik Nova Framework. Ready the moment a message arrives."
   />
   <Card
     icon={<PebbleMark name="office" />}
     title="An office"
     href="/docs/workplaces/offices"
-    description="A computer of its own, with a browser, files it keeps and tools that run for a long time. Billed for the time it is awake."
+    description="A computer of its own in Humanik Cloud: a file system, its own processor and memory, work that persists and programs that keep running."
   />
   <Card
     icon={<PebbleMark name="devices" />}
     title="Your own machines"
     href="/docs/workplaces/machines"
-    description="A computer you own that a huma thinks with, through humanikd. Your machine thinks. Humanik acts."
+    description="A computer you own that a huma thinks with, through humanikd. On Tether Runtime it gives the huma an office-like setup on your own hardware."
   />
 </Cards>
 
@@ -58,6 +59,20 @@ the workspace. You choose where a huma runs on its **Workplace** page, with
 [Thinks with (`inference`)](/docs/humi/thinks-with) page. The two settings are
 separate: a huma on managed agents and a huma on an office can both think with a
 machine of yours.
+
+## Which one to choose
+
+The question is what the huma's work needs from a computer.
+
+| The work needs | Choose | Because |
+| --- | --- | --- |
+| Thinking, your workspace's tools and its plugins: answering, reading, updating records, calling your systems | **Managed agents** | That is everything a turn there runs. It has no hardware of its own: no file system, processor or memory of its own, and nothing runs between turns. It is ready the moment a message arrives, and it bills for model use |
+| A file system, its own processor and memory to build things and produce files, work that persists between turns, or programs that keep running | **An office** | An office is a computer of its own in Humanik Cloud, sized by you. Its working folder is kept, and it can run a browser, long builds, phone calls and its own Telegram or WhatsApp bot. It bills for the time it is awake, plus model use |
+| The same office-like setup, on a computer you already own | **Managed agents or an office, thinking with your machine on Tether Runtime** | On [Tether Runtime](/docs/devices) the whole turn runs in an agent program on your machine, with its files, processor, memory and the programs you run there, inside the tool ceiling you set. Humanik's tools still run in Humanik Cloud, through [Cloud Hands](/docs/devices/cloud-hands). Model calls your machine answers cost nothing on Humanik |
+
+You can change your mind later: a huma keeps its mind, skills, plugins, vault
+and chats when it [moves](/docs/workplaces/moving-a-huma). Worked examples for
+each choice are on [Use cases](/docs/workplaces/use-cases).
 
 ## What changes between them
 
@@ -72,11 +87,8 @@ machine of yours.
 | **Phone calls, and the office's own Telegram and WhatsApp bots** | No | Yes | Follows where the huma runs |
 | **Billed as** | Model use only | Machine time while awake, plus model use | No charge for model calls the machine answers |
 
-**Choose managed agents** when the huma talks, reads and uses workspace tools,
-and does not need a computer of its own. **Choose an office** when it needs a
-browser, files it keeps, or tools that run for a long time, even when nobody is
-online. **Think with your machine** when you already pay for capable hardware,
-or want a model or an agent runtime that runs on your own computer.
+The table above is the short form of [Which one to choose](#which-one-to-choose).
+Examples are on [Use cases](/docs/workplaces/use-cases).
 
 ## A huma with no workplace
 

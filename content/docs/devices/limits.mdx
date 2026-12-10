@@ -63,8 +63,8 @@ A Tether Runtime turn must finish within the time the run has left:
 
 Whichever is shorter wins. When the machine's limit is the shorter one, the run
 says "stopped by this machine's run time limit". A machine set up before humanikd
-v0.1.43 had `request_timeout: 30m` written in its file. Updating to v0.1.43 or
-later changes it to `2h`. A huma doing long work on your machine needs a higher run limit.
+v0.1.43 had `request_timeout: 30m` written in its file. humanikd v0.1.44 or later
+changes it to `2h` the first time it starts. A huma doing long work on your machine needs a higher run limit.
 
 ### Only the newest message is sent
 
