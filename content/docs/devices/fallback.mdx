@@ -21,7 +21,7 @@ This covers Nova, and every huma that runs on
 | Who started the run | The machine cannot be used | The machine took the run, then failed |
 | --- | --- | --- |
 | **A person**, in the app or in HumaChat | The run fails at once, with `Local device unavailable:` and the reason | The run fails, with `LLM call failed:` and the machine's own error |
-| **Nobody is watching**: a [Nova scheduled task](/docs/nova/scheduled-tasks), a [text message to Nova](/docs/nova/texting), an office's message to Nova, or a run started with a service account key through `POST /ai/run` | The run uses the platform's default model, billed as platform use | The turn is run again in the cloud on the platform's default model, billed as platform use |
+| **Nobody is watching**: a huma's [scheduled run](/docs/managed-agents/scheduled-runs), a huma run started with an API key, a [Nova scheduled task](/docs/nova/scheduled-tasks), a [text message to Nova](/docs/nova/texting), an office's message to Nova, or a run started with a service account key through `POST /ai/run` | The run uses the fallback model, billed as platform use | The turn is run again in the cloud on the fallback model, billed as platform use |
 
 **Why a person's run fails instead.** Choosing a machine is a choice about where
 the conversation goes. A person is there to see the error and fix the machine,
@@ -54,8 +54,11 @@ whether the machine is still working on the turn.
 
 ### What a fallback run does
 
-- **It uses the platform's default model.** Always. On managed agents, the
-  huma's own **Fallback model** setting is not used.
+- **It uses the fallback model.** For a huma, that is its own **Fallback model**,
+  chosen on its **Thinks with** page under **When the machine is offline
+  (fallback)**. If none is chosen, and for Nova, which has no Fallback model
+  setting, it is the platform's default model. Either way it is a Humanik
+  platform model, on Humanik's key.
 - **It is billed as platform use**, at the platform's price. See
   [What Tether costs](/docs/devices/billing).
 - **The agent is told.** A notice is added to the run telling the huma or Nova
