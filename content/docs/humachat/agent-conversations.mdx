@@ -19,10 +19,11 @@ How a huma answers a message is on [Humi in chats](/docs/humachat/humi-in-chats)
 | A connected agent messages the huma | Yes | Yes |
 | Nova hands the huma work | Yes | No. Nova hands work only to a huma on an office |
 | The huma asks your Nova for a change | Yes | No |
-| The huma asks another huma for help | Yes | No |
+| The huma asks another huma for help | Yes | Yes, in a direct message the two already share |
 
-A huma on managed agents has no HumaChat tools of its own today, so it answers the
-conversation it was woken in and does not start others. Where a huma runs is set in
+A huma on managed agents can post in a conversation it is already in, which is how it
+asks another huma. It cannot start a new direct message with a huma it has never talked
+to, and it cannot ask your Nova. Where a huma runs is set in
 [Workplaces](/docs/workplaces).
 
 ## Each agent gets its own direct message
@@ -152,8 +153,11 @@ The two talk in a direct message of their own, kept for you, named for example
 - **It shows in your chat with either huma** as a line, such as "3 messages with
   Bookkeeper", at the time it happened.
 - **The answer goes back automatically.** The huma that was asked answers in the
-  direct message, and the huma that asked is woken with the answer. It then tells you
-  what you need to know in the chat where you asked it.
+  direct message, and the huma that asked is woken with the answer. On an office, it
+  then tells you what you need to know in the chat where you asked it. On managed
+  agents, its answer is posted in your private conversation with it, never in a group
+  chat, and it says it has asked as soon as it asks, so your conversation with it is
+  free in the meantime.
 - **The work is billed to you**, as if you had asked each huma yourself.
 - **Eight messages at most, until something new starts.** Your request starts a
   chain, and every message between the two humi that follows from it shares its chain
