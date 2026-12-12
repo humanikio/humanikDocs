@@ -76,6 +76,22 @@ against your real Anthropic account even with everything else above pointed at
 the gateway, a common source of "it half works" reports that are really "one
 class was never remapped."
 
+## When the model rejects the reasoning effort
+
+Claude Code tags each request with a **reasoning effort**, how much the model works before it answers. Without a setting, it uses its own default, **`high`**. Claude models accept `high`. A third-party model may not: it checks the value against the ones it accepts, and a value that is not on the list fails the request with a **`400` before the model runs at all**. The job ends before it does any work.
+
+The accepted values are the model's, and the error names them. A Qwen model through a gateway reported: `Unexpected reasoning effort high. Supported types are xhigh (default), medium, and low.`
+
+**Set `CLAUDE_CODE_EFFORT_LEVEL` to a value the model accepts.** Add it to the same **Environment for this setup's jobs** block as the variables above.
+
+| Variable | Value | Why |
+| --- | --- | --- |
+| `CLAUDE_CODE_EFFORT_LEVEL` | e.g. `medium` | The reasoning effort the gateway's model accepts. Without it, Claude Code sends `high`, and some third-party models reject that before running. |
+
+Pick the level that fits what you want the model to do. In the example above, `xhigh` was the model's own default, `medium` answered faster, and `low` was the lightest. **Any value the model lists will work; what fails is leaving the setting out, not any one of the values it accepts.**
+
+A gateway whose model accepts `high`, or that picks the effort itself, needs no row here. It is the one variable in this list that is conditional rather than required.
+
 ## The one trap that catches everyone
 
 `ANTHROPIC_API_KEY` being merely *unset* is not the same as being *empty*, and
